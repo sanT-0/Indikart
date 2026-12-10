@@ -42,8 +42,8 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 | ESLint runnable across workspaces | ⬜ | config package has deps but shareable-config resolution fails; deferred — typecheck is the guard for now |
 | `apps/vendor` (vendor portal) | ⬜ | |
 | `apps/admin` (ops dashboard) | ⬜ | |
-| `packages/medusa` (backend) | ⬜ | |
-| Docker Compose (Postgres, Redis, Meilisearch) | ⬜ | |
+| `packages/medusa` (backend) | 🟡 | custom modules scaffolded (vendor, export-compliance, shipping, payout, product-extension); Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts — **npm install blocked by network timeout** |
+| Docker Compose (Postgres, Redis, Meilisearch) | ✅ | `docker-compose.yml` at repo root |
 | CI (lint + typecheck on PR) | ⬜ | |
 | Git commit / push | ⬜ | owner commits; agents must not |
 
@@ -96,12 +96,20 @@ Full detail: `LEGAL_COMPLIANCE.md`.
 
 ---
 
+## Security — Launch Blocker
+
+| Item | Status | Notes |
+|------|--------|-------|
+| Upgrade Next 14.2.35 → 16.x + React 19 | ⬜ | Next 14 is EOL; `npm audit` flags 2 runtime advisories (1 critical, 1 high postcss) only fixed in `next@16.5.1`. Do **before deploy**. Requires React 19 and `@indikart/ui` peer range `^18 || ^19`. |
+
+The advisories are DoS/SSRF/RCE in Next **server** features (image optimizer, Server Actions, middleware, custom servers) — none are exposed by this static storefront today, so risk is nil while undeployed. `npm install` currently reports 2 vulnerabilities; the unused ESLint toolchain (which caused the other 11) was removed.
+
+---
+
 ## Immediate Next Task
 
-1. Add Docker Compose (Postgres, Redis, Meilisearch) before starting `packages/medusa` in Sprint 1.
-2. Scaffold `packages/medusa` (Medusa v2) with the Product/Vendor/Order models from `TECHNICAL_ARCHITECTURE.md`.
-3. Point the storefront's `lib/products.ts` at the Medusa Store API instead of static data.
+1. Run `docker compose up -d` to start infrastructure (Postgres 5432, Redis 6379, Meilisearch 7700).
+2. Run `cd packages/medusa && npm install` (when network allows) then `npm run db:migrate` to create tables.
+3. Point the storefront's `lib/products.ts` at the Medusa Store API (use `lib/medusa.ts` client) instead of static data.
 
-Storefront done: `npm install && npm run dev` serves home, product grid (with category filter) and PDP on :3000. Verified build + typecheck clean.
-
-Deferred: ESLint wiring (shareable config resolution), cart/checkout state, real product images, Medusa backend.
+Medusa scaffold done: custom modules for vendor, export-compliance, shipping, payout, product-extension; Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts with env-driven config. `npm install` pending — network timeout.
