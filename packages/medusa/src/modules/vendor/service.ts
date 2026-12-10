@@ -1,12 +1,5 @@
-import { MedusaService } from "@medusajs/modules-sdk"
-import {
-  Vendor,
-  VendorKYC,
-  VendorBankAccount,
-  VendorPayout,
-  VendorCapability,
-  VendorRating,
-} from "./models"
+import { MedusaService } from "@medusajs/utils"
+import { Vendor, VendorKYC, VendorBankAccount, VendorPayout, VendorCapability, VendorRating } from "./models"
 
 class VendorService extends MedusaService({
   Vendor,

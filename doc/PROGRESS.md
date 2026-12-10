@@ -42,7 +42,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 | ESLint runnable across workspaces | ⬜ | config package has deps but shareable-config resolution fails; deferred — typecheck is the guard for now |
 | `apps/vendor` (vendor portal) | ⬜ | |
 | `apps/admin` (ops dashboard) | ⬜ | |
-| `packages/medusa` (backend) | 🟡 | custom modules scaffolded (vendor, export-compliance, shipping, payout, product-extension); Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts — **npm install blocked by network timeout** |
+| `packages/medusa` (backend) | ✅ | custom modules: vendor, export-compliance, shipping, payout, product-extension; Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts with defineConfig; `npm install` complete; typecheck passes |
 | Docker Compose (Postgres, Redis, Meilisearch) | ✅ | `docker-compose.yml` at repo root |
 | CI (lint + typecheck on PR) | ⬜ | |
 | Git commit / push | ⬜ | owner commits; agents must not |
@@ -109,7 +109,7 @@ The advisories are DoS/SSRF/RCE in Next **server** features (image optimizer, Se
 ## Immediate Next Task
 
 1. Run `docker compose up -d` to start infrastructure (Postgres 5432, Redis 6379, Meilisearch 7700).
-2. Run `cd packages/medusa && npm install` (when network allows) then `npm run db:migrate` to create tables.
+2. Run `cd packages/medusa && npm run db:migrate` to create database tables.
 3. Point the storefront's `lib/products.ts` at the Medusa Store API (use `lib/medusa.ts` client) instead of static data.
 
-Medusa scaffold done: custom modules for vendor, export-compliance, shipping, payout, product-extension; Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts with env-driven config. `npm install` pending — network timeout.
+Medusa scaffold done: custom modules for vendor, export-compliance, shipping, payout, product-extension; Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts with defineConfig; `npm install` complete; typecheck passes for @indikart/medusa.

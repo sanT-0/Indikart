@@ -1,4 +1,4 @@
-import { MedusaService } from "@medusajs/modules-sdk"
+import { MedusaService } from "@medusajs/utils"
 import { ProductExportCompliance, ProductDomesticCompliance } from "./models"
 
 class ProductExtensionService extends MedusaService({

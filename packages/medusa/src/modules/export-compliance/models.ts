@@ -1,363 +1,132 @@
-import { Entity, PrimaryKey, Property, Enum, Index, Unique } from "@mikro-orm/core"
-import { MedusaModel } from "@medusajs/modules-sdk"
-
-export enum ExportDocType {
-  COMMERCIAL_INVOICE = "commercial_invoice",
-  PACKING_LIST = "packing_list",
-  CERTIFICATE_OF_ORIGIN = "certificate_of_origin",
-  SHIPPING_BILL = "shipping_bill",
-  BRC_FIRC = "brc_firc",
-}
-
-export enum ShippingBillStatus {
-  DRAFT = "draft",
-  SUBMITTED = "submitted",
-  ASSESSED = "assessed",
-  PAID = "paid",
-  LET_EXPORT_ORDER = "let_export_order",
-  EXPORTED = "exported",
-}
-
-@Entity({ tableName: "hs_code" })
-export class HSCode extends MedusaModel {
-  @Property({ unique: true })
-  code!: string
-
-  @Property()
-  description!: string
-
-  @Property({ nullable: true })
-  parent_code?: string
-
-  @Property({ default: 0 })
-  level: number = 0
-
-  @Property({ default: true })
-  is_active: boolean = true
-
-  @Property({ nullable: true })
-  gst_rate?: number
-
-  @Property({ nullable: true })
-  export_policy?: string
-
-  @Property({ nullable: true })
-  import_policy?: string
-
-  @Property({ type: "jsonb", nullable: true })
-  metadata?: Record<string, any>
-}
-
-@Entity({ tableName: "product_export_compliance" })
-export class ProductExportCompliance extends MedusaModel {
-  @Property({ unique: true })
-  product_id!: string
-
-  @Property({ default: true })
-  is_exportable: boolean = true
-
-  @Property()
-  hs_code!: string
-
-  @Property({ default: "IN" })
-  origin_country: string = "IN"
-
-  @Property({ nullable: true })
-  manufacturer?: string
-
-  @Property({ type: "jsonb", nullable: true })
-  certifications?: string[]
-
-  @Property({ default: false })
-  requires_license: boolean = false
-
-  @Property({ nullable: true })
-  license_type?: string
-
-  @Property({ nullable: true })
-  license_number?: string
-
-  @Property({ nullable: true })
-  license_expiry?: Date
-
-  @Property({ type: "jsonb", nullable: true })
-  restricted_countries?: string[]
-
-  @Property({ nullable: true })
-  restricted_ports?: string[]
-
-  @Property({ type: "decimal", precision: 5, scale: 2, default: 0 })
-  export_price_adjustment: number = 0
-
-  @Property({ nullable: true })
-  export_brand_name?: string
-}
-
-@Entity({ tableName: "commercial_invoice" })
-export class CommercialInvoice extends MedusaModel {
-  @Property({ unique: true })
-  order_id!: string
-
-  @Property()
-  invoice_number!: string
-
-  @Property()
-  invoice_date!: Date
-
-  @Property()
-  seller_name!: string
-
-  @Property()
-  seller_address!: string
-
-  @Property()
-  seller_gstin!: string
-
-  @Property()
-  seller_iec!: string
-
-  @Property()
-  buyer_name!: string
-
-  @Property()
-  buyer_address!: string
-
-  @Property()
-  buyer_country!: string
-
-  @Property({ nullable: true })
-  buyer_tax_id?: string
-
-  @Property({ type: "jsonb" })
-  items!: CommercialInvoiceItem[]
-
-  @Property({ type: "decimal", precision: 15, scale: 2 })
-  total_value!: number
-
-  @Property()
-  currency_code!: string
-
-  @Property({ type: "decimal", precision: 10, scale: 6 })
-  exchange_rate!: number
-
-  @Property({ nullable: true })
-  incoterms?: string
-
-  @Property({ nullable: true })
-  port_of_loading?: string
-
-  @Property({ nullable: true })
-  port_of_discharge?: string
-
-  @Property({ nullable: true })
-  vessel_flight?: string
-
-  @Property({ nullable: true })
-  pdf_url?: string
-
-  @Property({ default: false })
-  is_submitted: boolean = false
-}
-
-export interface CommercialInvoiceItem {
-  hs_code: string
-  description: string
-  quantity: number
-  unit: string
-  unit_price: number
-  total_price: number
-  origin_country: string
-  weight_kg: number
-}
-
-@Entity({ tableName: "packing_list" })
-export class PackingList extends MedusaModel {
-  @Property({ unique: true })
-  order_id!: string
-
-  @Property()
-  list_number!: string
-
-  @Property()
-  list_date!: Date
-
-  @Property({ type: "jsonb" })
-  packages!: PackingListPackage[]
-
-  @Property({ type: "decimal", precision: 10, scale: 2 })
-  total_weight_kg!: number
-
-  @Property({ type: "decimal", precision: 10, scale: 2 })
-  total_volume_cbm!: number
-
-  @Property({ nullable: true })
-  pdf_url?: string
-}
-
-export interface PackingListPackage {
-  package_number: string
-  package_type: string
-  quantity: number
-  length_cm: number
-  width_cm: number
-  height_cm: number
-  weight_kg: number
-  items: { hs_code: string; description: string; quantity: number }[]
-}
-
-@Entity({ tableName: "certificate_of_origin" })
-export class CertificateOfOrigin extends MedusaModel {
-  @Property({ unique: true })
-  order_id!: string
-
-  @Property()
-  coo_number!: string
-
-  @Property()
-  issue_date!: Date
-
-  @Property()
-  expiry_date!: Date
-
-  @Property()
-  issuing_authority!: string
-
-  @Property()
-  preferential_treatment!: string
-
-  @Property({ nullable: true })
-  pdf_url?: string
-
-  @Property({ default: false })
-  is_submitted: boolean = false
-}
-
-@Entity({ tableName: "shipping_bill" })
-export class ShippingBill extends MedusaModel {
-  @Property({ unique: true })
-  order_id!: string
-
-  @Property()
-  sb_number!: string
-
-  @Property()
-  sb_date!: Date
-
-  @Property()
-  iec_number!: string
-
-  @Property()
-  ad_code!: string
-
-  @Property()
-  port_code!: string
-
-  @Enum(() => ShippingBillStatus)
-  status: ShippingBillStatus = ShippingBillStatus.DRAFT
-
-  @Property({ type: "jsonb" })
-  items!: ShippingBillItem[]
-
-  @Property({ type: "decimal", precision: 15, scale: 2 })
-  total_fob_value!: number
-
-  @Property({ type: "decimal", precision: 15, scale: 2, default: 0 })
-  duty_amount: number = 0
-
-  @Property({ nullable: true })
-  assessed_at?: Date
-
-  @Property({ nullable: true })
-  let_export_order_date?: Date
-
-  @Property({ nullable: true })
-  exported_at?: Date
-
-  @Property({ nullable: true })
-  pdf_url?: string
-
-  @Property({ nullable: true })
-  acknowledgment_number?: string
-}
-
-export interface ShippingBillItem {
-  hs_code: string
-  description: string
-  quantity: number
-  unit: string
-  fob_value: number
-  weight_kg: number
-  export_scheme?: string
-}
-
-@Entity({ tableName: "export_license" })
-export class ExportLicense extends MedusaModel {
-  @Property({ unique: true })
-  vendor_id!: string
-
-  @Property()
-  license_type!: string
-
-  @Property()
-  license_number!: string
-
-  @Property()
-  issued_by!: string
-
-  @Property()
-  issue_date!: Date
-
-  @Property()
-  expiry_date!: Date
-
-  @Property({ type: "jsonb", nullable: true })
-  covered_hs_codes?: string[]
-
-  @Property({ type: "jsonb", nullable: true })
-  covered_countries?: string[]
-
-  @Property({ nullable: true })
-  pdf_url?: string
-
-  @Property({ default: true })
-  is_active: boolean = true
-}
-
-@Entity({ tableName: "brc_firc" })
-export class BRC_FIRC extends MedusaModel {
-  @Property({ unique: true })
-  order_id!: string
-
-  @Property()
-  vendor_id!: string
-
-  @Property()
-  type!: "BRC" | "FIRC"
-
-  @Property()
-  reference_number!: string
-
-  @Property()
-  issue_date!: Date
-
-  @Property()
-  bank_name!: string
-
-  @Property({ type: "decimal", precision: 15, scale: 2 })
-  amount_inr!: number
-
-  @Property({ type: "decimal", precision: 15, scale: 2 })
-  amount_foreign!: number
-
-  @Property()
-  foreign_currency!: string
-
-  @Property({ type: "decimal", precision: 10, scale: 6 })
-  exchange_rate!: number
-
-  @Property({ nullable: true })
-  pdf_url?: string
-
-  @Property({ default: false })
-  is_submitted_to_bank: boolean = false
-}
+import { model } from "@medusajs/utils"
+
+const SHIPPING_BILL_STATUSES = ["draft", "submitted", "assessed", "paid", "let_export_order", "exported"]
+const BRC_FIRC_TYPES = ["BRC", "FIRC"]
+
+export const HSCode = model.define("hs_code", {
+  id: model.id({ prefix: "hs" }).primaryKey(),
+  code: model.text().unique(),
+  description: model.text(),
+  parent_code: model.text().nullable(),
+  level: model.number().default(0),
+  is_active: model.boolean().default(true),
+  gst_rate: model.number().nullable(),
+  export_policy: model.text().nullable(),
+  import_policy: model.text().nullable(),
+  metadata: model.json().nullable(),
+})
+
+export const ProductExportCompliance = model.define("product_export_compliance", {
+  id: model.id({ prefix: "pexp" }).primaryKey(),
+  product_id: model.text().unique(),
+  is_exportable: model.boolean().default(true),
+  hs_code: model.text(),
+  origin_country: model.text().default("IN"),
+  manufacturer: model.text().nullable(),
+  certifications: model.json().nullable(),
+  requires_license: model.boolean().default(false),
+  license_type: model.text().nullable(),
+  license_number: model.text().nullable(),
+  license_expiry: model.dateTime().nullable(),
+  restricted_countries: model.json().nullable(),
+  restricted_ports: model.json().nullable(),
+  export_price_adjustment: model.number().default(0),
+  export_brand_name: model.text().nullable(),
+})
+
+export const CommercialInvoice = model.define("commercial_invoice", {
+  id: model.id({ prefix: "cinv" }).primaryKey(),
+  order_id: model.text().unique(),
+  invoice_number: model.text(),
+  invoice_date: model.dateTime(),
+  seller_name: model.text(),
+  seller_address: model.text(),
+  seller_gstin: model.text(),
+  seller_iec: model.text(),
+  buyer_name: model.text(),
+  buyer_address: model.text(),
+  buyer_country: model.text(),
+  buyer_tax_id: model.text().nullable(),
+  items: model.json(),
+  total_value: model.bigNumber(),
+  currency_code: model.text(),
+  exchange_rate: model.number(),
+  incoterms: model.text().nullable(),
+  port_of_loading: model.text().nullable(),
+  port_of_discharge: model.text().nullable(),
+  vessel_flight: model.text().nullable(),
+  pdf_url: model.text().nullable(),
+  is_submitted: model.boolean().default(false),
+})
+
+export const PackingList = model.define("packing_list", {
+  id: model.id({ prefix: "plist" }).primaryKey(),
+  order_id: model.text().unique(),
+  list_number: model.text(),
+  list_date: model.dateTime(),
+  packages: model.json(),
+  total_weight_kg: model.bigNumber(),
+  total_volume_cbm: model.bigNumber(),
+  pdf_url: model.text().nullable(),
+})
+
+export const CertificateOfOrigin = model.define("certificate_of_origin", {
+  id: model.id({ prefix: "coo" }).primaryKey(),
+  order_id: model.text().unique(),
+  coo_number: model.text(),
+  issue_date: model.dateTime(),
+  expiry_date: model.dateTime(),
+  issuing_authority: model.text(),
+  preferential_treatment: model.text(),
+  pdf_url: model.text().nullable(),
+  is_submitted: model.boolean().default(false),
+})
+
+export const ShippingBill = model.define("shipping_bill", {
+  id: model.id({ prefix: "sbill" }).primaryKey(),
+  order_id: model.text().unique(),
+  sb_number: model.text(),
+  sb_date: model.dateTime(),
+  iec_number: model.text(),
+  ad_code: model.text(),
+  port_code: model.text(),
+  status: model.enum(SHIPPING_BILL_STATUSES).default("draft"),
+  items: model.json(),
+  total_fob_value: model.bigNumber(),
+  duty_amount: model.bigNumber().default(0),
+  assessed_at: model.dateTime().nullable(),
+  let_export_order_date: model.dateTime().nullable(),
+  exported_at: model.dateTime().nullable(),
+  pdf_url: model.text().nullable(),
+  acknowledgment_number: model.text().nullable(),
+})
+
+export const ExportLicense = model.define("export_license", {
+  id: model.id({ prefix: "elic" }).primaryKey(),
+  vendor_id: model.text().unique(),
+  license_type: model.text(),
+  license_number: model.text(),
+  issued_by: model.text(),
+  issue_date: model.dateTime(),
+  expiry_date: model.dateTime(),
+  covered_hs_codes: model.json().nullable(),
+  covered_countries: model.json().nullable(),
+  pdf_url: model.text().nullable(),
+  is_active: model.boolean().default(true),
+})
+
+export const BRC_FIRC = model.define("brc_firc", {
+  id: model.id({ prefix: "bfirc" }).primaryKey(),
+  order_id: model.text().unique(),
+  vendor_id: model.text(),
+  type: model.enum(BRC_FIRC_TYPES),
+  reference_number: model.text(),
+  issue_date: model.dateTime(),
+  bank_name: model.text(),
+  amount_inr: model.bigNumber(),
+  amount_foreign: model.bigNumber(),
+  foreign_currency: model.text(),
+  exchange_rate: model.number(),
+  pdf_url: model.text().nullable(),
+  is_submitted_to_bank: model.boolean().default(false),
+})

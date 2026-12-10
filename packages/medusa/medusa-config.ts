@@ -1,4 +1,4 @@
-import { defineConfig } from "@medusajs/medusa"
+import { defineConfig } from "@medusajs/utils"
 import VendorModule from "./src/modules/vendor"
 import ExportComplianceModule from "./src/modules/export-compliance"
 import ShippingModule from "./src/modules/shipping"

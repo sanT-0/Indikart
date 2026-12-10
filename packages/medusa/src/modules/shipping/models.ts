@@ -1,197 +1,85 @@
-import { Entity, PrimaryKey, Property, ManyToOne, OneToMany, Cascade, Enum, Index } from "@mikro-orm/core"
-import { MedusaModel, Collection } from "@medusajs/modules-sdk"
+import { model } from "@medusajs/utils"
 
-export enum ShippingProvider {
-  SHIPROCKET = "shiprocket",
-  CLICKPOST = "clickpost",
-  DHL = "dhl",
-  FEDEX = "fedex",
-  INDIAPOST = "indiapost",
-  SELF = "self",
-}
+const SHIPPING_PROVIDERS = ["shiprocket", "clickpost", "dhl", "fedex", "indiapost", "self"]
+const SERVICE_LEVELS = ["express", "standard", "economy"]
+const SHIPMENT_STATUSES = [
+  "pending",
+  "pickup_scheduled",
+  "picked_up",
+  "in_transit",
+  "out_for_delivery",
+  "delivered",
+  "failed",
+  "returned",
+  "cancelled",
+]
 
-export enum ServiceLevel {
-  EXPRESS = "express",
-  STANDARD = "standard",
-  ECONOMY = "economy",
-}
+export const ShippingProfile = model.define("shipping_profile", {
+  id: model.id({ prefix: "shipprof" }).primaryKey(),
+  name: model.text(),
+  type: model.enum(SHIPPING_PROVIDERS).default("self"),
+  vendor_id: model.text().nullable(),
+  is_active: model.boolean().default(true),
+})
 
-export enum ShipmentStatus {
-  PENDING = "pending",
-  PICKUP_SCHEDULED = "pickup_scheduled",
-  PICKED_UP = "picked_up",
-  IN_TRANSIT = "in_transit",
-  OUT_FOR_DELIVERY = "out_for_delivery",
-  DELIVERED = "delivered",
-  FAILED = "failed",
-  RETURNED = "returned",
-  CANCELLED = "cancelled",
-}
+export const ShippingZone = model.define("shipping_zone", {
+  id: model.id({ prefix: "shipzone" }).primaryKey(),
+  profile_id: model.text(),
+  name: model.text(),
+  countries: model.json(),
+})
 
-@Entity({ tableName: "shipping_profile" })
-export class ShippingProfile extends MedusaModel {
-  @Property()
-  name!: string
+export const ShippingMethod = model.define("shipping_method", {
+  id: model.id({ prefix: "shipmeth" }).primaryKey(),
+  zone_id: model.text(),
+  name: model.text(),
+  provider: model.enum(SHIPPING_PROVIDERS),
+  service_level: model.enum(SERVICE_LEVELS),
+  estimated_days_min: model.number(),
+  estimated_days_max: model.number(),
+  provider_service_code: model.text().nullable(),
+  is_active: model.boolean().default(true),
+})
 
-  @Enum(() => ShippingProvider)
-  type: ShippingProvider = ShippingProvider.SELF
+export const ShippingRate = model.define("shipping_rate", {
+  id: model.id({ prefix: "shiprate" }).primaryKey(),
+  method_id: model.text(),
+  min_weight_kg: model.number(),
+  max_weight_kg: model.number().nullable(),
+  base_rate: model.bigNumber(),
+  additional_per_kg: model.bigNumber().default(0),
+  cod_charge: model.bigNumber().default(0),
+  fuel_surcharge_pct: model.bigNumber().default(0),
+  gst_rate: model.bigNumber().default(18),
+  currency_code: model.text().default("INR"),
+})
 
-  @OneToMany(() => ShippingZone, (zone) => zone.profile, { cascade: [Cascade.ALL] })
-  zones = new Collection<ShippingZone>(this)
+export const Shipment = model.define("shipment", {
+  id: model.id({ prefix: "ship" }).primaryKey(),
+  order_id: model.text(),
+  vendor_id: model.text().nullable(),
+  shipping_method_id: model.text(),
+  shipping_address: model.json(),
+  pickup_address: model.json().nullable(),
+  tracking_number: model.text(),
+  tracking_url: model.text(),
+  status: model.enum(SHIPMENT_STATUSES).default("pending"),
+  weight_kg: model.number(),
+  dimensions: model.json().nullable(),
+  provider_shipment_id: model.text().nullable(),
+  pickup_scheduled_at: model.dateTime().nullable(),
+  picked_up_at: model.dateTime().nullable(),
+  delivered_at: model.dateTime().nullable(),
+  label_url: model.text().nullable(),
+  manifest_url: model.text().nullable(),
+})
 
-  @Property({ nullable: true })
-  vendor_id?: string
-
-  @Property({ default: true })
-  is_active: boolean = true
-}
-
-@Entity({ tableName: "shipping_zone" })
-export class ShippingZone extends MedusaModel {
-  @ManyToOne(() => ShippingProfile, { onDelete: "CASCADE" })
-  profile!: ShippingProfile
-
-  @Property()
-  name!: string
-
-  @Property({ type: "jsonb" })
-  countries!: string[]
-
-  @OneToMany(() => ShippingMethod, (method) => method.zone, { cascade: [Cascade.ALL] })
-  methods = new Collection<ShippingMethod>(this)
-}
-
-@Entity({ tableName: "shipping_method" })
-export class ShippingMethod extends MedusaModel {
-  @ManyToOne(() => ShippingZone, { onDelete: "CASCADE" })
-  zone!: ShippingZone
-
-  @Property()
-  name!: string
-
-  @Enum(() => ShippingProvider)
-  provider!: ShippingProvider
-
-  @Enum(() => ServiceLevel)
-  service_level!: ServiceLevel
-
-  @Property()
-  estimated_days_min!: number
-
-  @Property()
-  estimated_days_max!: number
-
-  @Property({ nullable: true })
-  provider_service_code?: string
-
-  @Property({ default: true })
-  is_active: boolean = true
-
-  @OneToMany(() => ShippingRate, (rate) => rate.method, { cascade: [Cascade.ALL] })
-  rates = new Collection<ShippingRate>(this)
-}
-
-@Entity({ tableName: "shipping_rate" })
-export class ShippingRate extends MedusaModel {
-  @ManyToOne(() => ShippingMethod, { onDelete: "CASCADE" })
-  method!: ShippingMethod
-
-  @Property({ type: "decimal", precision: 10, scale: 2 })
-  min_weight_kg!: number
-
-  @Property({ type: "decimal", precision: 10, scale: 2, nullable: true })
-  max_weight_kg?: number
-
-  @Property({ type: "decimal", precision: 10, scale: 2 })
-  base_rate!: number
-
-  @Property({ type: "decimal", precision: 10, scale: 2, default: 0 })
-  additional_per_kg: number = 0
-
-  @Property({ type: "decimal", precision: 10, scale: 2, default: 0 })
-  cod_charge: number = 0
-
-  @Property({ type: "decimal", precision: 10, scale: 2, default: 0 })
-  fuel_surcharge_pct: number = 0
-
-  @Property({ type: "decimal", precision: 10, scale: 2, default: 0 })
-  gst_rate: number = 18
-
-  @Property({ default: "INR" })
-  currency_code: string = "INR"
-}
-
-@Entity({ tableName: "shipment" })
-export class Shipment extends MedusaModel {
-  @Property()
-  order_id!: string
-
-  @Property({ nullable: true })
-  vendor_id?: string
-
-  @Property()
-  shipping_method_id!: string
-
-  @Property()
-  shipping_address!: string
-
-  @Property({ nullable: true })
-  pickup_address?: string
-
-  @Property()
-  tracking_number!: string
-
-  @Property()
-  tracking_url!: string
-
-  @Enum(() => ShipmentStatus)
-  status: ShipmentStatus = ShipmentStatus.PENDING
-
-  @Property({ type: "decimal", precision: 10, scale: 2 })
-  weight_kg!: number
-
-  @Property({ nullable: true })
-  dimensions?: { l: number; w: number; h: number }
-
-  @Property({ nullable: true })
-  provider_shipment_id?: string
-
-  @Property({ nullable: true })
-  pickup_scheduled_at?: Date
-
-  @Property({ nullable: true })
-  picked_up_at?: Date
-
-  @Property({ nullable: true })
-  delivered_at?: Date
-
-  @Property({ nullable: true })
-  label_url?: string
-
-  @Property({ nullable: true })
-  manifest_url?: string
-
-  @OneToMany(() => TrackingEvent, (event) => event.shipment, { cascade: [Cascade.ALL] })
-  tracking_events = new Collection<TrackingEvent>(this)
-}
-
-@Entity({ tableName: "tracking_event" })
-export class TrackingEvent extends MedusaModel {
-  @ManyToOne(() => Shipment, { onDelete: "CASCADE" })
-  shipment!: Shipment
-
-  @Property()
-  status!: string
-
-  @Property({ nullable: true })
-  description?: string
-
-  @Property({ nullable: true })
-  location?: string
-
-  @Property()
-  event_time!: Date
-
-  @Property({ nullable: true })
-  provider_event_code?: string
-}
+export const TrackingEvent = model.define("tracking_event", {
+  id: model.id({ prefix: "tevent" }).primaryKey(),
+  shipment_id: model.text(),
+  status: model.text(),
+  description: model.text().nullable(),
+  location: model.text().nullable(),
+  event_time: model.dateTime(),
+  provider_event_code: model.text().nullable(),
+})

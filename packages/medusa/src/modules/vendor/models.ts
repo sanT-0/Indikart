@@ -1,245 +1,80 @@
-import { Entity, PrimaryKey, Property, ManyToOne, OneToMany, Cascade, Enum, Unique, Index } from "@mikro-orm/core"
-import { MedusaModel } from "@medusajs/modules-sdk"
-
-export enum VendorKYCStatus {
-  PENDING = "pending",
-  VERIFIED = "verified",
-  REJECTED = "rejected",
-  EXPIRED = "expired",
-}
-
-export enum VendorFulfillmentType {
-  OWN_INVENTORY = "own_inventory",
-  DROPSHIP = "dropship",
-  MARKETPLACE = "marketplace",
-}
-
-export enum VendorPayoutSchedule {
-  WEEKLY = "weekly",
-  BIWEEKLY = "biweekly",
-  MONTHLY = "monthly",
-}
-
-export enum VendorPayoutStatus {
-  PENDING = "pending",
-  PROCESSING = "processing",
-  COMPLETED = "completed",
-  FAILED = "failed",
-  CANCELLED = "cancelled",
-}
-
-@Entity({ tableName: "vendor" })
-export class Vendor extends MedusaModel {
-  @Property()
-  user_id!: string
-
-  @Property()
-  company_name!: string
-
-  @Property({ unique: true })
-  gstin!: string
-
-  @Property()
-  pan!: string
-
-  @Property({ nullable: true })
-  iec?: string
-
-  @Embedded(() => Address)
-  address!: Address
-
-  @Embedded(() => BankAccount)
-  bank_account!: BankAccount
-
-  @Enum(() => VendorKYCStatus)
-  kyc_status: VendorKYCStatus = VendorKYCStatus.PENDING
-
-  @OneToMany(() => VendorKYC, (kyc) => kyc.vendor, { cascade: [Cascade.ALL] })
-  kyc_documents = new Collection<VendorKYC>(this)
-
-  @Property({ type: "decimal", precision: 5, scale: 2, default: 0 })
-  commission_rate: number = 0
-
-  @Enum(() => VendorPayoutSchedule)
-  payout_schedule: VendorPayoutSchedule = VendorPayoutSchedule.MONTHLY
-
-  @Enum(() => VendorFulfillmentType)
-  fulfillment_type: VendorFulfillmentType = VendorFulfillmentType.OWN_INVENTORY
-
-  @Embedded(() => Address)
-  shipping_origin!: Address
-
-  @Embedded(() => VendorCapability)
-  capabilities!: VendorCapability
-
-  @Embedded(() => VendorRating)
-  ratings!: VendorRating
-
-  @Property({ nullable: true })
-  metadata?: Record<string, any>
-}
-
-@Embeddable()
-export class Address {
-  @Property()
-  first_name!: string
-
-  @Property()
-  last_name!: string
-
-  @Property()
-  company?: string
-
-  @Property()
-  address_1!: string
-
-  @Property({ nullable: true })
-  address_2?: string
-
-  @Property()
-  city!: string
-
-  @Property()
-  state!: string
-
-  @Property()
-  postal_code!: string
-
-  @Property()
-  country_code!: string
-
-  @Property({ nullable: true })
-  phone?: string
-}
-
-@Embeddable()
-export class BankAccount {
-  @Property()
-  account_holder_name!: string
-
-  @Property()
-  account_number!: string
-
-  @Property()
-  ifsc_code!: string
-
-  @Property()
-  bank_name!: string
-
-  @Property()
-  branch_name!: string
-
-  @Property({ nullable: true })
-  account_type?: string
-}
-
-@Entity({ tableName: "vendor_kyc" })
-export class VendorKYC extends MedusaModel {
-  @ManyToOne(() => Vendor, { onDelete: "CASCADE" })
-  vendor!: Vendor
-
-  @Property()
-  document_type!: string
-
-  @Property()
-  document_url!: string
-
-  @Property({ nullable: true })
-  verified_at?: Date
-
-  @Property({ nullable: true })
-  verified_by?: string
-
-  @Property({ nullable: true })
-  rejection_reason?: string
-}
-
-@Embeddable()
-export class VendorCapability {
-  @Property({ default: false })
-  export_ready: boolean = false
-
-  @Property({ default: false })
-  domestic_ready: boolean = false
-
-  @Property({ default: false })
-  cod_supported: boolean = false
-
-  @Property({ type: "decimal", precision: 10, scale: 2, default: 30 })
-  max_order_weight_kg: number = 30
-}
-
-@Embeddable()
-export class VendorRating {
-  @Property({ type: "decimal", precision: 3, scale: 2, default: 0 })
-  avg_rating: number = 0
-
-  @Property({ default: 0 })
-  total_orders: number = 0
-
-  @Property({ type: "decimal", precision: 5, scale: 2, default: 0 })
-  on_time_ship_rate: number = 0
-}
-
-@Entity({ tableName: "vendor_bank_account" })
-export class VendorBankAccount extends MedusaModel {
-  @ManyToOne(() => Vendor, { onDelete: "CASCADE" })
-  vendor!: Vendor
-
-  @Property()
-  account_holder_name!: string
-
-  @Property()
-  account_number!: string
-
-  @Property()
-  ifsc_code!: string
-
-  @Property()
-  bank_name!: string
-
-  @Property()
-  branch_name!: string
-
-  @Property({ default: true })
-  is_primary: boolean = true
-
-  @Property({ nullable: true })
-  verified_at?: Date
-}
-
-@Entity({ tableName: "vendor_payout" })
-export class VendorPayout extends MedusaModel {
-  @ManyToOne(() => Vendor, { onDelete: "CASCADE" })
-  vendor!: Vendor
-
-  @Property({ type: "decimal", precision: 15, scale: 2 })
-  amount!: number
-
-  @Property({ type: "decimal", precision: 15, scale: 2, default: 0 })
-  tds_amount: number = 0
-
-  @Property({ type: "decimal", precision: 15, scale: 2, default: 0 })
-  net_amount!: number
-
-  @Property()
-  period_start!: Date
-
-  @Property()
-  period_end!: Date
-
-  @Enum(() => VendorPayoutStatus)
-  status: VendorPayoutStatus = VendorPayoutStatus.PENDING
-
-  @Property({ nullable: true })
-  razorpayx_payout_id?: string
-
-  @Property({ nullable: true })
-  failure_reason?: string
-
-  @Property({ nullable: true })
-  processed_at?: Date
-
-  @Property({ nullable: true })
-  completed_at?: Date
-}
+import { model } from "@medusajs/utils"
+
+const KYC_STATUSES = ["pending", "verified", "rejected", "expired"]
+const PAYOUT_SCHEDULES = ["weekly", "biweekly", "monthly"]
+const FULFILLMENT_TYPES = ["own_inventory", "dropship", "marketplace"]
+const PAYOUT_STATUSES = ["pending", "processing", "completed", "failed", "cancelled"]
+
+export const Vendor = model.define("vendor", {
+  id: model.id({ prefix: "vendor" }).primaryKey(),
+  user_id: model.text(),
+  company_name: model.text(),
+  gstin: model.text().unique(),
+  pan: model.text(),
+  iec: model.text().nullable(),
+  address: model.json(),
+  bank_account: model.json(),
+  kyc_status: model.enum(KYC_STATUSES).default("pending"),
+  commission_rate: model.number().default(0),
+  payout_schedule: model.enum(PAYOUT_SCHEDULES).default("monthly"),
+  fulfillment_type: model.enum(FULFILLMENT_TYPES).default("own_inventory"),
+  shipping_origin: model.json(),
+  capabilities: model.json(),
+  ratings: model.json(),
+  metadata: model.json().nullable(),
+})
+
+export const VendorKYC = model.define("vendor_kyc", {
+  id: model.id({ prefix: "vkyc" }).primaryKey(),
+  vendor_id: model.text(),
+  document_type: model.text(),
+  document_url: model.text(),
+  verified_at: model.dateTime().nullable(),
+  verified_by: model.text().nullable(),
+  rejection_reason: model.text().nullable(),
+})
+
+export const VendorBankAccount = model.define("vendor_bank_account", {
+  id: model.id({ prefix: "vbank" }).primaryKey(),
+  vendor_id: model.text(),
+  account_holder_name: model.text(),
+  account_number: model.text(),
+  ifsc_code: model.text(),
+  bank_name: model.text(),
+  branch_name: model.text(),
+  is_primary: model.boolean().default(true),
+  verified_at: model.dateTime().nullable(),
+})
+
+export const VendorPayout = model.define("vendor_payout", {
+  id: model.id({ prefix: "vpayout" }).primaryKey(),
+  vendor_id: model.text(),
+  amount: model.bigNumber(),
+  tds_amount: model.bigNumber().default(0),
+  net_amount: model.bigNumber(),
+  period_start: model.dateTime(),
+  period_end: model.dateTime(),
+  status: model.enum(PAYOUT_STATUSES).default("pending"),
+  razorpayx_payout_id: model.text().nullable(),
+  razorpayx_fund_account_id: model.text().nullable(),
+  failure_reason: model.text().nullable(),
+  processed_at: model.dateTime().nullable(),
+  completed_at: model.dateTime().nullable(),
+})
+
+export const VendorCapability = model.define("vendor_capability", {
+  id: model.id({ prefix: "vcap" }).primaryKey(),
+  vendor_id: model.text().unique(),
+  export_ready: model.boolean().default(false),
+  domestic_ready: model.boolean().default(false),
+  cod_supported: model.boolean().default(false),
+  max_order_weight_kg: model.number().default(30),
+})
+
+export const VendorRating = model.define("vendor_rating", {
+  id: model.id({ prefix: "vrate" }).primaryKey(),
+  vendor_id: model.text().unique(),
+  avg_rating: model.number().default(0),
+  total_orders: model.number().default(0),
+  on_time_ship_rate: model.number().default(0),
+})

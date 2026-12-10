@@ -1,10 +1,5 @@
-import { MedusaService } from "@medusajs/modules-sdk"
-import {
-  VendorPayout,
-  PayoutLedger,
-  TDSRecord,
-  Reconciliation,
-} from "./models"
+import { MedusaService } from "@medusajs/utils"
+import { VendorPayout, PayoutLedger, TDSRecord, Reconciliation } from "./models"
 
 class PayoutService extends MedusaService({
   VendorPayout,

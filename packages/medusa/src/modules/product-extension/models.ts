@@ -1,77 +1,32 @@
-import { Entity, PrimaryKey, Property, Enum, Unique } from "@mikro-orm/core"
-import { MedusaModel } from "@medusajs/modules-sdk"
+import { model } from "@medusajs/utils"
 
-@Entity({ tableName: "product_export_compliance" })
-export class ProductExportCompliance extends MedusaModel {
-  @Property({ unique: true })
-  product_id!: string
+export const ProductExportCompliance = model.define("product_export_compliance", {
+  id: model.id({ prefix: "pexp" }).primaryKey(),
+  product_id: model.text().unique(),
+  is_exportable: model.boolean().default(true),
+  hs_code: model.text(),
+  origin_country: model.text().default("IN"),
+  manufacturer: model.text().nullable(),
+  certifications: model.json().nullable(),
+  requires_license: model.boolean().default(false),
+  license_type: model.text().nullable(),
+  license_number: model.text().nullable(),
+  license_expiry: model.dateTime().nullable(),
+  restricted_countries: model.json().nullable(),
+  restricted_ports: model.json().nullable(),
+  export_price_adjustment: model.number().default(0),
+  export_brand_name: model.text().nullable(),
+})
 
-  @Property({ default: true })
-  is_exportable: boolean = true
-
-  @Property()
-  hs_code!: string
-
-  @Property({ default: "IN" })
-  origin_country: string = "IN"
-
-  @Property({ nullable: true })
-  manufacturer?: string
-
-  @Property({ type: "jsonb", nullable: true })
-  certifications?: string[]
-
-  @Property({ default: false })
-  requires_license: boolean = false
-
-  @Property({ nullable: true })
-  license_type?: string
-
-  @Property({ nullable: true })
-  license_number?: string
-
-  @Property({ nullable: true })
-  license_expiry?: Date
-
-  @Property({ type: "jsonb", nullable: true })
-  restricted_countries?: string[]
-
-  @Property({ type: "jsonb", nullable: true })
-  restricted_ports?: string[]
-
-  @Property({ type: "decimal", precision: 5, scale: 2, default: 0 })
-  export_price_adjustment: number = 0
-
-  @Property({ nullable: true })
-  export_brand_name?: string
-}
-
-@Entity({ tableName: "product_domestic_compliance" })
-export class ProductDomesticCompliance extends MedusaModel {
-  @Property({ unique: true })
-  product_id!: string
-
-  @Property({ default: true })
-  is_domestic: boolean = true
-
-  @Property()
-  hsn_code!: string
-
-  @Property({ type: "decimal", precision: 5, scale: 2 })
-  gst_rate!: number
-
-  @Property({ default: false })
-  is_exempt: boolean = false
-
-  @Property({ nullable: true })
-  exemption_notification?: string
-
-  @Property({ nullable: true })
-  fssai_license?: string
-
-  @Property({ nullable: true })
-  ayush_license?: string
-
-  @Property({ type: "decimal", precision: 5, scale: 2, default: 0 })
-  domestic_price_adjustment: number = 0
-}
+export const ProductDomesticCompliance = model.define("product_domestic_compliance", {
+  id: model.id({ prefix: "pdom" }).primaryKey(),
+  product_id: model.text().unique(),
+  is_domestic: model.boolean().default(true),
+  hsn_code: model.text(),
+  gst_rate: model.number(),
+  is_exempt: model.boolean().default(false),
+  exemption_notification: model.text().nullable(),
+  fssai_license: model.text().nullable(),
+  ayush_license: model.text().nullable(),
+  domestic_price_adjustment: model.number().default(0),
+})
