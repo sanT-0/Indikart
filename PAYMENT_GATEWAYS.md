@@ -392,7 +392,7 @@ const payout = await razorpayX.payouts.create({
   purpose: 'vendor_payout',
   queue_if_low_balance: true,
   reference_id: `payout_${vendor.id}_${period}`,
-  narration: `BharatBazaar Payout ${period} - TDS: ₹${tds_amount}`
+  narration: `Indikart Payout ${period} - TDS: ₹${tds_amount}`
 })
 ```
 

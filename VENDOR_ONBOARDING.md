@@ -322,7 +322,7 @@ for vendor in active_vendors:
 >
 > Hi [Name],
 >
-> We're BharatBazaar — a new platform helping Indian makers like you sell worldwide **without handling export paperwork**.
+> We're Indikart — a new platform helping Indian makers like you sell worldwide **without handling export paperwork**.
 >
 > **What we handle:** Customs docs, international shipping, duties/taxes, foreign payments, vendor payouts in INR.
 >
@@ -338,7 +338,7 @@ for vendor in active_vendors:
 >
 > Thanks,
 > [Your Name]
-> Founder, BharatBazaar
+> Founder, Indikart
 
 ---
 

@@ -1,4 +1,4 @@
-# Agency Brief: BharatBazaar Global E-Commerce Platform
+# Agency Brief: Indikart E-Commerce Platform
 
 > **Share this with shortlisted agencies.** They should respond with: relevant experience, team composition, timeline, cost, and references.
 
@@ -8,7 +8,7 @@
 
 | Field | Detail |
 |-------|--------|
-| **Project Name** | BharatBazaar Global |
+| **Project Name** | Indikart |
 | **Type** | Cross-border e-commerce marketplace (Export + Domestic India) |
 | **Model** | Hybrid: Own inventory (30%) + Dropship (40%) + Marketplace vendors (30%) |
 | **Target Launch** | 6 months (26 weeks) |

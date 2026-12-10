@@ -36,7 +36,7 @@
 | Repo setup (monorepo: apps/storefront, apps/admin, packages/medusa) | TL | 1 | `npm run dev` starts all apps |
 | Medusa v2 install + PostgreSQL + Redis (Docker Compose) | BE | 2 | `medusa develop` works |
 | Next.js 14 (App Router) + TypeScript + Tailwind | FE | 2 | Storefront renders homepage |
-| Vercel + Railway staging environments | DevOps | 2 | `staging.bharatbazaar.com` live |
+| Vercel + Railway staging environments | DevOps | 2 | `staging.indikart.com` live |
 | CI/CD: Lint, Typecheck, Unit, E2E, Deploy | DevOps | 2 | PR checks pass, auto-deploy staging |
 | Design System: Colors, Typography, Components (Button, Input, Card, Modal) | FE | 3 | Storybook deployed, 20+ components |
 | Medusa Admin customization (branding, vendor role) | BE | 2 | Admin accessible at `/app` |
@@ -235,7 +235,7 @@
 
 | Task | Owner | Days | Definition of Done |
 |------|-------|------|-------------------|
-| DNS Switch: `bharatbazaar.com` → Vercel Production | DevOps | 1 | Zero downtime |
+| DNS Switch: `indikart.com` → Vercel Production | DevOps | 1 | Zero downtime |
 | SSL, HSTS, CSP Headers | DevOps | 1 | A+ on SSL Labs |
 | Monitoring Dashboards Live (Datadog/Grafana) | DevOps | 1 | All sprint 10 metrics |
 | On-Call Rotation: TL + BE (Week 1-2) | TL | — | Schedule shared |

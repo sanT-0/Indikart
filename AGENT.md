@@ -1,0 +1,88 @@
+# AGENT.md — Working Instructions for AI Agents
+
+Read this before touching anything in this repo.
+
+## 1. Hard Rules
+
+- **Never run `git commit`, `git push`, `git tag`, or any history rewrite.** The owner commits. Staging/`git add` is fine only if explicitly asked.
+- **Never set or change `user.name` / `user.email`** in git config. No co-author trailers, no "Generated with" footers.
+- **Never commit secrets.** Real keys live in `.env.local` (gitignored). Only `.env.example` is tracked, with empty values.
+- Do not delete or rewrite the docs in this repo without confirming — they are the product spec.
+- Do not add a dependency if the platform, standard library, or an existing package already does the job.
+
+## 2. What This Project Is
+
+**Indikart** — Indian products marketplace with two sales channels on one codebase:
+
+| Channel | Currency | Payments | Shipping | Docs |
+|---------|----------|----------|----------|------|
+| Global (export) | USD/EUR/GBP/AED/... | Stripe | Shiprocket / ClickPost intl | Commercial invoice, packing list, COO, shipping bill |
+| India (domestic) | INR | Razorpay, COD | Shiprocket domestic | GST invoice, e-way bill |
+
+One catalog, one vendor portal, dual compliance.
+
+## 3. Read Order (source of truth)
+
+1. `PROJECT_OVERVIEW.md` — scope, model, success metrics
+2. `FEATURE_SPEC.md` — what the product must do
+3. `TECHNICAL_ARCHITECTURE.md` — stack, data models, integrations
+4. `PROGRESS.md` — what exists now and what is next
+5. `SOLO_SPRINT_PLAN.md` — week-by-week build order
+6. Reference: `VENDOR_ONBOARDING.md`, `SHIPPING_LOGISTICS.md`, `PAYMENT_GATEWAYS.md`, `CUSTOMS_COMPLIANCE.md`, `UI_UX_PLAN.md`, `SEO_CONTENT_STRATEGY.md`, `DEPLOYMENT_INFRASTRUCTURE.md`, `LEGAL_COMPLIANCE.md`
+
+`AGENCY_BRIEF.md` is a historical planning doc — this project is built in-house, not outsourced.
+
+## 4. Stack — Do Not Substitute
+
+| Layer | Choice |
+|-------|--------|
+| Backend | Medusa v2 (Node + TypeScript) |
+| Storefront | Next.js 14 App Router + TypeScript + Tailwind |
+| Database | PostgreSQL |
+| Cache / queue | Redis + BullMQ |
+| Search | Meilisearch |
+| Payments | Stripe (global) + Razorpay / RazorpayX (India, payouts) |
+| Shipping | Shiprocket primary, ClickPost backup |
+| Hosting | Vercel (frontend) + Railway (backend) |
+| Assets | Cloudflare R2 |
+
+## 5. Repo Layout (target)
+
+```
+apps/
+  storefront/   Next.js buyer site (multi-currency, i18n, PWA)
+  vendor/       Next.js vendor portal (onboarding, catalog, payouts)
+  admin/        Next.js ops dashboard
+packages/
+  medusa/       Medusa v2 backend + custom modules (vendor, customs, shipping, payouts)
+  ui/           Shared React components (@indikart/ui)
+  config/       Shared Tailwind, TS, ESLint, Prettier config
+```
+
+Only `packages/ui` and `packages/config` exist today. See `PROGRESS.md`.
+
+## 6. Coding Conventions
+
+- TypeScript strict. No `any` unless interfacing with an untyped third-party payload (then narrow it at the boundary).
+- Money: integers in minor units (paise/cents). Never floats for money.
+- Currency/date formatting: `packages/ui/src/utils/cn.ts` helpers (`formatCurrency`, `formatDate`). Do not hand-roll formatting.
+- Components: server components by default; add `'use client'` only for state, effects, or events.
+- Styling: Tailwind classes only, tokens from `packages/config/tailwind.config.ts`. Brand = `brand-*` (indigo), `saffron-*`, `emerald-*`. No raw hex in components.
+- Accessibility: labels on every input, `aria-*` on interactive icons, keyboard reachable, 44px touch targets. Non-negotiable.
+- Every new non-trivial branch/parser/loop gets one small test or assert-based self-check. Trivial edits need none.
+- Comments only for the *why* code cannot show. One line.
+- Shortcut with a known limit gets: `shortcut: <limit>, <when to upgrade>`.
+
+## 7. Domain Invariants (getting these wrong is a bug)
+
+- A product is `is_exportable` and/or `is_domestic`. Export requires an 8-digit HS code. Domestic requires an HSN code + GST rate.
+- Export orders are GST zero-rated and need a commercial invoice + packing list before shipping. Domestic orders need a GST invoice.
+- Vendors get paid only on delivered orders, minus commission, shipping they didn't pay, gateway fees, and 10% TDS (194J).
+- COD orders are `payment_pending` until remittance is reconciled. Never mark them paid on delivery scan alone.
+- Invoices, shipping bills, and BRC/FIRC records are retained 7 years.
+
+## 8. When Stuck
+
+- Prefer reading the docs above over guessing.
+- If a requirement is missing, add it to `PROGRESS.md` under "Open questions" instead of inventing product behavior.
+- If a change touches money, compliance, or auth, state the risk in your reply before implementing.

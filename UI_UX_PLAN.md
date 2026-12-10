@@ -1,6 +1,6 @@
 # UI/UX Design Plan
 
-> **Brand:** [Mool/Setu/Vistaar — update after selection]  
+> **Brand:** Indikart (Indi + Kart — "Indian products in your cart, India or anywhere")  
 > **Design Tool:** Figma (design system + prototypes)  
 > **Handoff:** Figma → Storybook (React components) → Next.js App Router
 
@@ -250,7 +250,7 @@ STEP 4: REVIEW
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  SIDEBAR NAV                    │  MAIN CONTENT             │
+│  SIDEBAR NAV                   │   MAIN CONTENT             │
 │  ┌──────────────────────────┐  │  ┌──────────────────────┐  │
 │  │ [Logo]  Vendor Name      │  │  │  PAGE TITLE          │  │
 │  ├──────────────────────────┤  │  │  [Actions]           │  │

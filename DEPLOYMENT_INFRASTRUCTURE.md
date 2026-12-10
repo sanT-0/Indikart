@@ -10,7 +10,7 @@
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                              DNS / CDN                                       │
 │  Cloudflare (DNS, WAF, DDoS, Caching)                                       │
-│  → bharatbazaar.com, api.bharatbazaar.com, admin.bharatbazaar.com           │
+│  → indikart.com, api.indikart.com, admin.indikart.com           │
 └─────────────────────────────────────┬───────────────────────────────────────┘
                                       │
                     ┌─────────────────┼─────────────────┐
@@ -40,9 +40,9 @@
 | Environment | Purpose | URL | Auto-Deploy | Data |
 |-------------|---------|-----|-------------|------|
 | **Local** | Development | http://localhost:3000 / :9000 | `npm run dev` | Docker Compose |
-| **Preview** | PR Testing | `https://pr-123.bharatbazaar.com` | On PR open | Staging DB (subset) |
-| **Staging** | QA, Demos | `https://staging.bharatbazaar.com` | On merge to `staging` | Staging DB (full) |
-| **Production** | Live | `https://bharatbazaar.com` | On merge to `main` (manual approve) | Production DB |
+| **Preview** | PR Testing | `https://pr-123.indikart.com` | On PR open | Staging DB (subset) |
+| **Staging** | QA, Demos | `https://staging.indikart.com` | On merge to `staging` | Staging DB (full) |
+| **Production** | Live | `https://indikart.com` | On merge to `main` (manual approve) | Production DB |
 
 ---
 
@@ -80,8 +80,8 @@
     }
   ],
   "rewrites": [
-    { "source": "/admin/:path*", "destination": "https://admin.bharatbazaar.com/:path*" },
-    { "source": "/api/:path*", "destination": "https://api.bharatbazaar.com/:path*" }
+    { "source": "/admin/:path*", "destination": "https://admin.indikart.com/:path*" },
+    { "source": "/api/:path*", "destination": "https://api.indikart.com/:path*" }
   ],
   "crons": [
     { "path": "/api/cron/fx-rates", "schedule": "0 6 * * *" },
@@ -93,7 +93,7 @@
 ### Environment Variables (Vercel)
 ```bash
 # Storefront
-NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://api.bharatbazaar.com
+NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://api.indikart.com
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_live_xxx
 NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
@@ -188,9 +188,9 @@ JWT_SECRET=xxx (64 chars)
 COOKIE_SECRET=xxx (64 chars)
 
 # CORS
-STORE_CORS=https://bharatbazaar.com,https://staging.bharatbazaar.com
-ADMIN_CORS=https://admin.bharatbazaar.com,https://staging-admin.bharatbazaar.com
-AUTH_CORS=https://bharatbazaar.com,https://staging.bharatbazaar.com
+STORE_CORS=https://indikart.com,https://staging.indikart.com
+ADMIN_CORS=https://admin.indikart.com,https://staging-admin.indikart.com
+AUTH_CORS=https://indikart.com,https://staging.indikart.com
 
 # Plugins
 STRIPE_API_KEY=sk_live_xxx
@@ -225,7 +225,7 @@ ENABLE_VENDOR_REGISTRATION=true
 
 ### Bucket Structure
 ```
-bharatbazaar-assets/
+indikart-assets/
 ├── products/
 │   ├── {product_id}/
 │   │   ├── original.webp
@@ -268,7 +268,7 @@ const r2 = new S3Client({
 // Presigned Upload (Client-side direct upload)
 async function getPresignedUploadUrl(key: string, contentType: string, maxSize: number) {
   const command = new PutObjectCommand({
-    Bucket: 'bharatbazaar-assets',
+    Bucket: 'indikart-assets',
     Key: key,
     ContentType: contentType,
     ContentLength: maxSize
@@ -277,7 +277,7 @@ async function getPresignedUploadUrl(key: string, contentType: string, maxSize: 
 }
 
 // Public Access (via Cloudflare CDN)
-// https://assets.bharatbazaar.com/products/{id}/1200x1200.webp
+// https://assets.indikart.com/products/{id}/1200x1200.webp
 ```
 
 ### Image Optimization Pipeline
@@ -302,17 +302,17 @@ async function processProductImage(file: Buffer, productId: string) {
   // 3. Upload to R2
   const baseKey = `products/${productId}`
   await Promise.all([
-    r2.send(new PutObjectCommand({ Bucket: 'bharatbazaar-assets', Key: `${baseKey}/original.webp`, Body: variants[3], ContentType: 'image/webp' })),
-    r2.send(new PutObjectCommand({ Bucket: 'bharatbazaar-assets', Key: `${baseKey}/1200x1200.webp`, Body: variants[0], ContentType: 'image/webp' })),
-    r2.send(new PutObjectCommand({ Bucket: 'bharatbazaar-assets', Key: `${baseKey}/800x800.webp`, Body: variants[1], ContentType: 'image/webp' })),
-    r2.send(new PutObjectCommand({ Bucket: 'bharatbazaar-assets', Key: `${baseKey}/400x400.webp`, Body: variants[2], ContentType: 'image/webp' }))
+    r2.send(new PutObjectCommand({ Bucket: 'indikart-assets', Key: `${baseKey}/original.webp`, Body: variants[3], ContentType: 'image/webp' })),
+    r2.send(new PutObjectCommand({ Bucket: 'indikart-assets', Key: `${baseKey}/1200x1200.webp`, Body: variants[0], ContentType: 'image/webp' })),
+    r2.send(new PutObjectCommand({ Bucket: 'indikart-assets', Key: `${baseKey}/800x800.webp`, Body: variants[1], ContentType: 'image/webp' })),
+    r2.send(new PutObjectCommand({ Bucket: 'indikart-assets', Key: `${baseKey}/400x400.webp`, Body: variants[2], ContentType: 'image/webp' }))
   ])
   
   // 4. Update Product with CDN URLs
   return {
-    thumbnail: `https://assets.bharatbazaar.com/${baseKey}/400x400.webp`,
-    main: `https://assets.bharatbazaar.com/${baseKey}/800x800.webp`,
-    zoom: `https://assets.bharatbazaar.com/${baseKey}/1200x1200.webp`
+    thumbnail: `https://assets.indikart.com/${baseKey}/400x400.webp`,
+    main: `https://assets.indikart.com/${baseKey}/800x800.webp`,
+    zoom: `https://assets.indikart.com/${baseKey}/1200x1200.webp`
   }
 }
 ```
@@ -434,7 +434,7 @@ jobs:
         with: { name: storefront-build, path: apps/storefront/.next/ }
       - uses: actions/download-artifact@v4
         with: { name: medusa-build, path: apps/medusa/dist/ }
-      - run: npx vercel deploy --token=${{ secrets.VERCEL_TOKEN }} --scope=${{ secrets.VERCEL_ORG }} --alias=staging.bharatbazaar.com
+      - run: npx vercel deploy --token=${{ secrets.VERCEL_TOKEN }} --scope=${{ secrets.VERCEL_ORG }} --alias=staging.indikart.com
       - run: railway up --environment staging --service medusa,worker,cron
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
@@ -519,7 +519,7 @@ Sentry.init({
 ### Logtail (Structured Logging)
 ```typescript
 // Shared Logger
-import { createLogger } from '@bharatbazaar/logger'
+import { createLogger } from '@indikart/logger'
 
 export const logger = createLogger({
   sourceToken: process.env.LOGTAIL_SOURCE_TOKEN,
@@ -540,11 +540,11 @@ logger.error('Shipping label generation failed', { orderId, awb, error: err.stac
 ### Better Uptime (Uptime Monitoring)
 | Monitor | URL | Interval | Alert |
 |---------|-----|----------|-------|
-| **Storefront** | https://bharatbazaar.com | 30s | Slack + SMS |
-| **API Health** | https://api.bharatbazaar.com/health | 30s | Slack + SMS |
-| **Admin** | https://admin.bharatbazaar.com | 60s | Slack |
-| **Stripe Webhook** | https://api.bharatbazaar.com/webhooks/stripe | 60s | Slack |
-| **Razorpay Webhook** | https://api.bharatbazaar.com/webhooks/razorpay | 60s | Slack |
+| **Storefront** | https://indikart.com | 30s | Slack + SMS |
+| **API Health** | https://api.indikart.com/health | 30s | Slack + SMS |
+| **Admin** | https://admin.indikart.com | 60s | Slack |
+| **Stripe Webhook** | https://api.indikart.com/webhooks/stripe | 60s | Slack |
+| **Razorpay Webhook** | https://api.indikart.com/webhooks/razorpay | 60s | Slack |
 
 ---
 
@@ -608,7 +608,7 @@ const orders = await orderRepository
 | **RBAC** | Roles: admin, vendor, customer, support, finance |
 | **Rate Limiting** | 100 req/min/IP (API), 10 req/min/IP (Auth), 1000 req/min/IP (Static) |
 | **CORS** | Strict origins (no wildcards in production) |
-| **CSP** | `default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://cdn.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.bharatbazaar.com; font-src 'self' data:; connect-src 'self' https://api.bharatbazaar.com https://api.stripe.com https://api.razorpay.com` |
+| **CSP** | `default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://cdn.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.indikart.com; font-src 'self' data:; connect-src 'self' https://api.indikart.com https://api.stripe.com https://api.razorpay.com` |
 
 ### Data Protection
 | Data | Encryption |

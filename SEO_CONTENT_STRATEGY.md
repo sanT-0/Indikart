@@ -20,14 +20,14 @@
 
 ### URL Structure
 ```
-bharatbazaar.com                          → Home
-bharatbazaar.com/handicrafts              → Category (PLP)
-bharatbazaar.com/handicrafts/wooden-toys  → Subcategory
-bharatbazaar.com/p/hand-carved-elephant   → Product (PDP)
-bharatbazaar.com/artisan/ramesh-woodworks → Vendor Profile
-bharatbazaar.com/blog/how-to-import       → Blog Post
-bharatbazaar.com/guides/india-usa-shipping → Country Guide
-bharatbazaar.com/festivals/diwali-gifts   → Seasonal Landing
+indikart.com                          → Home
+indikart.com/handicrafts              → Category (PLP)
+indikart.com/handicrafts/wooden-toys  → Subcategory
+indikart.com/p/hand-carved-elephant   → Product (PDP)
+indikart.com/artisan/ramesh-woodworks → Vendor Profile
+indikart.com/blog/how-to-import       → Blog Post
+indikart.com/guides/india-usa-shipping → Country Guide
+indikart.com/festivals/diwali-gifts   → Seasonal Landing
 ```
 
 ### Schema.org Examples
@@ -43,12 +43,12 @@ bharatbazaar.com/festivals/diwali-gifts   → Seasonal Landing
   "brand": { "@type": "Brand", "name": "Ramesh Woodworks" },
   "manufacturer": { "@type": "Organization", "name": "Ramesh Woodworks" },
   "image": [
-    "https://assets.bharatbazaar.com/products/HC-ELE-001/1200x1200.webp",
-    "https://assets.bharatbazaar.com/products/HC-ELE-001/800x800.webp"
+    "https://assets.indikart.com/products/HC-ELE-001/1200x1200.webp",
+    "https://assets.indikart.com/products/HC-ELE-001/800x800.webp"
   ],
   "offers": {
     "@type": "Offer",
-    "url": "https://bharatbazaar.com/p/hand-carved-elephant",
+    "url": "https://indikart.com/p/hand-carved-elephant",
     "priceCurrency": "USD",
     "price": "45.00",
     "availability": "https://schema.org/InStock",
@@ -59,7 +59,7 @@ bharatbazaar.com/festivals/diwali-gifts   → Seasonal Landing
       "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "US" },
       "deliveryTime": { "@type": "ShippingDeliveryTime", "businessDays": { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"] }, "cutOffTime": "14:00", "handlingTime": "1", "transitTime": "3" }
     },
-    "seller": { "@type": "Organization", "name": "BharatBazaar" }
+    "seller": { "@type": "Organization", "name": "Indikart" }
   },
   "aggregateRating": {
     "@type": "AggregateRating",
@@ -78,10 +78,10 @@ bharatbazaar.com/festivals/diwali-gifts   → Seasonal Landing
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://bharatbazaar.com" },
-    { "@type": "ListItem", "position": 2, "name": "Handicrafts", "item": "https://bharatbazaar.com/handicrafts" },
-    { "@type": "ListItem", "position": 3, "name": "Wooden Toys", "item": "https://bharatbazaar.com/handicrafts/wooden-toys" },
-    { "@type": "ListItem", "position": 4, "name": "Hand-Carved Wooden Elephant", "item": "https://bharatbazaar.com/p/hand-carved-elephant" }
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://indikart.com" },
+    { "@type": "ListItem", "position": 2, "name": "Handicrafts", "item": "https://indikart.com/handicrafts" },
+    { "@type": "ListItem", "position": 3, "name": "Wooden Toys", "item": "https://indikart.com/handicrafts/wooden-toys" },
+    { "@type": "ListItem", "position": 4, "name": "Hand-Carved Wooden Elephant", "item": "https://indikart.com/p/hand-carved-elephant" }
   ]
 }
 ```
@@ -203,15 +203,15 @@ Content:
 ### Hreflang Implementation
 ```html
 <!-- On every page -->
-<link rel="alternate" hreflang="x-default" href="https://bharatbazaar.com/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="en-US" href="https://bharatbazaar.com/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="en-GB" href="https://bharatbazaar.com/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="en-IN" href="https://bharatbazaar.com/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="hi-IN" href="https://bharatbazaar.com/hi/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="de-DE" href="https://bharatbazaar.com/de/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="fr-FR" href="https://bharatbazaar.com/fr/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="es-ES" href="https://bharatbazaar.com/es/p/hand-carved-elephant" />
-<link rel="alternate" hreflang="ar-AE" href="https://bharatbazaar.com/ar/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="x-default" href="https://indikart.com/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="en-US" href="https://indikart.com/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="en-GB" href="https://indikart.com/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="en-IN" href="https://indikart.com/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="hi-IN" href="https://indikart.com/hi/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="de-DE" href="https://indikart.com/de/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="fr-FR" href="https://indikart.com/fr/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="es-ES" href="https://indikart.com/es/p/hand-carved-elephant" />
+<link rel="alternate" hreflang="ar-AE" href="https://indikart.com/ar/p/hand-carved-elephant" />
 ```
 
 ### Country-Specific Content

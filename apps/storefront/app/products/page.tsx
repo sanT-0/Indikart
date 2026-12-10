@@ -1,0 +1,67 @@
+import Link from 'next/link'
+import type { Metadata } from 'next'
+import { ProductCard } from '@/components/product-card'
+import { categories, products } from '@/lib/products'
+
+export const metadata: Metadata = {
+  title: 'All products',
+  description: 'Shop authentic Indian handicrafts, textiles, spices, Ayurveda and homeware.',
+}
+
+export default function ProductsPage({
+  searchParams,
+}: {
+  searchParams: { category?: string }
+}) {
+  const active = searchParams.category
+  const list = active ? products.filter((p) => p.category === active) : products
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <h1 className="text-3xl font-bold tracking-tight">
+        {active ? active : 'All products'}
+      </h1>
+      <p className="mt-2 text-muted-foreground">
+        {list.length} {list.length === 1 ? 'product' : 'products'}
+        {active ? ` in ${active}` : ' from verified Indian makers'}
+      </p>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <FilterChip label="All" href="/products" active={!active} />
+        {categories.map((c) => (
+          <FilterChip
+            key={c}
+            label={c}
+            href={`/products?category=${encodeURIComponent(c)}`}
+            active={active === c}
+          />
+        ))}
+      </div>
+
+      {list.length === 0 ? (
+        <p className="mt-16 text-center text-muted-foreground">No products in this category yet.</p>
+      ) : (
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {list.map((p) => (
+            <ProductCard key={p.handle} product={p} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FilterChip({ label, href, active }: { label: string; href: string; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+        active
+          ? 'border-brand-600 bg-brand-600 text-white'
+          : 'border-border text-muted-foreground hover:border-brand-300 hover:text-foreground'
+      }`}
+    >
+      {label}
+    </Link>
+  )
+}

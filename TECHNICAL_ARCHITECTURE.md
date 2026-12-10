@@ -319,8 +319,8 @@ interface Shipment {
 | Environment | Purpose | URL | Database |
 |-------------|---------|-----|----------|
 | **Local** | Development | http://localhost:3000 (storefront), :9000 (admin) | Docker Postgres |
-| **Staging** | QA, client demos | https://staging.bharatbazaar.com | Railway/Neon Postgres |
-| **Production** | Live traffic | https://bharatbazaar.com | Railway/Neon Postgres (HA) |
+| **Staging** | QA, client demos | https://staging.indikart.com | Railway/Neon Postgres |
+| **Production** | Live traffic | https://indikart.com | Railway/Neon Postgres (HA) |
 
 ### Hosting (Recommended)
 | Component | Provider | Est. Monthly Cost |
