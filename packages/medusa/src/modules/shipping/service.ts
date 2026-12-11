@@ -1,17 +1,17 @@
 import { MedusaService } from "@medusajs/utils"
 import {
-  ShippingProfile,
+  VendorShippingProfile,
   ShippingZone,
-  ShippingMethod,
+  VendorShippingMethod,
   ShippingRate,
   Shipment,
   TrackingEvent,
 } from "./models"
 
 class ShippingService extends MedusaService({
-  ShippingProfile,
+  VendorShippingProfile,
   ShippingZone,
-  ShippingMethod,
+  VendorShippingMethod,
   ShippingRate,
   Shipment,
   TrackingEvent,

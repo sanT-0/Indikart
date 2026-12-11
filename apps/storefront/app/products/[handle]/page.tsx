@@ -4,23 +4,34 @@ import type { Metadata } from 'next'
 import { Badge } from '@indikart/ui'
 import { AddToCart } from '@/components/add-to-cart'
 import { ProductCard } from '@/components/product-card'
-import { formatInr, formatUsd, getProduct, products } from '@/lib/products'
+import { formatInr, formatUsd, products } from '@/lib/products'
+import { getCatalog, getProductByHandle } from '@/lib/live-products'
+
+export const revalidate = 60
 
 export function generateStaticParams() {
   return products.map((p) => ({ handle: p.handle }))
 }
 
-export function generateMetadata({ params }: { params: { handle: string } }): Metadata {
-  const product = getProduct(params.handle)
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>
+}): Promise<Metadata> {
+  const { handle } = await params
+  const product = await getProductByHandle(handle)
   if (!product) return { title: 'Product not found' }
   return { title: product.title, description: product.description }
 }
 
-export default function ProductPage({ params }: { params: { handle: string } }) {
-  const product = getProduct(params.handle)
+export default async function ProductPage({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params
+  const product = await getProductByHandle(handle)
   if (!product) notFound()
 
-  const related = products.filter((p) => p.category === product.category && p.handle !== product.handle).slice(0, 4)
+  const related = (await getCatalog())
+    .filter((p) => p.category === product.category && p.handle !== product.handle)
+    .slice(0, 4)
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -66,7 +77,7 @@ export default function ProductPage({ params }: { params: { handle: string } }) 
           <p className="mt-6 text-muted-foreground">{product.description}</p>
 
           <div className="mt-6">
-            <AddToCart title={product.title} />
+            <AddToCart product={product} />
           </div>
 
           <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm">

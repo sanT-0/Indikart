@@ -15,6 +15,7 @@ coverage/
 npm-debug.log*
 
 .turbo/
+.medusa/
 .storybook-static/
 tsconfig.tsbuildinfo
 

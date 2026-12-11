@@ -16,24 +16,6 @@ export const HSCode = model.define("hs_code", {
   metadata: model.json().nullable(),
 })
 
-export const ProductExportCompliance = model.define("product_export_compliance", {
-  id: model.id({ prefix: "pexp" }).primaryKey(),
-  product_id: model.text().unique(),
-  is_exportable: model.boolean().default(true),
-  hs_code: model.text(),
-  origin_country: model.text().default("IN"),
-  manufacturer: model.text().nullable(),
-  certifications: model.json().nullable(),
-  requires_license: model.boolean().default(false),
-  license_type: model.text().nullable(),
-  license_number: model.text().nullable(),
-  license_expiry: model.dateTime().nullable(),
-  restricted_countries: model.json().nullable(),
-  restricted_ports: model.json().nullable(),
-  export_price_adjustment: model.number().default(0),
-  export_brand_name: model.text().nullable(),
-})
-
 export const CommercialInvoice = model.define("commercial_invoice", {
   id: model.id({ prefix: "cinv" }).primaryKey(),
   order_id: model.text().unique(),
@@ -103,9 +85,9 @@ export const ShippingBill = model.define("shipping_bill", {
 
 export const ExportLicense = model.define("export_license", {
   id: model.id({ prefix: "elic" }).primaryKey(),
-  vendor_id: model.text().unique(),
+  vendor_id: model.text(),
   license_type: model.text(),
-  license_number: model.text(),
+  license_number: model.text().unique(),
   issued_by: model.text(),
   issue_date: model.dateTime(),
   expiry_date: model.dateTime(),
@@ -117,7 +99,7 @@ export const ExportLicense = model.define("export_license", {
 
 export const BRC_FIRC = model.define("brc_firc", {
   id: model.id({ prefix: "bfirc" }).primaryKey(),
-  order_id: model.text().unique(),
+  order_id: model.text(),
   vendor_id: model.text(),
   type: model.enum(BRC_FIRC_TYPES),
   reference_number: model.text(),

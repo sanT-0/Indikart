@@ -1,9 +1,4 @@
 import { defineConfig } from "@medusajs/utils"
-import VendorModule from "./src/modules/vendor"
-import ExportComplianceModule from "./src/modules/export-compliance"
-import ShippingModule from "./src/modules/shipping"
-import PayoutModule from "./src/modules/payout"
-import ProductExtensionModule from "./src/modules/product-extension"
 
 export default defineConfig({
   projectConfig: {
@@ -34,45 +29,63 @@ export default defineConfig({
     {
       resolve: "@medusajs/medusa/workflow-engine-redis",
       options: {
-        redisUrl: process.env.REDIS_URL!,
+        redis: {
+          redisUrl: process.env.REDIS_URL!,
+        },
+      },
+    },
+    {
+      resolve: "@medusajs/medusa/locking",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/locking-redis",
+            id: "locking-redis",
+            is_default: true,
+            options: { redisUrl: process.env.REDIS_URL! },
+          },
+        ],
+      },
+    },
+    {
+      resolve: "@medusajs/medusa/fulfillment",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/fulfillment-manual",
+            id: "manual",
+          },
+        ],
       },
     },
     {
       resolve: "@medusajs/medusa/file",
       options: {
-        provider: "local",
-        uploadDir: "uploads",
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-local",
+            options: { uploadDir: "uploads" },
+          },
+        ],
       },
     },
     {
-      resolve: "@medusajs/medusa/search-meilisearch",
-      options: {
-        config: {
-          host: process.env.MEILISEARCH_HOST!,
-          apiKey: process.env.MEILISEARCH_API_KEY!,
-        },
-        settings: {
-          products: {
-            searchableAttributes: ["title", "description", "handle", "vendor.name", "category.name"],
-            filterableAttributes: ["vendor_id", "category_id", "is_exportable", "is_domestic", "hs_code"],
-            sortableAttributes: ["created_at", "updated_at"],
-            rankingRules: [
-              "words",
-              "typo",
-              "proximity",
-              "attribute",
-              "sort",
-              "exactness",
-            ],
-          },
-        },
-      },
+      resolve: "./src/modules/vendor",
     },
-    VendorModule,
-    ExportComplianceModule,
-    ShippingModule,
-    PayoutModule,
-    ProductExtensionModule,
+    {
+      resolve: "./src/modules/export-compliance",
+      key: "export_compliance",
+    },
+    {
+      resolve: "./src/modules/shipping",
+    },
+    {
+      resolve: "./src/modules/payout",
+    },
+    {
+      resolve: "./src/modules/product-extension",
+      key: "product_extension",
+    },
   ],
   featureFlags: {
     tax_inclusive_pricing: true,

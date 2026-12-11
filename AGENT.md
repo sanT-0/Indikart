@@ -23,12 +23,12 @@ One catalog, one vendor portal, dual compliance.
 
 ## 3. Read Order (source of truth)
 
-1. `PROJECT_OVERVIEW.md` — scope, model, success metrics
-2. `FEATURE_SPEC.md` — what the product must do
-3. `TECHNICAL_ARCHITECTURE.md` — stack, data models, integrations
-4. `PROGRESS.md` — what exists now and what is next
-5. `SOLO_SPRINT_PLAN.md` — week-by-week build order
-6. Reference: `VENDOR_ONBOARDING.md`, `SHIPPING_LOGISTICS.md`, `PAYMENT_GATEWAYS.md`, `CUSTOMS_COMPLIANCE.md`, `UI_UX_PLAN.md`, `SEO_CONTENT_STRATEGY.md`, `DEPLOYMENT_INFRASTRUCTURE.md`, `LEGAL_COMPLIANCE.md`
+1. `doc/PROJECT_OVERVIEW.md` — scope, model, success metrics
+2. `doc/FEATURE_SPEC.md` — what the product must do
+3. `doc/TECHNICAL_ARCHITECTURE.md` — stack, data models, integrations
+4. `doc/PROGRESS.md` — what exists now and what is next
+5. `doc/SOLO_SPRINT_PLAN.md` — week-by-week build order
+6. Reference: `doc/VENDOR_ONBOARDING.md`, `doc/SHIPPING_LOGISTICS.md`, `doc/PAYMENT_GATEWAYS.md`, `doc/CUSTOMS_COMPLIANCE.md`, `doc/UI_UX_PLAN.md`, `doc/SEO_CONTENT_STRATEGY.md`, `doc/DEPLOYMENT_INFRASTRUCTURE.md`, `doc/LEGAL_COMPLIANCE.md`
 
 `AGENCY_BRIEF.md` is a historical planning doc — this project is built in-house, not outsourced.
 
@@ -37,7 +37,7 @@ One catalog, one vendor portal, dual compliance.
 | Layer | Choice |
 |-------|--------|
 | Backend | Medusa v2 (Node + TypeScript) |
-| Storefront | Next.js 14 App Router + TypeScript + Tailwind |
+| Storefront | Next.js 16 App Router + React 19 + TypeScript + Tailwind |
 | Database | PostgreSQL |
 | Cache / queue | Redis + BullMQ |
 | Search | Meilisearch |
@@ -56,10 +56,10 @@ apps/
 packages/
   medusa/       Medusa v2 backend + custom modules (vendor, customs, shipping, payouts)
   ui/           Shared React components (@indikart/ui)
-  config/       Shared Tailwind, TS, ESLint, Prettier config
+  config/       Shared Tailwind, TS, Prettier config (ESLint deferred)
 ```
 
-Only `packages/ui` and `packages/config` exist today. See `PROGRESS.md`.
+Only `packages/ui`, `packages/config`, `apps/storefront` and `packages/medusa` exist today. See `doc/PROGRESS.md`.
 
 ## 6. Coding Conventions
 

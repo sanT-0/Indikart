@@ -8,27 +8,27 @@
 
 | Order | File | Purpose |
 |-------|------|---------|
-| 1 | **[PROGRESS.md](PROGRESS.md)** | What exists, what's next, open questions |
+| 1 | **[PROGRESS.md](doc/PROGRESS.md)** | What exists, what's next, open questions |
 | 2 | **[AGENT.md](AGENT.md)** | Rules for AI agents (no commits, no secrets, conventions) |
-| 3 | **[SOLO_SPRINT_PLAN.md](SOLO_SPRINT_PLAN.md)** | 28-week solo build order, week by week |
-| 4 | **[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md)** | Vision, model, scope, success metrics |
-| 5 | **[LEGAL_COMPLIANCE.md](LEGAL_COMPLIANCE.md)** | Certificates, licenses, timelines — start this in week 1 |
+| 3 | **[SOLO_SPRINT_PLAN.md](doc/SOLO_SPRINT_PLAN.md)** | 28-week solo build order, week by week |
+| 4 | **[PROJECT_OVERVIEW.md](doc/PROJECT_OVERVIEW.md)** | Vision, model, scope, success metrics |
+| 5 | **[LEGAL_COMPLIANCE.md](doc/LEGAL_COMPLIANCE.md)** | Certificates, licenses, timelines — start this in week 1 |
 
 ## Reference
 
 | File | Covers |
 |------|--------|
-| [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) | Stack, data models, API integrations, infra, security |
-| [FEATURE_SPEC.md](FEATURE_SPEC.md) | Storefront, vendor portal, admin, shipping, payments, compliance, SEO |
-| [UI_UX_PLAN.md](UI_UX_PLAN.md) | Design system, page layouts, components, i18n, a11y, responsive rules |
-| [VENDOR_ONBOARDING.md](VENDOR_ONBOARDING.md) | Vendor types, 7-step onboarding, KYC, commissions, payout schedules |
-| [SHIPPING_LOGISTICS.md](SHIPPING_LOGISTICS.md) | Rate engine, labels, manifests, tracking, returns, COD reconciliation |
-| [PAYMENT_GATEWAYS.md](PAYMENT_GATEWAYS.md) | Stripe, Razorpay, RazorpayX, COD, refunds, reconciliation |
-| [CUSTOMS_COMPLIANCE.md](CUSTOMS_COMPLIANCE.md) | HS codes, commercial invoice, packing list, COO, shipping bill, BRC/FIRC, GST refund |
-| [DEPLOYMENT_INFRASTRUCTURE.md](DEPLOYMENT_INFRASTRUCTURE.md) | Vercel + Railway + R2, CI/CD, monitoring, backups, DR |
-| [SEO_CONTENT_STRATEGY.md](SEO_CONTENT_STRATEGY.md) | Keywords, content architecture, international SEO, marketplace SEO |
-| [AGENCY_BRIEF.md](AGENCY_BRIEF.md) | Historical planning doc — not used, kept for reference |
-| [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) | Historical team roadmap — superseded by SOLO_SPRINT_PLAN.md |
+| [TECHNICAL_ARCHITECTURE.md](doc/TECHNICAL_ARCHITECTURE.md) | Stack, data models, API integrations, infra, security |
+| [FEATURE_SPEC.md](doc/FEATURE_SPEC.md) | Storefront, vendor portal, admin, shipping, payments, compliance, SEO |
+| [UI_UX_PLAN.md](doc/UI_UX_PLAN.md) | Design system, page layouts, components, i18n, a11y, responsive rules |
+| [VENDOR_ONBOARDING.md](doc/VENDOR_ONBOARDING.md) | Vendor types, 7-step onboarding, KYC, commissions, payout schedules |
+| [SHIPPING_LOGISTICS.md](doc/SHIPPING_LOGISTICS.md) | Rate engine, labels, manifests, tracking, returns, COD reconciliation |
+| [PAYMENT_GATEWAYS.md](doc/PAYMENT_GATEWAYS.md) | Stripe, Razorpay, RazorpayX, COD, refunds, reconciliation |
+| [CUSTOMS_COMPLIANCE.md](doc/CUSTOMS_COMPLIANCE.md) | HS codes, commercial invoice, packing list, COO, shipping bill, BRC/FIRC, GST refund |
+| [DEPLOYMENT_INFRASTRUCTURE.md](doc/DEPLOYMENT_INFRASTRUCTURE.md) | Vercel + Railway + R2, CI/CD, monitoring, backups, DR |
+| [SEO_CONTENT_STRATEGY.md](doc/SEO_CONTENT_STRATEGY.md) | Keywords, content architecture, international SEO, marketplace SEO |
+| [AGENCY_BRIEF.md](doc/AGENCY_BRIEF.md) | Historical planning doc — not used, kept for reference |
+| [DEVELOPMENT_ROADMAP.md](doc/DEVELOPMENT_ROADMAP.md) | Historical team roadmap — superseded by SOLO_SPRINT_PLAN.md |
 
 ---
 
@@ -49,8 +49,8 @@ Vendors get one portal for both channels, automated compliance documents, and IN
 ## Stack
 
 ```
-Storefront   Next.js 14 (App Router, TS, Tailwind, next-intl, PWA)
-Vendor/Admin Next.js 14
+Storefront   Next.js 16 (App Router, TS, Tailwind, next-intl, PWA)
+Vendor/Admin Next.js 16
 Backend      Medusa v2 (Node + TS) + PostgreSQL + Redis/BullMQ
 Search       Meilisearch
 Payments     Stripe (global) · Razorpay + RazorpayX (India, payouts)
@@ -67,11 +67,14 @@ Monitoring   Sentry · Logtail · Better Uptime
 ```
 packages/config   Tailwind / TS / Prettier — done
 packages/ui       Button, Input, Label, Card, Badge, Skeleton — partial
-apps/storefront   Next.js 14 home + product grid + PDP — done (static sample data)
-packages/medusa   not scaffolded yet
+apps/storefront   Next.js 16 home + product grid + PDP + backend cart & checkout — done
+packages/medusa   Medusa v2 backend + 5 custom modules — migrated (24 custom tables)
 ```
 
-Run it: `npm install` then `npm run dev` → http://localhost:3000. Details in [PROGRESS.md](PROGRESS.md).
+Storefront: `npm install` then `npm run dev` → http://localhost:3000.
+Backend: `docker compose up -d`, then `cd packages/medusa && npm run db:migrate && npm run db:seed && npm run dev` → http://localhost:9000.
+The seed prints a `pk_...` publishable key; put it and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000` in `apps/storefront/.env.local`. Without them the storefront falls back to its bundled sample catalog.
+Node 22 is required for Medusa (`nvm use` reads `.nvmrc`). Details in [PROGRESS.md](doc/PROGRESS.md).
 
 ---
 
@@ -90,7 +93,7 @@ Run it: `npm install` then `npm run dev` → http://localhost:3000. Details in [
 
 ## Legal: Do This in Week 1
 
-Pvt Ltd → PAN/TAN → GST (regular) → IEC → AD Code + current account → RCMC if your category needs it. All four of the first steps block real money and real shipments. Full checklist and costs: [LEGAL_COMPLIANCE.md](LEGAL_COMPLIANCE.md).
+Pvt Ltd → PAN/TAN → GST (regular) → IEC → AD Code + current account → RCMC if your category needs it. All four of the first steps block real money and real shipments. Full checklist and costs: [LEGAL_COMPLIANCE.md](doc/LEGAL_COMPLIANCE.md).
 
 ---
 

@@ -1,29 +1,30 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { ProductCard } from '@/components/product-card'
-import { categories, products } from '@/lib/products'
+import { categories, filterProducts } from '@/lib/products'
+import { getCatalog } from '@/lib/live-products'
 
 export const metadata: Metadata = {
   title: 'All products',
   description: 'Shop authentic Indian handicrafts, textiles, spices, Ayurveda and homeware.',
 }
 
-export default function ProductsPage({
+export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: { category?: string }
+  searchParams: Promise<{ category?: string; q?: string }>
 }) {
-  const active = searchParams.category
-  const list = active ? products.filter((p) => p.category === active) : products
+  const { category: active, q } = await searchParams
+  const query = q?.trim()
+  const list = filterProducts(await getCatalog(), { category: active, q: query })
+  const heading = active ?? (query ? `Results for “${query}”` : 'All products')
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold tracking-tight">
-        {active ? active : 'All products'}
-      </h1>
+      <h1 className="text-3xl font-bold tracking-tight">{heading}</h1>
       <p className="mt-2 text-muted-foreground">
         {list.length} {list.length === 1 ? 'product' : 'products'}
-        {active ? ` in ${active}` : ' from verified Indian makers'}
+        {active ? ` in ${active}` : query ? ' found' : ' from verified Indian makers'}
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2">
@@ -39,7 +40,7 @@ export default function ProductsPage({
       </div>
 
       {list.length === 0 ? (
-        <p className="mt-16 text-center text-muted-foreground">No products in this category yet.</p>
+        <p className="mt-16 text-center text-muted-foreground">No products found.</p>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {list.map((p) => (

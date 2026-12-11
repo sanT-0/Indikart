@@ -1,6 +1,6 @@
+import { Module } from "@medusajs/framework/utils"
 import ShippingService from "./service"
 
-export default {
-  resolve: "@indikart/medusa/modules/shipping",
-  services: [ShippingService],
-}
+export default Module("shipping", {
+  service: ShippingService,
+})

@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 Legend: ✅ done · 🟡 partial · ⬜ not started
 
@@ -38,11 +38,11 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 | `packages/config` (Tailwind, TS, Prettier) | ✅ | design tokens in `tailwind.config.ts`; ESLint deferred (see below) |
 | `packages/ui` shared components | 🟡 | Button, Input, Label, Card, Badge, Skeleton + `cn`/format helpers |
 | Storybook | ⬜ | dropped from first pass; add when component count justifies it |
-| `apps/storefront` (Next.js 14) | ✅ | home, `/products` grid + category filter, `/products/[handle]` PDP, header/footer, dual-price (INR≈USD), sample data in `lib/products.ts` |
-| ESLint runnable across workspaces | ⬜ | config package has deps but shareable-config resolution fails; deferred — typecheck is the guard for now |
-| `apps/vendor` (vendor portal) | ⬜ | |
+| `apps/storefront` (Next.js 16 + React 19) | ✅ | home, `/products` grid + category filter + text search, `/products/[handle]` PDP, `/cart`, `/checkout`, header/footer, dual price from one FX+uplift rule, security headers, sitemap/robots, `lib/products.test.ts`. Catalog reads the live backend (`lib/catalog.ts` → `/store/catalog`) with ISR (60s), falling back to the bundled sample catalog. Cart is a real Medusa cart (`lib/store-client.ts`): add/update/remove sync to the backend and `/checkout` places an order with the built-in manual payment provider. |
+| ESLint runnable across workspaces | ⬜ | no shared config or deps yet; deferred — typecheck is the guard for now |
+| `apps/vendor` (Next.js 16 vendor portal, port 3100) | ✅ | Email/password login against Medusa's built-in auth (`/auth/vendor/emailpass`, actor type `vendor`), HttpOnly session cookie. Pages: dashboard stats + recent orders, `/products`, `/orders`, `/payouts`, `/settings` (business/KYC/bank). Data comes from authenticated `/vendor/me` in one request; every vendor sees only their own products and order lines. Seeded logins: `vendor1@indikart.test` … `vendor10@indikart.test` / `Indikart@123` (dev only). No onboarding, KYC upload or product creation yet. |
 | `apps/admin` (ops dashboard) | ⬜ | |
-| `packages/medusa` (backend) | ✅ | custom modules: vendor, export-compliance, shipping, payout, product-extension; Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts with defineConfig; `npm install` complete; typecheck passes |
+| `packages/medusa` (backend) | ✅ | custom modules: vendor, export-compliance, shipping, payout, product-extension; Redis cache/event-bus/workflow-engine/locking; local file provider. `db:generate` + `db:migrate` run clean → 24 custom tables plus product↔vendor and product↔compliance link tables. Store routes `/store/catalog` (storefront-shaped, sales-channel scoped, vendor fields whitelisted), `/store/vendors`, `/store/products/:id/{export,domestic}-compliance`; vendor route `/vendor/me` (requires `authenticate("vendor")`); admin `/admin/payouts` (auth required). `npm run db:seed` creates 2 regions, 1 sales channel, publishable key, 10 products + 10 vendors with metadata, links and compliance rows, a default shipping profile, an India service zone with a flat shipping option, and links the stock location to the sales channel and manual fulfillment/payment providers. Models live under `src/modules/<name>/models/entities.ts`. |
 | Docker Compose (Postgres, Redis, Meilisearch) | ✅ | `docker-compose.yml` at repo root |
 | CI (lint + typecheck on PR) | ⬜ | |
 | Git commit / push | ⬜ | owner commits; agents must not |
@@ -91,25 +91,33 @@ Full detail: `LEGAL_COMPLIANCE.md`.
 
 - Final domain set and registrar.
 - Medusa v2 production readiness for the multi-vendor module — confirm before Sprint 4.
+- Meilisearch in Medusa v2: no official `search-meilisearch` module in 2.23.2 (only `search-postgres`). Decide between a community module and indexing products from the app before Sprint 1.
 - Whether Storybook is needed at all, or component previews inside the storefront are enough.
 - Legal entity state (registered office) and bank choice for AD Code speed.
 
 ---
 
-## Security — Launch Blocker
+## Security
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Upgrade Next 14.2.35 → 16.x + React 19 | ⬜ | Next 14 is EOL; `npm audit` flags 2 runtime advisories (1 critical, 1 high postcss) only fixed in `next@16.5.1`. Do **before deploy**. Requires React 19 and `@indikart/ui` peer range `^18 || ^19`. |
+| Next 16.5.1 + React 19.3.1 | ✅ | Next 14 critical advisory cleared. `@indikart/ui` peer range allows React 18 or 19. |
+| Security headers | ✅ | CSP, HSTS, X-Frame-Options, nosniff, referrer and permissions policies in `next.config.mjs`. Tighten CSP with nonces when auth or server actions land. |
 
-The advisories are DoS/SSRF/RCE in Next **server** features (image optimizer, Server Actions, middleware, custom servers) — none are exposed by this static storefront today, so risk is nil while undeployed. `npm install` currently reports 2 vulnerabilities; the unused ESLint toolchain (which caused the other 11) was removed.
+`npm audit` reports 63 advisories (61 moderate, 2 high) and **0 critical** — running the same audit from the repo root or `packages/medusa` gives the same result. The high ones are `dompurify` and `tar`, pulled in by Medusa's admin/build tooling rather than the buyer-facing API, and the moderate set is almost entirely transitive Medusa dev tooling. `npm audit fix --force` would downgrade/break Medusa, so leave them and re-check before deploying the backend publicly.
 
 ---
 
 ## Immediate Next Task
 
-1. Run `docker compose up -d` to start infrastructure (Postgres 5432, Redis 6379, Meilisearch 7700).
-2. Run `cd packages/medusa && npm run db:migrate` to create database tables.
-3. Point the storefront's `lib/products.ts` at the Medusa Store API (use `lib/medusa.ts` client) instead of static data.
+1. ~~Run `docker compose up -d`~~ ✅ Postgres 5432, Redis 6379, Meilisearch 7700 running.
+2. ~~Run `cd packages/medusa && npm run db:migrate`~~ ✅ 24 custom tables + 3 link tables created.
+3. ~~Add `src/api` store routes, `src/links` and a seed script~~ ✅ `/store/catalog`, `/store/vendors`, compliance routes, `/admin/payouts`, `npm run db:seed`.
+4. ~~Point the storefront at the backend~~ ✅ `lib/catalog.ts` fetches `/store/catalog` with ISR; `.env.local` holds the publishable key; sample catalog is the offline fallback. Proved end-to-end by changing a product title in Postgres and seeing it on the PDP and in search.
+5. ~~Move the cart to Medusa and add checkout~~ ✅ `lib/store-client.ts` creates a real cart, syncs add/update/remove, and `/checkout` places an order through the built-in manual payment provider. Verified: cart → line item → address → shipping → payment session → order saved in Postgres.
+6. Build `apps/vendor` and `apps/admin`.
+7. Replace the manual payment provider with Stripe (export) and Razorpay + COD (India), then add webhooks.
 
-Medusa scaffold done: custom modules for vendor, export-compliance, shipping, payout, product-extension; Meilisearch search; Redis cache/event-bus/workflow-engine; medusa-config.ts with defineConfig; `npm install` complete; typecheck passes for @indikart/medusa.
+Local run: `docker compose up -d`, `cd packages/medusa && npm run dev`, then `npm run dev` at the root. `apps/storefront/.env.local` (gitignored) needs `NEXT_PUBLIC_MEDUSA_BACKEND_URL` and `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` (printed by `db:seed`).
+
+The repo now runs React 19 everywhere, so `.npmrc legacy-peer-deps` was removed. `npm install` resolves peers cleanly and `@medusajs/medusa` stays hoisted at the root.

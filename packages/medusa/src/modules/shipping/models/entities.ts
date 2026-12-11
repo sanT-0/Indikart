@@ -14,7 +14,7 @@ const SHIPMENT_STATUSES = [
   "cancelled",
 ]
 
-export const ShippingProfile = model.define("shipping_profile", {
+export const VendorShippingProfile = model.define("vendor_shipping_profile", {
   id: model.id({ prefix: "shipprof" }).primaryKey(),
   name: model.text(),
   type: model.enum(SHIPPING_PROVIDERS).default("self"),
@@ -29,7 +29,7 @@ export const ShippingZone = model.define("shipping_zone", {
   countries: model.json(),
 })
 
-export const ShippingMethod = model.define("shipping_method", {
+export const VendorShippingMethod = model.define("vendor_shipping_method", {
   id: model.id({ prefix: "shipmeth" }).primaryKey(),
   zone_id: model.text(),
   name: model.text(),
@@ -61,8 +61,8 @@ export const Shipment = model.define("shipment", {
   shipping_method_id: model.text(),
   shipping_address: model.json(),
   pickup_address: model.json().nullable(),
-  tracking_number: model.text(),
-  tracking_url: model.text(),
+  tracking_number: model.text().nullable(),
+  tracking_url: model.text().nullable(),
   status: model.enum(SHIPMENT_STATUSES).default("pending"),
   weight_kg: model.number(),
   dimensions: model.json().nullable(),

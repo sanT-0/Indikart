@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Search, ShoppingBag } from 'lucide-react'
+import { Search } from 'lucide-react'
+import { CartLink } from '@/components/cart-link'
 import { categories } from '@/lib/products'
 
 export function Header() {
@@ -27,28 +28,22 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <label className="relative hidden sm:block">
-            <span className="sr-only">Search products</span>
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              type="search"
-              placeholder="Search"
-              className="h-9 w-40 rounded-full border border-input bg-muted/50 pl-9 pr-3 text-sm placeholder:text-muted-foreground focus-visible:bg-background lg:w-56"
-            />
-          </label>
-          <button
-            type="button"
-            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-input text-foreground transition-colors hover:bg-accent"
-            aria-label="Cart"
-          >
-            <ShoppingBag className="h-4 w-4" aria-hidden />
-            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-semibold text-white">
-              0
-            </span>
-          </button>
+          <form action="/products" role="search" className="relative hidden sm:block">
+            <label>
+              <span className="sr-only">Search products</span>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <input
+                type="search"
+                name="q"
+                placeholder="Search"
+                className="h-9 w-40 rounded-full border border-input bg-muted/50 pl-9 pr-3 text-sm placeholder:text-muted-foreground focus-visible:bg-background lg:w-56"
+              />
+            </label>
+          </form>
+          <CartLink />
         </div>
       </div>
     </header>

@@ -1,3 +1,5 @@
+import { formatCurrency } from '@indikart/ui/utils'
+
 export type Product = {
   handle: string
   title: string
@@ -13,11 +15,24 @@ export type Product = {
   exportable: boolean
   emoji: string
   gradient: string
+  // Only present when the product came from the live backend.
+  variantId?: string
 }
+
+type BaseProduct = Omit<Product, 'priceUsd'>
 
 export const categories = ['Handicrafts', 'Textiles', 'Spices & Tea', 'Ayurveda', 'Home'] as const
 
-export const products: Product[] = [
+// Single export-pricing rule so USD can never drift from INR.
+export const INR_PER_USD = 84
+export const EXPORT_UPLIFT = 1.6 // duties, insurance and export handling
+
+/** paise in -> cents out, rounded to whole cents. */
+export function exportPriceUsd(priceInr: number): number {
+  return Math.round((priceInr / INR_PER_USD) * EXPORT_UPLIFT)
+}
+
+const baseProducts: BaseProduct[] = [
   {
     handle: 'hand-carved-wooden-elephant',
     title: 'Hand-Carved Wooden Elephant',
@@ -28,7 +43,6 @@ export const products: Product[] = [
     story:
       'Each elephant is carved from a single block of sustainably sourced sheesham and finished with natural oils — no synthetic lacquer.',
     priceInr: 249900,
-    priceUsd: 5900,
     hsCode: '44201900',
     exportable: true,
     emoji: '🐘',
@@ -44,7 +58,6 @@ export const products: Product[] = [
     story:
       'Printed with carved teak blocks and natural dyes — the same method Jaipur families have used for four centuries.',
     priceInr: 189900,
-    priceUsd: 4500,
     hsCode: '63041900',
     exportable: true,
     emoji: '🧵',
@@ -59,7 +72,6 @@ export const products: Product[] = [
     description: '100g of spring-picked muscatel black tea.',
     story: 'Plucked in the first two weeks of spring at 2,000 m — the most prized flush of the year.',
     priceInr: 89900,
-    priceUsd: 2400,
     hsCode: '09023000',
     exportable: true,
     emoji: '🍃',
@@ -74,7 +86,6 @@ export const products: Product[] = [
     description: 'Lost-wax cast brass Nataraja, 18 cm.',
     story: 'Made by sthapathy sculptors in Swamimalai using the ancient lost-wax casting method.',
     priceInr: 549900,
-    priceUsd: 12900,
     hsCode: '83062900',
     exportable: true,
     emoji: '🪔',
@@ -89,7 +100,6 @@ export const products: Product[] = [
     description: '100ml gentle neem and tulsi cleanser.',
     story: 'Cold-processed with neem, tulsi and aloe — no sulphates, no synthetic fragrance.',
     priceInr: 44900,
-    priceUsd: 1200,
     hsCode: '33049900',
     exportable: true,
     emoji: '🌿',
@@ -104,7 +114,6 @@ export const products: Product[] = [
     description: 'Pure mulberry silk with a zari border.',
     story: 'Woven on a pit loom over three weeks — each saree carries the weaver’s motif signature.',
     priceInr: 1299900,
-    priceUsd: 29900,
     hsCode: '50072000',
     exportable: true,
     emoji: '🥻',
@@ -119,7 +128,6 @@ export const products: Product[] = [
     description: 'Grade A Mongra saffron threads.',
     story: 'Hand-picked at dawn in Pampore, the saffron capital of India.',
     priceInr: 99900,
-    priceUsd: 2800,
     hsCode: '09102000',
     exportable: true,
     emoji: '🌺',
@@ -134,7 +142,6 @@ export const products: Product[] = [
     description: 'Six-piece hand-thrown terracotta set.',
     story: 'Thrown on a kick-wheel and pit-fired — every piece is slightly, beautifully different.',
     priceInr: 219900,
-    priceUsd: 5200,
     hsCode: '69120000',
     exportable: true,
     emoji: '🍽️',
@@ -149,7 +156,6 @@ export const products: Product[] = [
     description: 'Hand-turned rosewood and boxwood pieces.',
     story: 'Turned and polished by hand in Mysore’s woodcraft quarter.',
     priceInr: 379900,
-    priceUsd: 8900,
     hsCode: '95049000',
     exportable: true,
     emoji: '♟️',
@@ -164,7 +170,6 @@ export const products: Product[] = [
     description: '250g of malty, full-bodied CTC tea.',
     story: 'From the flood plains of the Brahmaputra — strong, bright and built for chai.',
     priceInr: 64900,
-    priceUsd: 1800,
     hsCode: '09024000',
     exportable: true,
     emoji: '🫖',
@@ -172,22 +177,33 @@ export const products: Product[] = [
   },
 ]
 
+export const products: Product[] = baseProducts.map((p) => ({
+  ...p,
+  priceUsd: exportPriceUsd(p.priceInr),
+}))
+
 export function getProduct(handle: string): Product | undefined {
   return products.find((p) => p.handle === handle)
 }
 
+export function filterProducts(
+  list: Product[],
+  { category, q }: { category?: string; q?: string }
+): Product[] {
+  const needle = q?.trim().toLowerCase()
+  return list.filter(
+    (p) =>
+      (!category || p.category === category) &&
+      (!needle || `${p.title} ${p.vendor} ${p.description}`.toLowerCase().includes(needle))
+  )
+}
+
+const WHOLE_UNITS = { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+
 export function formatInr(paise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(paise / 100)
+  return formatCurrency(paise / 100, 'INR', 'en-IN', WHOLE_UNITS)
 }
 
 export function formatUsd(cents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(cents / 100)
+  return formatCurrency(cents / 100, 'USD', 'en-US', WHOLE_UNITS)
 }

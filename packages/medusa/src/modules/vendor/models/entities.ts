@@ -3,7 +3,47 @@ import { model } from "@medusajs/utils"
 const KYC_STATUSES = ["pending", "verified", "rejected", "expired"]
 const PAYOUT_SCHEDULES = ["weekly", "biweekly", "monthly"]
 const FULFILLMENT_TYPES = ["own_inventory", "dropship", "marketplace"]
-const PAYOUT_STATUSES = ["pending", "processing", "completed", "failed", "cancelled"]
+const APPLICATION_STATUSES = [
+  "started",
+  "business_details",
+  "kyc_upload",
+  "compliance_check",
+  "payout_setup",
+  "completed",
+  "rejected",
+]
+
+export const VendorApplication = model.define("vendor_application", {
+  id: model.id({ prefix: "vapp" }).primaryKey(),
+  user_id: model.text().unique(),
+  email: model.text().unique(),
+  phone: model.text().nullable(),
+  email_verified: model.boolean().default(false),
+  phone_verified: model.boolean().default(false),
+  entity_type: model.text().nullable(),
+  legal_name: model.text().nullable(),
+  trade_name: model.text().nullable(),
+  pan: model.text().nullable(),
+  gstin: model.text().nullable(),
+  iec: model.text().nullable(),
+  address: model.json().nullable(),
+  business_category: model.json().nullable(),
+  status: model.enum(APPLICATION_STATUSES).default("started"),
+  rejection_reason: model.text().nullable(),
+  gsp_response: model.json().nullable(),
+})
+
+export const VendorKYCDocument = model.define("vendor_kyc_document", {
+  id: model.id({ prefix: "vkycd" }).primaryKey(),
+  application_id: model.text(),
+  document_type: model.text(),
+  file_url: model.text(),
+  file_name: model.text(),
+  file_size: model.number(),
+  mime_type: model.text(),
+  ocr_data: model.json().nullable(),
+  status: model.text().default("uploaded"),
+})
 
 export const Vendor = model.define("vendor", {
   id: model.id({ prefix: "vendor" }).primaryKey(),
@@ -44,22 +84,6 @@ export const VendorBankAccount = model.define("vendor_bank_account", {
   branch_name: model.text(),
   is_primary: model.boolean().default(true),
   verified_at: model.dateTime().nullable(),
-})
-
-export const VendorPayout = model.define("vendor_payout", {
-  id: model.id({ prefix: "vpayout" }).primaryKey(),
-  vendor_id: model.text(),
-  amount: model.bigNumber(),
-  tds_amount: model.bigNumber().default(0),
-  net_amount: model.bigNumber(),
-  period_start: model.dateTime(),
-  period_end: model.dateTime(),
-  status: model.enum(PAYOUT_STATUSES).default("pending"),
-  razorpayx_payout_id: model.text().nullable(),
-  razorpayx_fund_account_id: model.text().nullable(),
-  failure_reason: model.text().nullable(),
-  processed_at: model.dateTime().nullable(),
-  completed_at: model.dateTime().nullable(),
 })
 
 export const VendorCapability = model.define("vendor_capability", {

@@ -1,9 +1,13 @@
 import Link from 'next/link'
 import { Badge, Button } from '@indikart/ui'
 import { ProductCard } from '@/components/product-card'
-import { categories, products } from '@/lib/products'
+import { categories } from '@/lib/products'
+import { getCatalog } from '@/lib/live-products'
 
-export default function HomePage() {
+export const revalidate = 60
+
+export default async function HomePage() {
+  const products = await getCatalog()
   const featured = products.slice(0, 4)
 
   return (
