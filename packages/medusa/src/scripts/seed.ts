@@ -5,6 +5,7 @@ import {
   createSalesChannelsWorkflow,
   createShippingOptionsWorkflow,
   createStockLocationsWorkflow,
+  createUsersWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
@@ -47,28 +48,58 @@ export default async function seed({ container }: { container: any }) {
   const complianceService = container.resolve("export_compliance")
   const authService = container.resolve(Modules.AUTH)
 
+  // Runtime is a default export object; the shipped .d.ts declares named exports.
+  const Scrypt = ((await import("scrypt-kdf")) as any).default as {
+    kdf(pass: string, params: { logN: number; r?: number; p?: number }): Promise<Uint8Array>
+  }
+  const hashPassword = async (plain: string) =>
+    Buffer.from(await Scrypt.kdf(plain, { logN: 15, r: 8, p: 1 })).toString("base64")
+
+  // Admin operator login for apps/admin. The auth identity must carry
+  // app_metadata.user_id or the framework's /admin auth rejects the token.
+  const ensureAdminUser = async () => {
+    const email = "admin@indikart.test"
+    const existing = await authService.listProviderIdentities({ entity_id: email })
+    if (existing.length) return
+    const { result } = await createUsersWorkflow(container).run({
+      input: { users: [{ email }] },
+    })
+    await authService.createAuthIdentities([
+      {
+        app_metadata: { user_id: result[0].id },
+        provider_identities: [
+          {
+            provider: "emailpass",
+            entity_id: email,
+            provider_metadata: { password: await hashPassword("supersecret") },
+          },
+        ],
+      },
+    ])
+    logger.info(`Admin login created: ${email}`)
+  }
+
   // Dev logins for the seeded vendors. Password is intentionally simple and
   // local-only; real onboarding replaces this with OTP + KYC.
   const VENDOR_PASSWORD = "Indikart@123"
   const ensureVendorLogin = async (vendorId: string, email: string) => {
     const existing = await authService.listProviderIdentities({ entity_id: email })
     if (existing.length) return
-    // Runtime is a default export object; the shipped .d.ts declares named exports.
-    const Scrypt = ((await import("scrypt-kdf")) as any).default as {
-      kdf(pass: string, params: { logN: number; r?: number; p?: number }): Promise<Uint8Array>
-    }
-    const password = Buffer.from(
-      await Scrypt.kdf(VENDOR_PASSWORD, { logN: 15, r: 8, p: 1 })
-    ).toString("base64")
     await authService.createAuthIdentities([
       {
         app_metadata: { vendor_id: vendorId },
         provider_identities: [
-          { provider: "emailpass", entity_id: email, provider_metadata: { password } },
+          {
+            provider: "emailpass",
+            entity_id: email,
+            provider_metadata: { password: await hashPassword(VENDOR_PASSWORD) },
+          },
         ],
       },
     ])
   }
+
+  await ensureAdminUser()
 
   // Links are idempotent-safe: a duplicate just means the row already exists.
   const safeLink = async (payload: any) => {

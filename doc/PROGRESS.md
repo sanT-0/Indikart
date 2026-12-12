@@ -1,6 +1,6 @@
 # PROGRESS
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 Legend: ✅ done · 🟡 partial · ⬜ not started
 
@@ -42,8 +42,8 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 | ESLint runnable across workspaces | ⬜ | no shared config or deps yet; deferred — typecheck is the guard for now |
 | `apps/vendor` (Next.js 16 vendor portal, port 3100) | ✅ | Email/password login against Medusa's built-in auth (`/auth/vendor/emailpass`, actor type `vendor`), HttpOnly session cookie. Pages: dashboard stats + recent orders, `/products`, `/orders`, `/payouts`, `/settings` (business/KYC/bank). Data comes from authenticated `/vendor/me` in one request; every vendor sees only their own products and order lines. Seeded logins: `vendor1@indikart.test` … `vendor10@indikart.test` / `Indikart@123` (dev only). |
 | Vendor onboarding API (`/vendor/applications/*`) | ✅ | Full 7-step flow: register → business details (PAN/GSTIN validation, GSP mock) → KYC upload (4 docs: GST cert, PAN, cancelled cheque, signatory ID, auto-advances to compliance_check) → payout setup (RazorpayX penny drop mock) → agreement (creates Vendor record, links auth_identity, sets commission rate by category). |
-| `apps/admin` (ops dashboard) | ⬜ | |
-| `packages/medusa` (backend) | ✅ | custom modules: vendor, export-compliance, shipping, payout, product-extension; Redis cache/event-bus/workflow-engine/locking; local file provider. `db:generate` + `db:migrate` run clean → 24 custom tables plus product↔vendor and product↔compliance link tables. Store routes `/store/catalog` (storefront-shaped, sales-channel scoped, vendor fields whitelisted), `/store/vendors`, `/store/products/:id/{export,domestic}-compliance`; vendor route `/vendor/me` (requires `authenticate("vendor")`); admin `/admin/payouts` (auth required). `npm run db:seed` creates 2 regions, 1 sales channel, publishable key, 10 products + 10 vendors with metadata, links and compliance rows, a default shipping profile, an India service zone with a flat shipping option, and links the stock location to the sales channel and manual fulfillment/payment providers. Models live under `src/modules/<name>/models/entities.ts`. |
+| `apps/admin` (ops dashboard) | ✅ | Next.js 16, port 3200. Email/password login against Medusa's built-in `user` actor (`/auth/user/emailpass`), HttpOnly session cookie. Pages: overview stats + recent orders/vendors + pending payouts, `/orders`, `/vendors`, `/payouts`, `/content`, `/reports`, `/settings`. Data comes from authenticated `/admin/dashboard`, `/admin/orders`, `/admin/vendors`, `/admin/payouts`. Custom `/admin/*` routes rely on the framework's built-in admin auth (registered `user` actor), so a real Medusa user is seeded: `admin@indikart.test` / `supersecret` (dev only). |
+| `packages/medusa` (backend) | ✅ | custom modules: vendor, export-compliance, shipping, payout, product-extension; Redis cache/event-bus/workflow-engine/locking; local file provider. `db:generate` + `db:migrate` run clean → 24 custom tables plus product↔vendor and product↔compliance link tables. Store routes `/store/catalog` (storefront-shaped, sales-channel scoped, vendor fields whitelisted), `/store/vendors`, `/store/products/:id/{export,domestic}-compliance`; vendor route `/vendor/me` (requires `authenticate("vendor")`); admin routes `/admin/dashboard`, `/admin/orders`, `/admin/vendors`, `/admin/payouts` (framework admin auth, registered `user` actor). `npm run db:seed` creates 2 regions, 1 sales channel, publishable key, 10 products + 10 vendors with metadata, links and compliance rows, a default shipping profile, an India service zone with a flat shipping option, and links the stock location to the sales channel and manual fulfillment/payment providers. Models live under `src/modules/<name>/models/entities.ts`. |
 | Docker Compose (Postgres, Redis, Meilisearch) | ✅ | `docker-compose.yml` at repo root |
 | CI (lint + typecheck on PR) | ⬜ | |
 | Git commit / push | ⬜ | owner commits; agents must not |
@@ -117,7 +117,7 @@ Full detail: `LEGAL_COMPLIANCE.md`.
 4. ~~Point the storefront at the backend~~ ✅ `lib/catalog.ts` fetches `/store/catalog` with ISR; `.env.local` holds the publishable key; sample catalog is the offline fallback. Proved end-to-end by changing a product title in Postgres and seeing it on the PDP and in search.
 5. ~~Move the cart to Medusa and add checkout~~ ✅ `lib/store-client.ts` creates a real cart, syncs add/update/remove, and `/checkout` places an order through the built-in manual payment provider. Verified: cart → line item → address → shipping → payment session → order saved in Postgres.
 6. ~~Vendor onboarding API~~ ✅ 7-step flow: register → business details (PAN/GSTIN validation, GSP mock) → KYC upload (4 docs) → payout setup (penny drop) → agreement (creates Vendor record, links auth_identity, sets commission rate by category). Vendor portal (`apps/vendor`) consumes it.
-7. Build `apps/admin`.
+7. ~~Build `apps/admin`~~ ✅ ops dashboard on port 3200 (`admin@indikart.test` / `supersecret`), backed by `/admin/dashboard`, `/admin/orders`, `/admin/vendors`, `/admin/payouts`; admin user is created by `npm run db:seed`.
 8. Replace the manual payment provider with Stripe (export) and Razorpay + COD (India), then add webhooks.
 9. Product creator wizard (7 steps) in vendor portal.
 

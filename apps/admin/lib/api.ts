@@ -53,7 +53,7 @@ export type AdminDashboard = {
 }
 
 export async function loginAdmin(email: string, password: string): Promise<string | null> {
-  const res = await fetch(`${backend}/auth/admin/emailpass`, {
+  const res = await fetch(`${backend}/auth/user/emailpass`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email, password }),

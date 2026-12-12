@@ -14,7 +14,6 @@ export default defineConfig({
       authMethodsPerActor: {
         user: ["emailpass"],
         vendor: ["emailpass"],
-        admin: ["emailpass"],
       },
     },
   },
