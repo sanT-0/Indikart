@@ -1,17 +1,18 @@
 import { authenticate, defineMiddlewares } from "@medusajs/medusa"
 
 // Payouts are operator-only; every other custom route is public store data.
-// Vendor onboarding routes require vendor auth except register.
+// Onboarding endpoints handle auth manually (vendor actor exists but no Vendor record yet).
+// Admin routes use the "user" actor (same as storefront) since Medusa v2 doesn't have a separate admin actor.
+// allowUnregistered: true allows users without an actor_id (newly registered) to access admin routes.
 export default defineMiddlewares({
   routes: [
     { matcher: "/vendor/me", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/vendor/applications/me", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/vendor/applications/business-details", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/vendor/applications/kyc-upload-url", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/vendor/applications/kyc", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/vendor/applications/payout-setup", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/vendor/applications/agreement", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/admin/payouts", middlewares: [authenticate("admin", ["bearer", "session"])] },
-    { matcher: "/admin/payouts/*", middlewares: [authenticate("admin", ["bearer", "session"])] },
+    { matcher: "/admin/dashboard", middlewares: [authenticate("user", ["bearer", "session"], { allowUnregistered: true })] },
+    { matcher: "/admin/orders", middlewares: [authenticate("user", ["bearer", "session"], { allowUnregistered: true })] },
+    { matcher: "/admin/orders/*", middlewares: [authenticate("user", ["bearer", "session"], { allowUnregistered: true })] },
+    { matcher: "/admin/vendors", middlewares: [authenticate("user", ["bearer", "session"], { allowUnregistered: true })] },
+    { matcher: "/admin/vendors/*", middlewares: [authenticate("user", ["bearer", "session"], { allowUnregistered: true })] },
+    { matcher: "/admin/payouts", middlewares: [authenticate("user", ["bearer", "session"], { allowUnregistered: true })] },
+    { matcher: "/admin/payouts/*", middlewares: [authenticate("user", ["bearer", "session"], { allowUnregistered: true })] },
   ],
 })

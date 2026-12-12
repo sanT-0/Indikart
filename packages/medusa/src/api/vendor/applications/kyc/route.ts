@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
 
 const ALLOWED_TYPES = [
   "gst_certificate",
@@ -9,9 +10,19 @@ const ALLOWED_TYPES = [
 ] as const
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const vendorId = (req as any).auth_context?.actor_id
-  if (!vendorId) {
+  const authIdentityId = await getVendorAuthIdentityId(req)
+  if (!authIdentityId) {
     res.status(401).json({ message: "Not authenticated." })
+    return
+  }
+
+  const application = await getApplicationForAuthIdentity(req, authIdentityId)
+  if (!application) {
+    res.status(404).json({ message: "Application not found." })
+    return
+  }
+  if (application.status !== "kyc_upload") {
+    res.status(400).json({ message: `Application is in ${application.status} state.` })
     return
   }
 
@@ -37,22 +48,6 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const vendorService = req.scope.resolve("vendor") as any
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-
-  const { data: applications } = await query.graph({
-    entity: "vendor_application",
-    fields: ["id", "status"],
-    filters: { user_id: vendorId },
-  })
-  const application = applications[0]
-  if (!application) {
-    res.status(404).json({ message: "Application not found." })
-    return
-  }
-  if (application.status !== "kyc_upload") {
-    res.status(400).json({ message: `Application is in ${application.status} state.` })
-    return
-  }
 
   // Check if this document type was already uploaded
   const existing = await vendorService.listVendorKYCDocuments({
@@ -80,7 +75,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     application_id: application.id,
   })
   if (allDocs.length >= 4) {
-    await vendorService.updateVendorApplications(application.id, {
+    await vendorService.updateVendorApplications({
+      id: application.id,
       status: "compliance_check",
     })
   }

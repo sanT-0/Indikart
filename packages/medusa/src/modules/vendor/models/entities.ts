@@ -28,6 +28,7 @@ export const VendorApplication = model.define("vendor_application", {
   iec: model.text().nullable(),
   address: model.json().nullable(),
   business_category: model.json().nullable(),
+  bank_account: model.json().nullable(),
   status: model.enum(APPLICATION_STATUSES).default("started"),
   rejection_reason: model.text().nullable(),
   gsp_response: model.json().nullable(),

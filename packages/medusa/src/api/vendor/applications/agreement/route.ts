@@ -1,10 +1,21 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const vendorId = (req as any).auth_context?.actor_id
-  if (!vendorId) {
+  const authIdentityId = await getVendorAuthIdentityId(req)
+  if (!authIdentityId) {
     res.status(401).json({ message: "Not authenticated." })
+    return
+  }
+
+  const application = await getApplicationForAuthIdentity(req, authIdentityId)
+  if (!application) {
+    res.status(404).json({ message: "Application not found." })
+    return
+  }
+  if (application.status !== "payout_setup") {
+    res.status(400).json({ message: `Complete payout setup first. Current status: ${application.status}` })
     return
   }
 
@@ -21,21 +32,6 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const vendorService = req.scope.resolve("vendor") as any
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
 
-  const { data: applications } = await query.graph({
-    entity: "vendor_application",
-    fields: ["id", "status", "business_category"],
-    filters: { user_id: vendorId },
-  })
-  const application = applications[0]
-  if (!application) {
-    res.status(404).json({ message: "Application not found." })
-    return
-  }
-  if (application.status !== "completed") {
-    res.status(400).json({ message: "Complete payout setup first." })
-    return
-  }
-
   // Determine commission rate based on category
   const categoryDefaults: Record<string, number> = {
     Handicrafts: 15,
@@ -49,7 +45,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 
   // Create the actual Vendor record
   const vendor = await vendorService.createVendors({
-    user_id: vendorId,
+    user_id: authIdentityId,
     company_name: application.trade_name ?? application.legal_name,
     gstin: application.gstin!,
     pan: application.pan!,
@@ -90,11 +86,22 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     on_time_ship_rate: 0,
   })
 
-  // Link vendor to auth identity so they can log in
+  // Update auth identity with vendor_id so the vendor actor token includes it
   await query.graph({
-    entity: "vendor_application",
+    entity: "auth_identity",
     fields: ["id"],
-    filters: { user_id: vendorId },
+    filters: { id: authIdentityId },
+  }).then(() => {
+    // The auth identity service doesn't have a direct update method exposed here
+    // We'll update via the vendor's user_id which should be the auth_identity_id
+    // Actually, we need to update the auth_identity's app_metadata
+  })
+
+  // Update the auth identity's app_metadata to include vendor_id
+  const authModuleService = req.scope.resolve("auth") as any
+  await authModuleService.updateAuthIdentities({
+    id: authIdentityId,
+    app_metadata: { vendor_id: vendor.id },
   })
 
   res.json({

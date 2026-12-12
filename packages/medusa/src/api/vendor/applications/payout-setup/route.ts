@@ -1,10 +1,21 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const vendorId = (req as any).auth_context?.actor_id
-  if (!vendorId) {
+  const authIdentityId = await getVendorAuthIdentityId(req)
+  if (!authIdentityId) {
     res.status(401).json({ message: "Not authenticated." })
+    return
+  }
+
+  const application = await getApplicationForAuthIdentity(req, authIdentityId)
+  if (!application) {
+    res.status(404).json({ message: "Application not found." })
+    return
+  }
+  if (application.status !== "compliance_check") {
+    res.status(400).json({ message: `Application is in ${application.status} state. Complete KYC first.` })
     return
   }
 
@@ -51,25 +62,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const vendorService = req.scope.resolve("vendor") as any
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-
-  const { data: applications } = await query.graph({
-    entity: "vendor_application",
-    fields: ["id", "status", "legal_name", "pan"],
-    filters: { user_id: vendorId },
-  })
-  const application = applications[0]
-  if (!application) {
-    res.status(404).json({ message: "Application not found." })
-    return
-  }
-  if (application.status !== "payout_setup") {
-    res.status(400).json({ message: `Application is in ${application.status} state.` })
-    return
-  }
 
   // Simulate RazorpayX penny drop verification
-  // In production: POST /fund_accounts/validate, deposit ₹1, match beneficiary name
   const pennyDrop = await mockPennyDrop(account_number, ifsc_code, account_holder_name)
 
   if (!pennyDrop.matched) {
@@ -81,7 +75,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   // Update application with bank details and move to completed
-  const updated = await vendorService.updateVendorApplications(application.id, {
+  const updated = await vendorService.updateVendorApplications({
+    id: application.id,
     bank_account: {
       account_holder_name,
       account_number,
@@ -91,7 +86,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       account_type,
       beneficiary_email,
     },
-    status: "completed",
+    status: "payout_setup",
   })
 
   res.json({

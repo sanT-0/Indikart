@@ -586,6 +586,22 @@
           "enumItems": [],
           "mappedType": "json"
         },
+        "bank_account": {
+          "name": "bank_account",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "status": {
           "name": "status",
           "type": "text",

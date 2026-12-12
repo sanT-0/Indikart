@@ -1,24 +1,16 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
 
 // Step 3: Submit business details
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const vendorId = (req as any).auth_context?.actor_id
-  if (!vendorId) {
+  const authIdentityId = await getVendorAuthIdentityId(req)
+  if (!authIdentityId) {
     res.status(401).json({ message: "Not authenticated." })
     return
   }
 
-  const vendorService = req.scope.resolve("vendor") as any
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-
-  // Find application by user_id
-  const { data: applications } = await query.graph({
-    entity: "vendor_application",
-    fields: ["id", "status", "email_verified", "phone_verified"],
-    filters: { user_id: vendorId },
-  })
-  const application = applications[0]
+  const application = await getApplicationForAuthIdentity(req, authIdentityId)
   if (!application) {
     res.status(404).json({ message: "Application not found." })
     return
@@ -66,6 +58,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     return
   }
 
+  const vendorService = req.scope.resolve("vendor") as any
+
   // Check GSTIN uniqueness
   const [existingGstin] = await vendorService.listVendorApplications({ gstin })
   if (existingGstin && existingGstin.id !== application.id) {
@@ -81,10 +75,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   // Simulate GSP API call for GSTIN verification
-  // In production, call real GSP API here
   const gspResponse = await mockGspVerification(gstin, legal_name, trade_name)
 
-  const updated = await vendorService.updateVendorApplications(application.id, {
+  const updated = await vendorService.updateVendorApplications({
+    id: application.id,
     entity_type,
     legal_name,
     trade_name,
@@ -105,7 +99,6 @@ async function mockGspVerification(
   legalName: string,
   tradeName: string
 ): Promise<Record<string, any>> {
-  // Simulated response - in production call real GSP API
   return {
     gstin,
     legal_name: legalName.toUpperCase(),

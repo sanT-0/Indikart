@@ -68,7 +68,9 @@ Monitoring   Sentry · Logtail · Better Uptime
 packages/config   Tailwind / TS / Prettier — done
 packages/ui       Button, Input, Label, Card, Badge, Skeleton — partial
 apps/storefront   Next.js 16 home + product grid + PDP + backend cart & checkout — done
+apps/vendor       Next.js 16 vendor portal (login, dashboard, products, orders, payouts, settings) — done
 packages/medusa   Medusa v2 backend + 5 custom modules — migrated (24 custom tables)
+                  Vendor onboarding API: register → business details → KYC → payout setup → agreement
 ```
 
 Storefront: `npm install` then `npm run dev` → http://localhost:3000.

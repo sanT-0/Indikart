@@ -1,24 +1,21 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
-  const vendorId = (req as any).auth_context?.actor_id
-  if (!vendorId) {
-    res.status(401).json({ message: "Not authenticated as a vendor." })
+  const authIdentityId = await getVendorAuthIdentityId(req)
+  if (!authIdentityId) {
+    res.status(401).json({ message: "Not authenticated." })
     return
   }
 
-  const vendorService = req.scope.resolve("vendor") as any
-
-  // Find application by user_id (which is the auth identity id)
-  const [application] = await vendorService.listVendorApplications({ user_id: vendorId })
-
+  const application = await getApplicationForAuthIdentity(req, authIdentityId)
   if (!application) {
     res.status(404).json({ message: "No onboarding application found." })
     return
   }
 
-  // Also get KYC documents
+  const vendorService = req.scope.resolve("vendor") as any
   const documents = await vendorService.listVendorKYCDocuments({ application_id: application.id })
 
   res.json({

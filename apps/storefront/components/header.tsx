@@ -8,8 +8,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-1.5 text-xl font-bold tracking-tight">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-saffron-500" aria-hidden />
-          Indikart
+          <img src="/brand/logo.png" alt="Indikart" className="h-8 w-auto" />
         </Link>
 
         <nav className="ml-4 hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">

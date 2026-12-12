@@ -6,8 +6,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
           <div className="flex items-center gap-1.5 text-lg font-bold">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-saffron-500" aria-hidden />
-            Indikart
+            <img src="/brand/logo.png" alt="Indikart" className="h-7 w-auto" />
           </div>
           <p className="mt-3 max-w-xs text-sm text-muted-foreground">
             Authentic Indian products, shipped to India and the world. One catalog, two channels.
