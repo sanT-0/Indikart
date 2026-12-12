@@ -8,5 +8,15 @@ export default defineMiddlewares({
   routes: [
     { matcher: "/vendor/me", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     { matcher: "/vendor/products", middlewares: [authenticate("vendor", ["bearer", "session"])] },
+    {
+      matcher: "/vendor/orders/{*splat}",
+      middlewares: [authenticate("vendor", ["bearer", "session"])],
+    },
+    {
+      matcher: "/vendor/uploads",
+      // Base64 image payloads exceed the default 100 KB JSON limit.
+      bodyParser: { sizeLimit: "8mb" },
+      middlewares: [authenticate("vendor", ["bearer", "session"])],
+    },
   ],
 })

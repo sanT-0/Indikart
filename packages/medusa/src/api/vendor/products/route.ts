@@ -1,6 +1,9 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { createProductsWorkflow } from "@medusajs/medusa/core-flows"
+import {
+  createInventoryItemsWorkflow,
+  createProductsWorkflow,
+} from "@medusajs/medusa/core-flows"
 
 const slugify = (value: string) =>
   value
@@ -28,6 +31,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     gst_rate?: number
     price_inr?: number
     price_usd?: number
+    stock?: number
     thumbnail?: string
   }
 
@@ -40,6 +44,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const gstRate = Number(body.gst_rate)
   const priceInr = Number(body.price_inr)
   const priceUsd = Number(body.price_usd)
+  const stock = Number(body.stock ?? 0)
   const thumbnail = String(body.thumbnail ?? "").trim()
 
   if (title.length < 3 || title.length > 120) {
@@ -64,6 +69,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
   if (!Number.isFinite(priceInr) || priceInr <= 0 || !Number.isFinite(priceUsd) || priceUsd <= 0) {
     res.status(400).json({ message: "Both INR and USD prices must be greater than zero." })
+    return
+  }
+  if (!Number.isInteger(stock) || stock < 0) {
+    res.status(400).json({ message: "Stock must be a whole number of zero or more." })
     return
   }
 
@@ -95,6 +104,28 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   })
   if ((taken as any[]).length) handle = `${handle}-${Date.now().toString(36)}`
 
+  // Stock is tracked in the warehouse stock location the seed creates.
+  const { data: locations } = await query.graph({
+    entity: "stock_location",
+    fields: ["id"],
+  })
+  const locationId = (locations as any[])[0]?.id
+  let inventoryItemId: string | undefined
+  if (locationId) {
+    const { result: items } = await createInventoryItemsWorkflow(req.scope).run({
+      input: {
+        items: [
+          {
+            sku: handle,
+            title,
+            location_levels: [{ location_id: locationId, stocked_quantity: stock }],
+          },
+        ],
+      },
+    })
+    inventoryItemId = items[0].id
+  }
+
   const { result } = await createProductsWorkflow(req.scope).run({
     input: {
       products: [
@@ -102,7 +133,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
           title,
           handle,
           description,
-          status: "published",
+          status: "draft",
           thumbnail: thumbnail || undefined,
           metadata: { category, story, origin, created_by_vendor: vendorId },
           shipping_profile_id: profile.id,
@@ -112,9 +143,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
             {
               title: "One size",
               sku: handle,
-              // shortcut: no inventory items yet, so products are always sellable.
-              // Add inventory levels when stock tracking ships.
-              manage_inventory: false,
+              manage_inventory: Boolean(inventoryItemId),
+              inventory_items: inventoryItemId
+                ? [{ inventory_item_id: inventoryItemId, required_quantity: 1 }]
+                : undefined,
               options: { Size: "One size" },
               prices: [
                 { amount: Math.round(priceInr * 100), currency_code: "inr" },
@@ -131,8 +163,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const safeLink = async (payload: any) => {
     try {
       await link.create(payload)
-    } catch {
-      // Duplicate link — nothing to do.
+    } catch (e: any) {
+      // The link may already exist; surface anything else so it isn't lost.
+      console.error("[vendor/products] link failed:", e.message)
     }
   }
   await safeLink({

@@ -13,6 +13,14 @@ export type AdminOrder = {
   total: number
   email: string
   items: { title: string; quantity: number; total: number }[]
+  shipments: {
+    vendor_name: string
+    carrier: string
+    tracking_number: string
+    tracking_url: string | null
+    status: string
+    shipped_at: string | null
+  }[]
 }
 
 export type AdminVendor = {
@@ -38,6 +46,7 @@ export type AdminPayout = {
   period_start: string
   period_end: string
   status: string
+  completed_at: string | null
 }
 
 export type AdminDashboard = {
@@ -110,4 +119,95 @@ export async function getAdminPayouts(token: string, params?: { status?: string;
   })
   if (!res.ok) return null
   return res.json()
+}
+export type AdminProduct = {
+  id: string
+  title: string
+  handle: string
+  status: string
+  thumbnail: string | null
+  vendor: { id: string; company_name: string } | null
+  variants: { prices: { amount: number; currency_code: string }[] }[]
+}
+
+export async function getAdminProducts(
+  token: string,
+  params?: { status?: string; limit?: number }
+): Promise<{ products: AdminProduct[]; count: number } | null> {
+  const qs = new URLSearchParams()
+  if (params?.status) qs.set('status', params.status)
+  qs.set('limit', String(params?.limit ?? 100))
+  qs.set(
+    'fields',
+    'id,title,handle,status,thumbnail,vendor.id,vendor.company_name,variants.prices.amount,variants.prices.currency_code'
+  )
+  const res = await fetch(`${backend}/admin/products?${qs}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function setAdminProductStatus(
+  token: string,
+  id: string,
+  status: 'published' | 'draft'
+): Promise<boolean> {
+  const res = await fetch(`${backend}/admin/products/${id}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status }),
+    cache: 'no-store',
+  })
+  return res.ok
+}
+
+export async function runAdminPayoutCycle(
+  token: string
+): Promise<{ orders_settled: number; payouts: AdminPayout[] } | { error: string }> {
+  const res = await fetch(`${backend}/admin/payouts/run`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not run the payout cycle.') }
+  return body
+}
+
+export async function markAdminPayout(
+  token: string,
+  id: string,
+  status: 'completed' | 'failed'
+): Promise<boolean> {
+  const res = await fetch(`${backend}/admin/payouts/${id}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status }),
+    cache: 'no-store',
+  })
+  return res.ok
+}
+
+export async function moderateAdminProduct(
+  token: string,
+  id: string,
+  input: {
+    status?: 'published' | 'draft'
+    reason?: string
+    price_inr?: number
+    price_usd?: number
+    stock?: number
+  }
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/products/${id}/moderate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not update the product.') }
+  return { ok: true }
 }

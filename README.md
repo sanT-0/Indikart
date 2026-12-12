@@ -67,10 +67,10 @@ Monitoring   Sentry · Logtail · Better Uptime
 ```
 packages/config   Tailwind / TS / Prettier — done
 packages/ui       Button, Input, Label, Card, Badge, Skeleton — partial
-apps/storefront   Next.js 16 home + product grid + PDP + backend cart & checkout — done
-apps/vendor       Next.js 16 vendor portal (login, dashboard, products, orders, payouts, settings) — done
-apps/admin        Next.js 16 ops dashboard (login, overview, orders, vendors, payouts, content, reports, settings) — done
-packages/medusa   Medusa v2 backend + 5 custom modules — migrated (24 custom tables)
+apps/storefront   Next.js 16 home + product grid + PDP + backend cart & checkout + order tracking — done
+apps/vendor       Next.js 16 vendor portal (login, dashboard, products + add-product wizard with image upload & stock, orders with shipment tracking, payouts, settings) — done
+apps/admin        Next.js 16 ops dashboard (login, overview, orders + per-vendor shipments, product moderation (approve / reject-with-reason / price & stock edits), vendors, payouts with run-cycle & mark-paid, content, reports, settings) — done
+packages/medusa   Medusa v2 backend + 5 custom modules — migrated (25 custom tables)
                   Vendor onboarding API: register → business details → KYC → payout setup → agreement
 ```
 
@@ -79,6 +79,7 @@ Vendor portal: `npx next dev -p 3100` in `apps/vendor` → http://localhost:3100
 Admin: `npx next dev -p 3200` in `apps/admin` → http://localhost:3200 (`admin@indikart.test` / `supersecret`).
 Backend: `docker compose up -d`, then `cd packages/medusa && npm run db:migrate && npm run db:seed && npm run dev` → http://localhost:9000.
 The seed prints a `pk_...` publishable key; put it and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000` in `apps/storefront/.env.local`. Without them the storefront falls back to its bundled sample catalog.
+Product images upload through Medusa's file provider. Dev uses the local provider (`packages/medusa/static/`, served at `/static`, gitignored); switch the provider to S3/R2 in `medusa-config.ts` for production.
 Node 22 is required for Medusa (`nvm use` reads `.nvmrc`). Details in [PROGRESS.md](doc/PROGRESS.md).
 
 ---

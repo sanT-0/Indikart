@@ -1,8 +1,13 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+// query.graph on orders returns unit_price/quantity but not line totals.
+const lineTotal = (item: any) =>
+  Number(item.total ?? 0) || Number(item.unit_price ?? 0) * Number(item.quantity ?? 0)
+
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const vendorService = req.scope.resolve("vendor") as any
 
   const status = req.query.status as string | undefined
   const limit = Math.min(Number(req.query.limit) || 20, 100)
@@ -43,9 +48,31 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       items: (o.items ?? []).map((item: any) => ({
         title: item.title,
         quantity: item.quantity,
-        total: item.total,
+        total: lineTotal(item),
       })),
+      shipments: [] as any[],
     }))
+
+  // Shipments are per vendor, so annotate the page's orders with who shipped what.
+  const shipments = await vendorService.listVendorShipments({}, { take: 1000 })
+  const { data: vendors } = await query.graph({
+    entity: "vendor",
+    fields: ["id", "company_name"],
+  })
+  const vendorName = new Map((vendors as any[]).map((v) => [v.id, v.company_name]))
+
+  for (const order of orders) {
+    order.shipments = shipments
+      .filter((s: any) => s.order_id === order.id)
+      .map((s: any) => ({
+        vendor_name: vendorName.get(s.vendor_id) ?? "Unknown vendor",
+        carrier: s.carrier,
+        tracking_number: s.tracking_number,
+        tracking_url: s.tracking_url,
+        status: s.status,
+        shipped_at: s.shipped_at,
+      }))
+  }
 
   res.json({ orders, count: data.length, offset, limit })
 }

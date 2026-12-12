@@ -8,6 +8,7 @@
     "start": "medusa start",
     "db:migrate": "medusa db:migrate",
     "db:seed": "medusa exec ./src/scripts/seed.ts",
+    "search:reindex": "medusa exec ./src/scripts/reindex-search.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

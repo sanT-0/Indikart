@@ -4,6 +4,7 @@ import { requireDashboard } from '@/lib/session'
 const NAV = [
   { href: '/', label: 'Overview', icon: '📊' },
   { href: '/orders', label: 'Orders', icon: '📦' },
+  { href: '/products', label: 'Products', icon: '🏷️' },
   { href: '/vendors', label: 'Vendors', icon: '👥' },
   { href: '/payouts', label: 'Payouts', icon: '💰' },
   { href: '/content', label: 'Content', icon: '📄' },

@@ -1,6 +1,10 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+// query.graph on orders returns unit_price/quantity but not line totals.
+const lineTotal = (item: any) =>
+  Number(item.total ?? 0) || Number(item.unit_price ?? 0) * Number(item.quantity ?? 0)
+
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const vendorService = req.scope.resolve("vendor") as any
@@ -40,7 +44,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       items: (o.items ?? []).map((item: any) => ({
         title: item.title,
         quantity: item.quantity,
-        total: item.total,
+        total: lineTotal(item),
       })),
     }))
 

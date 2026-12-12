@@ -10,8 +10,18 @@ export type VendorProduct = {
   handle: string
   status: string
   thumbnail: string | null
+  moderation_note: string | null
   price_inr: number
   price_usd: number
+}
+
+export type VendorShipment = {
+  carrier: string
+  tracking_number: string
+  tracking_url: string | null
+  status: string
+  shipped_at: string | null
+  delivered_at: string | null
 }
 
 export type VendorOrder = {
@@ -22,6 +32,7 @@ export type VendorOrder = {
   currency_code: string
   total: number
   items: { title: string; quantity: number; total: number }[]
+  shipment: VendorShipment | null
 }
 
 export type VendorPayout = {
@@ -84,4 +95,68 @@ export async function getVendorDashboard(token: string): Promise<VendorDashboard
   })
   if (!res.ok) return null
   return res.json()
+}
+
+export type NewVendorProduct = {
+  title: string
+  description: string
+  story?: string
+  category: string
+  origin: string
+  hs_code: string
+  gst_rate: number
+  price_inr: number
+  price_usd: number
+  thumbnail?: string
+}
+
+export async function createVendorProduct(
+  token: string,
+  input: NewVendorProduct
+): Promise<{ product: { id: string; title: string; handle: string } } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/products`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not create the product.') }
+  return { product: body.product }
+}
+
+export async function uploadVendorFile(
+  token: string,
+  input: { filename: string; mimeType: string; content: string }
+): Promise<{ file: { id: string; url: string } } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/uploads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not upload the image.') }
+  return { file: body.file }
+}
+
+export async function shipVendorOrder(
+  token: string,
+  orderId: string,
+  input: {
+    carrier: string
+    tracking_number: string
+    tracking_url?: string
+    status?: 'shipped' | 'delivered'
+  }
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/orders/${encodeURIComponent(orderId)}/shipment`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save the shipment.') }
+  return { ok: true }
 }

@@ -1,6 +1,10 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+// query.graph on orders returns unit_price/quantity but not line totals.
+const lineTotal = (item: any) =>
+  Number(item.total ?? 0) || Number(item.unit_price ?? 0) * Number(item.quantity ?? 0)
+
 // Everything the vendor portal MVP renders, scoped to the signed-in vendor.
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const vendorId = (req as any).auth_context?.actor_id
@@ -25,6 +29,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       "handle",
       "status",
       "thumbnail",
+      "metadata",
       "variants.prices.amount",
       "variants.prices.currency_code",
     ],
@@ -52,12 +57,18 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       })
     : { data: [] as any[] }
 
+  const shipments = await vendorService.listVendorShipments({ vendor_id: vendorId })
+  const shipmentByOrder = new Map<string, any>(
+    (shipments as any[]).map((s) => [s.order_id, s])
+  )
+
   const vendorOrders = (orders as any[])
     .map((order) => {
       // Never show another vendor's line items.
       const items = (order.items ?? []).filter((item: any) =>
         productIds.includes(item.product_id)
       )
+      const shipment = shipmentByOrder.get(order.id)
       return {
         id: order.id,
         display_id: order.display_id,
@@ -67,13 +78,22 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         items: items.map((item: any) => ({
           title: item.title,
           quantity: item.quantity,
-          total: item.total,
+          total: lineTotal(item),
         })),
-        total: items.reduce((sum: number, item: any) => sum + Number(item.total ?? 0), 0),
+        total: items.reduce((sum: number, item: any) => sum + lineTotal(item), 0),
+        shipment: shipment
+          ? {
+              carrier: shipment.carrier,
+              tracking_number: shipment.tracking_number,
+              tracking_url: shipment.tracking_url,
+              status: shipment.status,
+              shipped_at: shipment.shipped_at,
+              delivered_at: shipment.delivered_at,
+            }
+          : null,
       }
     })
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-
   const payouts = await payoutService.listVendorPayouts(
     { vendor_id: vendorId },
     { take: 50, order: { created_at: "DESC" } }
@@ -116,6 +136,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         handle: p.handle,
         status: p.status,
         thumbnail: p.thumbnail,
+        moderation_note: p.metadata?.moderation_note ?? null,
         price_inr: prices.find((price: any) => price.currency === "inr")?.amount ?? 0,
         price_usd: prices.find((price: any) => price.currency === "usd")?.amount ?? 0,
       }

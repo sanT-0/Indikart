@@ -19,5 +19,7 @@ npm-debug.log*
 .storybook-static/
 tsconfig.tsbuildinfo
 
-uploads/
 tmp/
+
+# Medusa local file provider uploads
+packages/medusa/static/

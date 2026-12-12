@@ -103,3 +103,19 @@ export const VendorRating = model.define("vendor_rating", {
   total_orders: model.number().default(0),
   on_time_ship_rate: model.number().default(0),
 })
+
+const SHIPMENT_STATUSES = ["packed", "shipped", "delivered", "returned"]
+
+// Per-vendor shipment state for an order. An order can contain products from
+// several vendors, so tracking lives here instead of on Medusa's order.
+export const VendorShipment = model.define("vendor_shipment", {
+  id: model.id({ prefix: "vship" }).primaryKey(),
+  order_id: model.text(),
+  vendor_id: model.text(),
+  carrier: model.text(),
+  tracking_number: model.text(),
+  tracking_url: model.text().nullable(),
+  status: model.enum(SHIPMENT_STATUSES).default("shipped"),
+  shipped_at: model.dateTime().nullable(),
+  delivered_at: model.dateTime().nullable(),
+})

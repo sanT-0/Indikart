@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { ProductCard } from '@/components/product-card'
 import { categories, filterProducts } from '@/lib/products'
 import { getCatalog } from '@/lib/live-products'
+import { searchWithMeili } from '@/lib/search'
 
 export const metadata: Metadata = {
   title: 'All products',
@@ -16,7 +17,11 @@ export default async function ProductsPage({
 }) {
   const { category: active, q } = await searchParams
   const query = q?.trim()
-  const list = filterProducts(await getCatalog(), { category: active, q: query })
+  // Text search goes through Meilisearch when it's configured; the in-memory
+  // filter covers everything else (category chips, no query, Meili down).
+  const list =
+    (query ? await searchWithMeili(query, active) : null) ??
+    filterProducts(await getCatalog(), { category: active, q: query })
   const heading = active ?? (query ? `Results for “${query}”` : 'All products')
 
   return (

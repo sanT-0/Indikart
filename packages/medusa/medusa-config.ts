@@ -68,7 +68,8 @@ export default defineConfig({
         providers: [
           {
             resolve: "@medusajs/medusa/file-local",
-            options: { uploadDir: "uploads" },
+            // Default local dir is <project>/static, served at /static.
+            options: {},
           },
         ],
       },

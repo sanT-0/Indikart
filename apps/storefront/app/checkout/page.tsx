@@ -50,9 +50,16 @@ export default function CheckoutPage() {
           Order #{order.display_id} for {formatInr(order.total)} is confirmed. We&apos;ll email{' '}
           {order.email} with tracking details.
         </p>
-        <Button asChild className="mt-8">
-          <Link href="/products">Continue shopping</Link>
-        </Button>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button asChild>
+            <Link href={`/order/${order.id}?email=${encodeURIComponent(order.email)}`}>
+              Track order
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/products">Continue shopping</Link>
+          </Button>
+        </div>
       </div>
     )
   }
