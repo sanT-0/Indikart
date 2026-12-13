@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { ProductCard } from '@/components/product-card'
-import { categories, filterProducts } from '@/lib/products'
+import { CatalogBrowser } from '@/components/catalog-browser'
+import { filterProducts } from '@/lib/products'
 import { getCatalog } from '@/lib/live-products'
 import { searchWithMeili } from '@/lib/search'
 
@@ -22,52 +22,40 @@ export default async function ProductsPage({
   const list =
     (query ? await searchWithMeili(query, active) : null) ??
     filterProducts(await getCatalog(), { category: active, q: query })
-  const heading = active ?? (query ? `Results for “${query}”` : 'All products')
+  const heading = active ?? (query ? `Results for “${query}”` : 'Curated Collection')
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold tracking-tight">{heading}</h1>
-      <p className="mt-2 text-muted-foreground">
-        {list.length} {list.length === 1 ? 'product' : 'products'}
-        {active ? ` in ${active}` : query ? ' found' : ' from verified Indian makers'}
-      </p>
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <nav className="mb-4 text-xs text-muted-foreground" aria-label="Breadcrumb">
+        <Link href="/" className="hover:text-saffron-400">
+          Home
+        </Link>
+        <span className="px-2">/</span>
+        <span className="text-foreground">Shop</span>
+        {active && (
+          <>
+            <span className="px-2">/</span>
+            <span className="text-saffron-400">{active}</span>
+          </>
+        )}
+      </nav>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <FilterChip label="All" href="/products" active={!active} />
-        {categories.map((c) => (
-          <FilterChip
-            key={c}
-            label={c}
-            href={`/products?category=${encodeURIComponent(c)}`}
-            active={active === c}
-          />
-        ))}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-saffron-400">
+            Indikart Marketplace
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            {heading}
+          </h1>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {list.length} {list.length === 1 ? 'piece' : 'pieces'}
+          {active ? ` in ${active}` : query ? ' found' : ' from verified Indian makers'}
+        </p>
       </div>
 
-      {list.length === 0 ? (
-        <p className="mt-16 text-center text-muted-foreground">No products found.</p>
-      ) : (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {list.map((p) => (
-            <ProductCard key={p.handle} product={p} />
-          ))}
-        </div>
-      )}
+      <CatalogBrowser items={list} activeCategory={active} query={query} />
     </div>
-  )
-}
-
-function FilterChip({ label, href, active }: { label: string; href: string; active: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-        active
-          ? 'border-brand-600 bg-brand-600 text-white'
-          : 'border-border text-muted-foreground hover:border-brand-300 hover:text-foreground'
-      }`}
-    >
-      {label}
-    </Link>
   )
 }
