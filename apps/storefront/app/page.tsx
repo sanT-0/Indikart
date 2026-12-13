@@ -1,161 +1,270 @@
 import Link from 'next/link'
-import { Badge, Button } from '@indikart/ui'
+import {
+  ArrowRight,
+  Award,
+  Globe,
+  Home,
+  Layers,
+  Leaf,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+  Truck,
+} from 'lucide-react'
+import { HeroShowcase } from '@/components/hero-showcase'
 import { ProductCard } from '@/components/product-card'
 import { categories } from '@/lib/products'
 import { getCatalog } from '@/lib/live-products'
 
 export const revalidate = 60
 
+const CATEGORY_ICONS: Record<string, typeof Palette> = {
+  Handicrafts: Palette,
+  Textiles: Layers,
+  'Spices & Tea': Leaf,
+  Ayurveda: Sparkles,
+  Home: Home,
+}
+
+const CATEGORY_DESCRIPTIONS: Record<string, string> = {
+  Handicrafts: 'Lost-wax bronzes & carved sheesham',
+  Textiles: 'Kanjivaram silk & Jaipur block prints',
+  'Spices & Tea': 'First-flush Darjeeling & saffron',
+  Ayurveda: 'Cold-pressed Kerala botanicals',
+  Home: 'Hand-thrown Gujarat terracotta',
+}
+
 export default async function HomePage() {
   const products = await getCatalog()
   const featured = products.slice(0, 4)
+  const curated = products.slice(4, 8)
+  const spotlight = [
+    products.find((p) => p.handle === 'brass-nataraja-statue') ?? products[0],
+    products.find((p) => p.handle === 'kanjivaram-silk-saree') ?? products[1],
+    products.find((p) => p.handle === 'kashmiri-saffron') ?? products[2],
+  ].filter(Boolean)
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-20">
+      {/* 1. Interactive 3-Slide Luxury Hero Showcase */}
+      <HeroShowcase spotlightProducts={spotlight} />
+
+      {/* 2. Floating Category Dock */}
+      <section id="categories" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Badge variant="warning" className="mb-4">
-              Made in India · Shipped worldwide
-            </Badge>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-              Authentic Indian products,{' '}
-              <span className="bg-gradient-to-r from-brand-600 to-saffron-500 bg-clip-text text-transparent">
-                straight from the maker
-              </span>
-            </h1>
-            <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-              Handicrafts, handloom textiles, single-origin spices and Ayurveda from verified
-              artisans. Pay in ₹ at home, or in $ with export paperwork handled for you.
+            <p className="text-xs font-semibold uppercase tracking-widest text-saffron-400">
+              Curated Departments
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="xl" asChild>
-                <Link href="/products">Shop all products</Link>
-              </Button>
-              <Button size="xl" variant="outline" asChild>
-                <Link href="#categories">Browse categories</Link>
-              </Button>
-            </div>
-            <dl className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-border pt-6">
-              <Stat label="Verified makers" value="50+" />
-              <Stat label="Countries shipped" value="20+" />
-              <Stat label="Export paperwork" value="Handled" />
-            </dl>
+            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              Shop by craft category
+            </h2>
           </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {products.slice(0, 4).map((p, i) => (
-              <div
-                key={p.handle}
-                className={`flex aspect-square items-center justify-center rounded-3xl bg-gradient-to-br ${p.gradient} ${
-                  i % 2 === 0 ? 'translate-y-4' : ''
-                }`}
-              >
-                <span className="text-6xl" aria-hidden>
-                  {p.emoji}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Trust bar */}
-      <section className="border-y border-border bg-muted/40">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-6 text-center text-sm sm:px-6 md:grid-cols-4 lg:px-8">
-          {[
-            ['🚚', 'Free India shipping over ₹999'],
-            ['🌍', 'DDP shipping to 20+ countries'],
-            ['🧾', 'GST & export invoices'],
-            ['🔒', 'Secure UPI, cards & Stripe'],
-          ].map(([icon, text]) => (
-            <div key={text} className="flex items-center justify-center gap-2 text-muted-foreground">
-              <span aria-hidden>{icon}</span>
-              <span>{text}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Categories */}
-      <section id="categories" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between">
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Shop by category</h2>
-          <Link href="/products" className="text-sm font-medium text-brand-600 hover:underline">
-            View all
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-saffron-400 transition-colors hover:text-saffron-300"
+          >
+            <span>View all products</span>
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+
+        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((c) => {
-            const p = products.find((x) => x.category === c)
+            const Icon = CATEGORY_ICONS[c] ?? Sparkles
+            const match = products.find((x) => x.category === c)
+            const count = products.filter((x) => x.category === c).length
             return (
               <Link
                 key={c}
                 href={`/products?category=${encodeURIComponent(c)}`}
-                className={`group flex aspect-[4/3] flex-col items-center justify-center rounded-2xl bg-gradient-to-br ${
-                  p?.gradient ?? 'from-gray-100 to-gray-200'
-                } p-4 text-center transition-transform hover:-translate-y-1`}
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-saffron-400/60 hover:shadow-gold-sm"
               >
-                <span className="text-4xl transition-transform group-hover:scale-110" aria-hidden>
-                  {p?.emoji ?? '🛍️'}
-                </span>
-                <span className="mt-2 text-sm font-semibold">{c}</span>
+                <div className="flex items-start justify-between">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-saffron-400/25 bg-saffron-400/10 text-saffron-400 transition-colors group-hover:bg-saffron-400 group-hover:text-obsidian-950">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </div>
+                  {match?.image && (
+                    <img
+                      src={match.image}
+                      alt=""
+                      aria-hidden
+                      className="h-11 w-11 rounded-xl border border-border object-cover opacity-85 transition-transform duration-300 group-hover:scale-110"
+                    />
+                  )}
+                </div>
+
+                <div className="mt-5">
+                  <h3 className="font-display text-base font-bold text-foreground">{c}</h3>
+                  <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
+                    {CATEGORY_DESCRIPTIONS[c]}
+                  </p>
+                  <p className="mt-2.5 text-[11px] font-semibold text-saffron-400">
+                    {count} {count === 1 ? 'piece' : 'pieces'} →
+                  </p>
+                </div>
               </Link>
             )
           })}
         </div>
       </section>
 
-      {/* Featured */}
-      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between">
+      {/* 3. Featured Collection Grid */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Featured this week</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Handpicked pieces from verified artisans.</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-saffron-400">
+              Handpicked Edition
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              Featured this week
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Direct from master artisans with dual India &amp; Global DDP fulfillment.
+            </p>
           </div>
-          <Link href="/products" className="text-sm font-medium text-brand-600 hover:underline">
-            See all
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-saffron-400/60 hover:text-saffron-400"
+          >
+            <span>See all {products.length} pieces</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+
+        <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((p) => (
             <ProductCard key={p.handle} product={p} />
           ))}
         </div>
       </section>
 
-      {/* Dual market banner */}
-      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="grid gap-4 rounded-3xl bg-brand-600 p-8 text-white sm:grid-cols-2 sm:p-10">
-          <div>
-            <h2 className="text-2xl font-bold sm:text-3xl">Built for two markets</h2>
-            <p className="mt-3 max-w-md text-white/80">
-              One catalog. Choose India delivery with UPI and GST invoices, or export delivery with
-              duties prepaid and customs documents generated automatically.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 self-center text-sm">
-            <div className="rounded-2xl bg-white/10 p-4">
-              <p className="font-semibold">🇮🇳 India</p>
-              <p className="mt-1 text-white/70">INR · UPI · COD · GST</p>
+      {/* 4. Heritage & Artisan Spotlights */}
+      <section
+        id="heritage"
+        className="border-y border-border/80 bg-muted/30 py-16 dark:bg-obsidian-900/40"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-saffron-400">
+                Provenance &amp; Craft
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                Heirloom editions from Indian workshops
+              </h2>
             </div>
-            <div className="rounded-2xl bg-white/10 p-4">
-              <p className="font-semibold">🌍 Global</p>
-              <p className="mt-1 text-white/70">USD · Stripe · DDP · IEC</p>
+            <Link
+              href="/products?category=Spices%20%26%20Tea"
+              className="text-sm font-semibold text-saffron-400 hover:underline"
+            >
+              Explore regional harvests →
+            </Link>
+          </div>
+
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {curated.map((p) => (
+              <ProductCard key={p.handle} product={p} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Dual-Market India + Global Export Showcase Banner */}
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl border border-saffron-400/25 bg-obsidian-900 p-8 text-ivory-50 shadow-2xl sm:p-12">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full gold-ring-gradient blur-2xl"
+          />
+
+          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-saffron-400/35 bg-saffron-400/10 px-3 py-1 text-xs font-semibold text-saffron-300">
+                <Award className="h-3.5 w-3.5 text-saffron-400" aria-hidden />
+                <span>One Catalog · Two Compliance Channels</span>
+              </span>
+              <h2 className="mt-4 font-display text-2xl font-bold tracking-tight sm:text-4xl">
+                Built for India &amp; the World
+              </h2>
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-obsidian-200 sm:text-base">
+                Shop seamlessly in INR with UPI, Razorpay, and GST invoices across India — or ship
+                to 20+ countries with duties prepaid, HS codes verified, and commercial invoices
+                generated automatically.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/products"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-saffron-400 px-6 text-sm font-semibold text-obsidian-950 shadow-gold-sm hover:bg-saffron-300"
+                >
+                  <span>Start Shopping</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-6">
+              <div className="rounded-2xl border border-obsidian-700 bg-obsidian-950/80 p-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-saffron-400">
+                    India Domestic
+                  </span>
+                  <Truck className="h-4 w-4 text-saffron-400" aria-hidden />
+                </div>
+                <p className="mt-2 font-display text-lg font-bold">₹ INR · UPI · COD · GST</p>
+                <p className="mt-1 text-xs leading-relaxed text-obsidian-300">
+                  Free shipping above ₹999, instant UPI &amp; cards, Cash on Delivery, and compliant
+                  tax invoices.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-saffron-400/30 bg-obsidian-950/80 p-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-saffron-400">
+                    Global Export
+                  </span>
+                  <Globe className="h-4 w-4 text-saffron-400" aria-hidden />
+                </div>
+                <p className="mt-2 font-display text-lg font-bold">$ USD · Stripe · DDP · IEC</p>
+                <p className="mt-1 text-xs leading-relaxed text-obsidian-300">
+                  Delivered Duty Paid to US, UK, EU, UAE &amp; more with automated customs &amp;
+                  COO paperwork.
+                </p>
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Bottom Trust Metrics */}
+        <dl className="mt-8 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-card p-6 sm:grid-cols-4">
+          <Metric value="50+" label="Verified Indian Makers" icon={<Award className="h-4 w-4 text-saffron-400" />} />
+          <Metric value="20+" label="Export Destinations" icon={<Globe className="h-4 w-4 text-saffron-400" />} />
+          <Metric value="100%" label="GST & Customs Handled" icon={<ShieldCheck className="h-4 w-4 text-saffron-400" />} />
+          <Metric value="4.9★" label="Verified Buyer Rating" icon={<Sparkles className="h-4 w-4 text-saffron-400" />} />
+        </dl>
       </section>
     </>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Metric({
+  value,
+  label,
+  icon,
+}: {
+  value: string
+  label: string
+  icon: React.ReactNode
+}) {
   return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-lg font-bold">{value}</dd>
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-saffron-400/25 bg-saffron-400/10">
+        {icon}
+      </div>
+      <div>
+        <dd className="font-display text-xl font-extrabold text-foreground">{value}</dd>
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+      </div>
     </div>
   )
 }

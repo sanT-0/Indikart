@@ -4,30 +4,72 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 12%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 46%;
-    --accent: 250 60% 96%;
-    --accent-foreground: 250 40% 30%;
-    --border: 240 6% 90%;
-    --input: 240 6% 88%;
-    --ring: 258 60% 52%;
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+    --font-serif: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --background: 38 44% 97%;
+    --foreground: 240 16% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 16% 8%;
+    --muted: 37 28% 92%;
+    --muted-foreground: 240 7% 40%;
+    --accent: 38 68% 92%;
+    --accent-foreground: 34 78% 28%;
+    --border: 36 22% 86%;
+    --input: 36 20% 82%;
+    --ring: 38 78% 54%;
+  }
+
+  .dark {
+    --background: 240 18% 4%;
+    --foreground: 40 33% 96%;
+    --card: 240 17% 7%;
+    --card-foreground: 40 33% 96%;
+    --muted: 240 15% 11%;
+    --muted-foreground: 240 8% 64%;
+    --accent: 38 45% 14%;
+    --accent-foreground: 38 92% 72%;
+    --border: 240 12% 16%;
+    --input: 240 12% 18%;
+    --ring: 38 88% 60%;
   }
 
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-background text-foreground;
-    font-family:
-      ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-      'Noto Sans', sans-serif;
+    @apply bg-background text-foreground font-body selection:bg-saffron-400/25 selection:text-saffron-300;
   }
 
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .gold-ring-gradient {
+    background: radial-gradient(
+      ellipse at center,
+      rgb(255 173 64 / 0.22) 0%,
+      rgb(232 168 56 / 0.08) 42%,
+      transparent 72%
+    );
   }
 }

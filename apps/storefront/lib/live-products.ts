@@ -1,11 +1,15 @@
 import { fetchCatalog, type ApiCatalogProduct } from './catalog'
 import { exportPriceUsd, products, type Product } from './products'
 
+export type { Product }
+
 function fromApi(p: ApiCatalogProduct): Product {
   const meta = p.metadata ?? {}
   const inr = p.prices.find((x) => x.currency === 'inr')?.amount
   const usd = p.prices.find((x) => x.currency === 'usd')?.amount
   const priceInr = inr ?? 0
+
+  const bundled = products.find((x) => x.handle === p.handle)
 
   return {
     handle: p.handle,
@@ -19,8 +23,11 @@ function fromApi(p: ApiCatalogProduct): Product {
     priceUsd: usd ?? exportPriceUsd(priceInr),
     hsCode: p.export_compliance?.hs_code ?? p.domestic_compliance?.hsn_code ?? '',
     exportable: p.export_compliance?.is_exportable ?? false,
-    emoji: meta.emoji ?? '📦',
-    gradient: meta.gradient ?? 'from-stone-100 to-amber-200',
+    emoji: meta.emoji ?? bundled?.emoji ?? '📦',
+    gradient: meta.gradient ?? bundled?.gradient ?? 'from-stone-100 to-amber-200',
+    image: bundled?.image,
+    rating: bundled?.rating ?? 4.9,
+    reviewCount: bundled?.reviewCount ?? 18,
     variantId: p.variant_id ?? undefined,
   }
 }

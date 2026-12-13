@@ -15,6 +15,9 @@ export type Product = {
   exportable: boolean
   emoji: string
   gradient: string
+  image?: string
+  rating?: number
+  reviewCount?: number
   // Only present when the product came from the live backend.
   variantId?: string
 }
@@ -47,6 +50,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🐘',
     gradient: 'from-amber-100 to-orange-200',
+    image: '/images/products/wooden-elephant.jpg',
+    rating: 4.9,
+    reviewCount: 42,
   },
   {
     handle: 'jaipur-block-print-throw',
@@ -62,6 +68,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🧵',
     gradient: 'from-indigo-100 to-blue-200',
+    image: '/images/products/block-print-throw.jpg',
+    rating: 4.8,
+    reviewCount: 38,
   },
   {
     handle: 'darjeeling-first-flush-tea',
@@ -76,6 +85,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🍃',
     gradient: 'from-emerald-100 to-teal-200',
+    image: '/images/products/darjeeling-tea.jpg',
+    rating: 4.9,
+    reviewCount: 64,
   },
   {
     handle: 'brass-nataraja-statue',
@@ -90,6 +102,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🪔',
     gradient: 'from-yellow-100 to-amber-200',
+    image: '/images/products/brass-nataraja.jpg',
+    rating: 5.0,
+    reviewCount: 29,
   },
   {
     handle: 'ayurvedic-neem-face-wash',
@@ -104,6 +119,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🌿',
     gradient: 'from-lime-100 to-emerald-200',
+    image: '/images/products/neem-face-wash.jpg',
+    rating: 4.7,
+    reviewCount: 51,
   },
   {
     handle: 'kanjivaram-silk-saree',
@@ -118,6 +136,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🥻',
     gradient: 'from-rose-100 to-pink-200',
+    image: '/images/products/kanjivaram-saree.jpg',
+    rating: 5.0,
+    reviewCount: 19,
   },
   {
     handle: 'kashmiri-saffron',
@@ -132,6 +153,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🌺',
     gradient: 'from-red-100 to-rose-200',
+    image: '/images/products/kashmiri-saffron.jpg',
+    rating: 4.9,
+    reviewCount: 83,
   },
   {
     handle: 'terracotta-dinner-set',
@@ -146,6 +170,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🍽️',
     gradient: 'from-orange-100 to-amber-200',
+    image: '/images/products/terracotta-set.jpg',
+    rating: 4.8,
+    reviewCount: 24,
   },
   {
     handle: 'rosewood-chess-set',
@@ -160,6 +187,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '♟️',
     gradient: 'from-stone-100 to-amber-200',
+    image: '/images/products/rosewood-chess.jpg',
+    rating: 4.9,
+    reviewCount: 31,
   },
   {
     handle: 'organic-assam-black-tea',
@@ -174,6 +204,9 @@ const baseProducts: BaseProduct[] = [
     exportable: true,
     emoji: '🫖',
     gradient: 'from-amber-100 to-yellow-200',
+    image: '/images/products/assam-tea.jpg',
+    rating: 4.8,
+    reviewCount: 57,
   },
 ]
 
