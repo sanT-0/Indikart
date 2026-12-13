@@ -3,13 +3,14 @@
 import { useState } from 'react'
 import { Globe, MapPin, Truck } from 'lucide-react'
 import { formatInr, formatUsd } from '@/lib/products'
+import { useStorefrontPreferences } from '@/components/storefront-preferences'
 
 const EXPORT_COUNTRIES = [
-  { code: 'US', label: 'United States', days: '5–7 business days' },
-  { code: 'GB', label: 'United Kingdom', days: '4–6 business days' },
-  { code: 'AE', label: 'United Arab Emirates', days: '3–5 business days' },
-  { code: 'DE', label: 'Germany / EU', days: '5–8 business days' },
-  { code: 'SG', label: 'Singapore', days: '3–5 business days' },
+  { code: 'US', days: '5–7' },
+  { code: 'GB', days: '4–6' },
+  { code: 'AE', days: '3–5' },
+  { code: 'DE', days: '5–8' },
+  { code: 'SG', days: '3–5' },
 ] as const
 
 export function PdpShippingEstimator({
@@ -25,6 +26,7 @@ export function PdpShippingEstimator({
   const [pincode, setPincode] = useState('')
   const [checkedPin, setCheckedPin] = useState<string | null>(null)
   const [countryCode, setCountryCode] = useState<string>('US')
+  const { t } = useStorefrontPreferences()
 
   const selectedCountry =
     EXPORT_COUNTRIES.find((c) => c.code === countryCode) ?? EXPORT_COUNTRIES[0]
@@ -34,7 +36,7 @@ export function PdpShippingEstimator({
     <div className="mt-6 rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Delivery &amp; Landed Estimate
+          {t('pdp.shipTitle')}
         </span>
         <div className="inline-flex rounded-full border border-border bg-muted p-0.5 text-xs">
           <button
@@ -103,15 +105,14 @@ export function PdpShippingEstimator({
             <Truck className="h-4 w-4 shrink-0 text-saffron-400" aria-hidden />
             {checkedPin ? (
               <span>
-                Delivery to <strong className="text-foreground">{checkedPin}</strong> in 3–5 days ·{' '}
-                {freeDomestic ? 'Free shipping' : `${formatInr(9900)} standard shipping`} · COD &amp;
-                UPI available
+                {t('pdp.deliveryTo', { pin: checkedPin })} ·{' '}
+                {freeDomestic ? t('pdp.freeShipping') : t('pdp.standardShipping', { amount: formatInr(9900) })} · COD &amp; UPI
               </span>
             ) : (
               <span>
                 {freeDomestic
-                  ? 'Qualifies for Free Shipping across India · GST Invoice included'
-                  : `Standard India shipping ${formatInr(9900)} (Free above ₹999)`}
+                  ? `${t('pdp.qualifiesFree')} · ${t('pdp.gstIncluded')}`
+                  : t('pdp.standardIn', { amount: formatInr(9900) })}
               </span>
             )}
           </p>
@@ -127,7 +128,7 @@ export function PdpShippingEstimator({
             >
               {EXPORT_COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>
-                  {c.label} — Est. {c.days}
+                  {t(`estCountry.${c.code}`)} — {c.days} {t('pdp.estDays')}
                 </option>
               ))}
             </select>
@@ -135,7 +136,7 @@ export function PdpShippingEstimator({
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Globe className="h-4 w-4 shrink-0 text-saffron-400" aria-hidden />
             <span>
-              Delivered Duty Paid (DDP) to <strong className="text-foreground">{selectedCountry.label}</strong>:{' '}
+              Delivered Duty Paid (DDP) to <strong className="text-foreground">{t(`estCountry.${selectedCountry.code}`)}</strong>:{' '}
               {formatUsd(priceUsd)} incl. export handling, commercial invoice &amp; COO.
             </span>
           </p>

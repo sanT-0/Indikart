@@ -9,7 +9,8 @@
     "db:migrate": "medusa db:migrate",
     "db:seed": "medusa exec ./src/scripts/seed.ts",
     "search:reindex": "medusa exec ./src/scripts/reindex-search.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@medusajs/cache-redis": "2.23.2",
@@ -18,7 +19,9 @@
     "@medusajs/file-local": "2.23.2",
     "@medusajs/framework": "2.23.2",
     "@medusajs/medusa": "2.23.2",
-    "@medusajs/workflow-engine-redis": "2.23.2"
+    "@medusajs/workflow-engine-redis": "2.23.2",
+    "@types/pdfkit": "^0.17.7",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": {
     "@medusajs/cli": "2.23.2",

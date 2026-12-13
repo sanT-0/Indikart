@@ -6,7 +6,7 @@ import { formatInr, formatUsd, type Product } from '@/lib/products'
 import { useStorefrontPreferences } from '@/components/storefront-preferences'
 
 export function ProductCard({ product }: { product: Product }) {
-  const { currency, isWishlisted, toggleWishlist } = useStorefrontPreferences()
+  const { currency, isWishlisted, toggleWishlist, t } = useStorefrontPreferences()
   const saved = isWishlisted(product.handle)
 
   const primaryPrice =
@@ -64,7 +64,7 @@ export function ProductCard({ product }: { product: Product }) {
           {product.exportable && (
             <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full border border-saffron-400/30 bg-obsidian-950/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-saffron-300 backdrop-blur-md">
               <Globe className="h-3 w-3" aria-hidden />
-              <span>Export Ready</span>
+              <span>{t('card.exportReady')}</span>
             </span>
           )}
         </div>

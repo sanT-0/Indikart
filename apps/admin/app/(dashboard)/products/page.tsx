@@ -1,6 +1,6 @@
 import { Badge, Button, Input } from '@indikart/ui'
 import { getAdminProducts, type AdminProduct } from '@/lib/api'
-import { requireToken } from '@/lib/session'
+import { requireArea, requireToken } from '@/lib/session'
 import { money } from '@/lib/format'
 
 export const metadata = { title: 'Products' }
@@ -22,6 +22,7 @@ export default async function ProductsPage({
 }: {
   searchParams: Promise<{ updated?: string; error?: string }>
 }) {
+  await requireArea('products')
   const token = await requireToken()
   const { updated, error } = await searchParams
   const data = await getAdminProducts(token, { limit: 200 })

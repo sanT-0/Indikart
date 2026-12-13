@@ -15,6 +15,7 @@ import { HeroShowcase } from '@/components/hero-showcase'
 import { ProductCard } from '@/components/product-card'
 import { categories } from '@/lib/products'
 import { getCatalog } from '@/lib/live-products'
+import { getT } from '@/lib/i18n/server'
 
 export const revalidate = 60
 
@@ -35,6 +36,7 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
 }
 
 export default async function HomePage() {
+  const { t } = await getT()
   const products = await getCatalog()
   const featured = products.slice(0, 4)
   const curated = products.slice(4, 8)
@@ -64,7 +66,7 @@ export default async function HomePage() {
             href="/products"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-saffron-400 transition-colors hover:text-saffron-300"
           >
-            <span>View all products</span>
+            <span>{t('home.viewAll')}</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
@@ -95,12 +97,12 @@ export default async function HomePage() {
                 </div>
 
                 <div className="mt-5">
-                  <h3 className="font-display text-base font-bold text-foreground">{c}</h3>
+                  <h3 className="font-display text-base font-bold text-foreground">{t(`cats.${c}`)}</h3>
                   <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                    {CATEGORY_DESCRIPTIONS[c]}
+                    {t(`catDesc.${c}`)}
                   </p>
                   <p className="mt-2.5 text-[11px] font-semibold text-saffron-400">
-                    {count} {count === 1 ? 'piece' : 'pieces'} →
+                    {count} {count === 1 ? t('products.piece') : t('products.pieces')} →
                   </p>
                 </div>
               </Link>
@@ -127,7 +129,7 @@ export default async function HomePage() {
             href="/products"
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-saffron-400/60 hover:text-saffron-400"
           >
-            <span>See all {products.length} pieces</span>
+            <span>{t('home.seeAll', { count: products.length })}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
@@ -182,7 +184,7 @@ export default async function HomePage() {
             <div className="lg:col-span-6">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-saffron-400/35 bg-saffron-400/10 px-3 py-1 text-xs font-semibold text-saffron-300">
                 <Award className="h-3.5 w-3.5 text-saffron-400" aria-hidden />
-                <span>One Catalog · Two Compliance Channels</span>
+                <span>{t('home.oneCatalog')}</span>
               </span>
               <h2 className="mt-4 font-display text-2xl font-bold tracking-tight sm:text-4xl">
                 Built for India &amp; the World
@@ -197,7 +199,7 @@ export default async function HomePage() {
                   href="/products"
                   className="inline-flex h-11 items-center gap-2 rounded-full bg-saffron-400 px-6 text-sm font-semibold text-obsidian-950 shadow-gold-sm hover:bg-saffron-300"
                 >
-                  <span>Start Shopping</span>
+                  <span>{t('home.startShopping')}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </div>
@@ -237,10 +239,10 @@ export default async function HomePage() {
 
         {/* Bottom Trust Metrics */}
         <dl className="mt-8 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-card p-6 sm:grid-cols-4">
-          <Metric value="50+" label="Verified Indian Makers" icon={<Award className="h-4 w-4 text-saffron-400" />} />
-          <Metric value="20+" label="Export Destinations" icon={<Globe className="h-4 w-4 text-saffron-400" />} />
+          <Metric value="50+" label={t('home.makers')} icon={<Award className="h-4 w-4 text-saffron-400" />} />
+          <Metric value="20+" label={t('home.destinations')} icon={<Globe className="h-4 w-4 text-saffron-400" />} />
           <Metric value="100%" label="GST & Customs Handled" icon={<ShieldCheck className="h-4 w-4 text-saffron-400" />} />
-          <Metric value="4.9★" label="Verified Buyer Rating" icon={<Sparkles className="h-4 w-4 text-saffron-400" />} />
+          <Metric value="4.9★" label={t('home.rating')} icon={<Sparkles className="h-4 w-4 text-saffron-400" />} />
         </dl>
       </section>
     </>

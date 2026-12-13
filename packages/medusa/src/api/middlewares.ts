@@ -1,4 +1,5 @@
 import { authenticate, defineMiddlewares } from "@medusajs/medusa"
+import { adminRoleGuard } from "../lib/admin-guard"
 
 // Payouts are operator-only; every other custom route is public store data.
 // Onboarding endpoints handle auth manually (vendor actor exists but no Vendor record yet).
@@ -6,6 +7,50 @@ import { authenticate, defineMiddlewares } from "@medusajs/medusa"
 // the whole /admin namespace with a registered "user" actor (create one via seed).
 export default defineMiddlewares({
   routes: [
+    // Built-in Medusa admin routes used by the ops app. Custom /admin routes
+    // check the same roles inside their handlers (plus write an audit row).
+    {
+      matcher: "/admin/products",
+      middlewares: [
+        authenticate("user", ["bearer", "session"]),
+        adminRoleGuard(["admin", "ops"], ["admin", "ops"]),
+      ],
+    },
+    {
+      matcher: "/admin/products/{*splat}",
+      middlewares: [
+        authenticate("user", ["bearer", "session"]),
+        adminRoleGuard(["admin", "ops"], ["admin", "ops"]),
+      ],
+    },
+    {
+      matcher: "/admin/orders",
+      middlewares: [
+        authenticate("user", ["bearer", "session"]),
+        adminRoleGuard(["admin", "ops", "finance", "support"], ["admin", "ops"]),
+      ],
+    },
+    {
+      matcher: "/admin/orders/{*splat}",
+      middlewares: [
+        authenticate("user", ["bearer", "session"]),
+        adminRoleGuard(["admin", "ops", "finance", "support"], ["admin", "ops"]),
+      ],
+    },
+    {
+      matcher: "/admin/users/{*splat}",
+      middlewares: [
+        authenticate("user", ["bearer", "session"]),
+        adminRoleGuard(["admin"], ["admin"]),
+      ],
+    },
+    {
+      matcher: "/admin/invites/{*splat}",
+      middlewares: [
+        authenticate("user", ["bearer", "session"]),
+        adminRoleGuard(["admin"], ["admin"]),
+      ],
+    },
     { matcher: "/vendor/me", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     { matcher: "/vendor/products", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     {

@@ -1,19 +1,22 @@
 import Link from 'next/link'
-import { requireDashboard } from '@/lib/session'
+import { requireDashboard, requireMe } from '@/lib/session'
+import { can, type AdminArea } from '@/lib/rbac'
 
-const NAV = [
-  { href: '/', label: 'Overview', icon: '📊' },
-  { href: '/orders', label: 'Orders', icon: '📦' },
-  { href: '/products', label: 'Products', icon: '🏷️' },
-  { href: '/vendors', label: 'Vendors', icon: '👥' },
-  { href: '/payouts', label: 'Payouts', icon: '💰' },
-  { href: '/content', label: 'Content', icon: '📄' },
-  { href: '/reports', label: 'Reports', icon: '📈' },
-  { href: '/settings', label: 'Settings', icon: '⚙️' },
+const NAV: { href: string; label: string; icon: string; area: AdminArea }[] = [
+  { href: '/', label: 'Overview', icon: '📊', area: 'overview' },
+  { href: '/orders', label: 'Orders', icon: '📦', area: 'orders' },
+  { href: '/products', label: 'Products', icon: '🏷️', area: 'products' },
+  { href: '/vendors', label: 'Vendors', icon: '👥', area: 'vendors' },
+  { href: '/payouts', label: 'Payouts', icon: '💰', area: 'payouts' },
+  { href: '/content', label: 'Content', icon: '📄', area: 'content' },
+  { href: '/reports', label: 'Reports', icon: '📈', area: 'reports' },
+  { href: '/settings', label: 'Settings', icon: '⚙️', area: 'settings' },
+  { href: '/audit', label: 'Audit log', icon: '🧾', area: 'audit' },
 ]
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { stats } = await requireDashboard()
+  const [{ stats }, me] = await Promise.all([requireDashboard(), requireMe()])
+  const nav = NAV.filter((item) => can(me.role, item.area))
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
@@ -21,10 +24,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <div className="p-5 border-b border-border">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikart</p>
           <p className="mt-1 truncate text-lg font-bold">Admin</p>
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {me.email} · <span className="font-semibold uppercase">{me.role}</span>
+          </p>
         </div>
 
         <nav className="flex flex-col gap-1 p-3">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}

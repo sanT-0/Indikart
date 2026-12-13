@@ -1,6 +1,6 @@
 import { Badge, Button } from '@indikart/ui'
 import { getAdminPayouts } from '@/lib/api'
-import { requireToken } from '@/lib/session'
+import { requireArea, requireToken } from '@/lib/session'
 import { date, money } from '@/lib/format'
 
 export const metadata = { title: 'Payouts' }
@@ -10,6 +10,7 @@ export default async function PayoutsPage({
 }: {
   searchParams: Promise<{ ran?: string; updated?: string; error?: string }>
 }) {
+  await requireArea('payouts')
   const token = await requireToken()
   const { ran, updated, error } = await searchParams
   const data = await getAdminPayouts(token, { limit: 100 })

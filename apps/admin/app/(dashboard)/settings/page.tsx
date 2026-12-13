@@ -1,9 +1,9 @@
-import { requireDashboard } from '@/lib/session'
+import { requireArea } from '@/lib/session'
 
 export const metadata = { title: 'Settings' }
 
 export default async function SettingsPage() {
-  await requireDashboard()
+  await requireArea('settings')
 
   return (
     <div className="space-y-8">

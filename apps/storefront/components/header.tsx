@@ -19,14 +19,7 @@ import {
 import { useCart } from '@/components/cart-provider'
 import { useStorefrontPreferences } from '@/components/storefront-preferences'
 import { categories } from '@/lib/products'
-
-const CATEGORY_META: Record<string, string> = {
-  Handicrafts: 'Brassware, sheesham & rosewood art',
-  Textiles: 'Kanjivaram silk & Jaipur block-prints',
-  'Spices & Tea': 'Single-origin saffron & Darjeeling',
-  Ayurveda: 'Cold-pressed botanical apothecary',
-  Home: 'Hand-thrown terracotta & artisan decor',
-}
+import { LocaleSwitcher } from '@/components/locale-switcher'
 
 export function Header() {
   const pathname = usePathname()
@@ -39,6 +32,7 @@ export function Header() {
     wishlist,
     setCartDrawerOpen,
     setWishlistDrawerOpen,
+    t,
   } = useStorefrontPreferences()
 
   const [catOpen, setCatOpen] = useState(false)
@@ -92,10 +86,10 @@ export function Header() {
           className="ml-4 hidden items-center gap-7 text-sm font-medium lg:flex"
         >
           <NavLink href="/" active={pathname === '/'}>
-            Home
+            {t('nav.home')}
           </NavLink>
           <NavLink href="/products" active={pathname.startsWith('/products')}>
-            Shop
+            {t('nav.shop')}
           </NavLink>
 
           <div ref={catRef} className="relative">
@@ -128,9 +122,9 @@ export function Header() {
                     href={`/products?category=${encodeURIComponent(c)}`}
                     className="flex flex-col rounded-xl px-3 py-2.5 transition-colors hover:bg-muted"
                   >
-                    <span className="text-sm font-semibold text-foreground">{c}</span>
+                    <span className="text-sm font-semibold text-foreground">{t(`cats.${c}`)}</span>
                     <span className="text-xs text-muted-foreground">
-                      {CATEGORY_META[c] ?? 'Verified Indian artisans'}
+                      {t(`catDesc.${c}`)}
                     </span>
                   </Link>
                 ))}
@@ -140,7 +134,7 @@ export function Header() {
                     href="/products"
                     className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-saffron-500 hover:bg-muted"
                   >
-                    <span>Explore full catalog</span>
+                    <span>{t('nav.exploreCatalog')}</span>
                     <span aria-hidden>→</span>
                   </Link>
                 </div>
@@ -149,10 +143,10 @@ export function Header() {
           </div>
 
           <NavLink href="/#heritage" active={false}>
-            About
+            {t('nav.about')}
           </NavLink>
           <NavLink href="/#contact" active={false}>
-            Contact
+            {t('nav.contact')}
           </NavLink>
         </nav>
 
@@ -160,7 +154,7 @@ export function Header() {
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <form action="/products" role="search" className="relative hidden md:block">
             <label className="relative block">
-              <span className="sr-only">Search products</span>
+              <span className="sr-only">{t('nav.searchPlaceholder')}</span>
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
@@ -168,11 +162,14 @@ export function Header() {
               <input
                 type="search"
                 name="q"
-                placeholder="Search products..."
+                placeholder={t('nav.searchPlaceholder')}
                 className="h-10 w-44 rounded-full border border-border bg-muted/70 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground transition-all focus:w-56 focus:border-saffron-400/60 focus:bg-card lg:w-52 lg:focus:w-64"
               />
             </label>
           </form>
+
+          {/* Language Switcher */}
+          <LocaleSwitcher />
 
           {/* Currency Switcher */}
           <button
@@ -218,7 +215,7 @@ export function Header() {
                 <div className="flex items-center gap-2 border-b border-border pb-2.5">
                   <Sparkles className="h-4 w-4 text-saffron-400" aria-hidden />
                   <div>
-                    <p className="text-xs font-semibold text-foreground">Indikart Buyer Hub</p>
+                    <p className="text-xs font-semibold text-foreground">{t('nav.buyerHub')}</p>
                     <p className="text-[11px] text-muted-foreground">
                       {currency === 'INR' ? 'India Domestic · GST + UPI' : 'Global Export · DDP + Stripe'}
                     </p>
@@ -252,7 +249,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setWishlistDrawerOpen(true)}
-            aria-label={`Saved items, ${wishlist.length}`}
+            aria-label={`${t('nav.saved')}, ${wishlist.length}`}
             className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-muted/50 text-foreground transition-colors hover:border-saffron-400/50 hover:text-saffron-400"
           >
             <Heart className="h-4 w-4" aria-hidden />
@@ -267,7 +264,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setCartDrawerOpen(true)}
-            aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
+            aria-label={`${t('nav.bag')}, ${count}`}
             className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-muted/50 text-foreground transition-colors hover:border-saffron-400/50 hover:text-saffron-400"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden />
@@ -280,7 +277,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setMobileOpen((o) => !o)}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={mobileOpen ? t('nav.closeMenu') : t('nav.openMenu')}
             aria-expanded={mobileOpen}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-muted/50 text-foreground lg:hidden"
           >
@@ -294,7 +291,7 @@ export function Header() {
         <div className="border-t border-border bg-card px-4 py-4 lg:hidden">
           <form action="/products" role="search" className="mb-4">
             <label className="relative block">
-              <span className="sr-only">Search products</span>
+              <span className="sr-only">{t('nav.searchPlaceholder')}</span>
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
@@ -302,17 +299,17 @@ export function Header() {
               <input
                 type="search"
                 name="q"
-                placeholder="Search handicrafts, textiles, spices..."
+                placeholder={t('nav.searchPlaceholderShort')}
                 className="h-11 w-full rounded-full border border-border bg-muted pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground"
               />
             </label>
           </form>
           <nav className="grid gap-1 text-sm font-medium" aria-label="Mobile navigation">
             <Link href="/" className="rounded-xl px-3 py-2.5 hover:bg-muted">
-              Home
+              {t('nav.home')}
             </Link>
             <Link href="/products" className="rounded-xl px-3 py-2.5 hover:bg-muted">
-              Shop all products
+              {t('nav.shop')}
             </Link>
             {categories.map((c) => (
               <Link
@@ -320,12 +317,16 @@ export function Header() {
                 href={`/products?category=${encodeURIComponent(c)}`}
                 className="rounded-xl px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                {c}
+                {t(`cats.${c}`)}
               </Link>
             ))}
             <Link href="/cart" className="rounded-xl px-3 py-2.5 text-saffron-500 hover:bg-muted">
-              Shopping Bag ({count})
+              {t('nav.bag')} ({count})
             </Link>
+            <div className="mt-2 flex items-center justify-between rounded-xl border border-border px-3 py-2">
+              <span className="text-xs text-muted-foreground">{t('common.language')}</span>
+              <LocaleSwitcher />
+            </div>
           </nav>
         </div>
       )}

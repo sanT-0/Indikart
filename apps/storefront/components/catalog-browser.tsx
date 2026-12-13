@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpDown, Globe, RotateCcw } from 'lucide-react'
 import { ProductCard } from '@/components/product-card'
+import { useStorefrontPreferences } from '@/components/storefront-preferences'
 import { categories, type Product } from '@/lib/products'
 
 type SortKey = 'featured' | 'price-asc' | 'price-desc' | 'rating'
@@ -17,6 +18,7 @@ export function CatalogBrowser({
   activeCategory?: string
   query?: string
 }) {
+  const { t } = useStorefrontPreferences()
   const [sort, setSort] = useState<SortKey>('featured')
   const [exportOnly, setExportOnly] = useState(false)
 
@@ -37,7 +39,7 @@ export function CatalogBrowser({
           {categories.map((c) => (
             <FilterChip
               key={c}
-              label={c}
+              label={t(`cats.${c}`)}
               href={`/products?category=${encodeURIComponent(c)}${query ? `&q=${encodeURIComponent(query)}` : ''}`}
               active={activeCategory === c}
             />
@@ -56,7 +58,7 @@ export function CatalogBrowser({
             }`}
           >
             <Globe className="h-3.5 w-3.5" aria-hidden />
-            <span>Export Ready</span>
+            <span>{t('card.exportReady')}</span>
           </button>
 
           <label className="relative inline-flex items-center">
@@ -70,10 +72,10 @@ export function CatalogBrowser({
               onChange={(e) => setSort(e.target.value as SortKey)}
               className="h-10 rounded-full border border-border bg-card pl-9 pr-4 text-xs font-semibold text-foreground"
             >
-              <option value="featured">Sort: Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="rating">Top Rated</option>
+              <option value="featured">{t('products.sortFeatured')}</option>
+              <option value="price-asc">{t('products.sortPriceAsc')}</option>
+              <option value="price-desc">{t('products.sortPriceDesc')}</option>
+              <option value="rating">{t('products.sortRating')}</option>
             </select>
           </label>
         </div>
@@ -81,7 +83,7 @@ export function CatalogBrowser({
 
       {displayed.length === 0 ? (
         <div className="mt-16 flex flex-col items-center rounded-3xl border border-border bg-card px-6 py-16 text-center">
-          <p className="font-display text-xl font-bold">No products match your selection</p>
+          <p className="font-display text-xl font-bold">{t('products.none')}</p>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
             Try clearing your search or switching back to all Indian craft categories.
           </p>
@@ -90,7 +92,7 @@ export function CatalogBrowser({
             className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-saffron-400 px-6 text-sm font-semibold text-obsidian-950 hover:bg-saffron-300"
           >
             <RotateCcw className="h-4 w-4" aria-hidden />
-            <span>Reset filters</span>
+            <span>{t('products.reset')}</span>
           </Link>
         </div>
       ) : (

@@ -8,7 +8,7 @@ import { useStorefrontPreferences } from '@/components/storefront-preferences'
 import { formatInr, formatUsd, products } from '@/lib/products'
 
 export function WishlistDrawer() {
-  const { wishlist, toggleWishlist, wishlistDrawerOpen, setWishlistDrawerOpen, currency } =
+  const { wishlist, toggleWishlist, wishlistDrawerOpen, setWishlistDrawerOpen, currency, t } =
     useStorefrontPreferences()
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export function WishlistDrawer() {
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-2.5">
             <Heart className="h-5 w-5 text-saffron-400" aria-hidden />
-            <h2 className="text-lg font-bold tracking-tight">Saved Craft ({savedProducts.length})</h2>
+            <h2 className="text-lg font-bold tracking-tight">{t('wish.title', { count: savedProducts.length })}</h2>
           </div>
           <button
             type="button"
@@ -58,7 +58,7 @@ export function WishlistDrawer() {
               <div className="flex h-16 w-16 items-center justify-center rounded-full border border-saffron-400/25 bg-saffron-500/10">
                 <Heart className="h-7 w-7 text-saffron-400" aria-hidden />
               </div>
-              <p className="mt-4 text-base font-semibold">No saved items yet</p>
+              <p className="mt-4 text-base font-semibold">{t('wish.title', { count: 0 })}</p>
               <p className="mt-1 max-w-xs text-sm text-muted-foreground">
                 Tap the heart icon on any handcrafted product to curate your personal collection.
               </p>

@@ -1,3 +1,4 @@
+import { ADMIN_ROLES, requireAdminRole } from "../../../lib/admin"
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
@@ -6,6 +7,8 @@ const lineTotal = (item: any) =>
   Number(item.total ?? 0) || Number(item.unit_price ?? 0) * Number(item.quantity ?? 0)
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
+  if (!(await requireAdminRole(req, res, ADMIN_ROLES))) return
+
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const vendorService = req.scope.resolve("vendor") as any
   const payoutService = req.scope.resolve("payout") as any

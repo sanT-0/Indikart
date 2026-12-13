@@ -67,18 +67,22 @@ Monitoring   Sentry · Logtail · Better Uptime
 ```
 packages/config   Tailwind / TS / Prettier — done
 packages/ui       Button, Input, Label, Card, Badge, Skeleton — partial
-apps/storefront   Next.js 16 home + product grid + PDP + backend cart & checkout + order tracking — done
+apps/storefront   Next.js 16 home + product grid + PDP + Meilisearch search + backend cart & checkout + order tracking with invoice download + 7-locale i18n — done
 apps/vendor       Next.js 16 vendor portal (login, dashboard, products + add-product wizard with image upload & stock, orders with shipment tracking, payouts, settings) — done
-apps/admin        Next.js 16 ops dashboard (login, overview, orders + per-vendor shipments, product moderation (approve / reject-with-reason / price & stock edits), vendors, payouts with run-cycle & mark-paid, content, reports, settings) — done
-packages/medusa   Medusa v2 backend + 5 custom modules — migrated (25 custom tables)
+apps/admin        Next.js 16 ops dashboard (login, overview, orders + per-vendor shipments + invoice/packing-list PDFs, product moderation (approve / reject-with-reason / price & stock edits), vendors, payouts with run-cycle & mark-paid, content, reports, settings, audit log, role-based access) — done
+packages/medusa   Medusa v2 backend + 6 custom modules — migrated
                   Vendor onboarding API: register → business details → KYC → payout setup → agreement
 ```
 
-Storefront: `npm install` then `npm run dev` → http://localhost:3000.
-Vendor portal: `npx next dev -p 3100` in `apps/vendor` → http://localhost:3100 (`vendor1@indikart.test` … `vendor10@indikart.test` / `Indikart@123`).
-Admin: `npx next dev -p 3200` in `apps/admin` → http://localhost:3200 (`admin@indikart.test` / `supersecret`).
-Backend: `docker compose up -d`, then `cd packages/medusa && npm run db:migrate && npm run db:seed && npm run dev` → http://localhost:9000.
+Start everything with one command (docker + backend + all three apps, Node 22):
+```
+npm run dev:all
+```
+Storefront: http://localhost:3000. Vendor portal: http://localhost:3100 (`vendor1@indikart.test` … `vendor10@indikart.test` / `Indikart@123`). Admin: http://localhost:3200 (`admin@indikart.test`, `ops@indikart.test`, `finance@indikart.test`, `support@indikart.test` / `supersecret`). Backend: http://localhost:9000. Logs: `/tmp/indikart-*.log`.
+
+Manual run: `npm install` then `npm run dev` → http://localhost:3000.
 The seed prints a `pk_...` publishable key; put it and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000` in `apps/storefront/.env.local`. Without them the storefront falls back to its bundled sample catalog.
+Order paperwork (GST tax invoice, export commercial invoice, packing list) is generated as PDF by the backend. Set `SELLER_LEGAL_NAME`, `SELLER_ADDRESS`, `SELLER_GSTIN`, `SELLER_STATE`, `SELLER_IEC`, `SELLER_PAN` in `packages/medusa/.env`; missing GSTIN/IEC stamps the PDF **DRAFT**. See `.env.example`.
 Product images upload through Medusa's file provider. Dev uses the local provider (`packages/medusa/static/`, served at `/static`, gitignored); switch the provider to S3/R2 in `medusa-config.ts` for production.
 Node 22 is required for Medusa (`nvm use` reads `.nvmrc`). Details in [PROGRESS.md](doc/PROGRESS.md).
 

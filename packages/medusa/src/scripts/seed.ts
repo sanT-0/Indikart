@@ -55,15 +55,30 @@ export default async function seed({ container }: { container: any }) {
   const hashPassword = async (plain: string) =>
     Buffer.from(await Scrypt.kdf(plain, { logN: 15, r: 8, p: 1 })).toString("base64")
 
-  // Admin operator login for apps/admin. The auth identity must carry
-  // app_metadata.user_id or the framework's /admin auth rejects the token.
-  const ensureAdminUser = async () => {
-    const email = "admin@indikart.test"
-    const existing = await authService.listProviderIdentities({ entity_id: email })
-    if (existing.length) return
+  // Operator logins for apps/admin. Roles live on the Medusa user's metadata
+  // (`user.metadata.role`); unknown roles fall back to "support" in the API.
+  // The auth identity must carry app_metadata.user_id or /admin auth rejects it.
+  const ensureOperator = async (email: string, role: string) => {
+    const users = container.resolve(Modules.USER) as any
+    const [existingUser] = await users.listUsers({ email })
+    if (existingUser) {
+      if (existingUser.metadata?.role !== role) {
+        await users.updateUsers({
+          id: existingUser.id,
+          metadata: { ...(existingUser.metadata ?? {}), role },
+        })
+        logger.info(`Operator role set: ${email} → ${role}`)
+      }
+      return
+    }
+
+    const existingIdentity = await authService.listProviderIdentities({ entity_id: email })
+    if (existingIdentity.length) return
+
     const { result } = await createUsersWorkflow(container).run({
       input: { users: [{ email }] },
     })
+    await users.updateUsers({ id: result[0].id, metadata: { role } })
     await authService.createAuthIdentities([
       {
         app_metadata: { user_id: result[0].id },
@@ -76,7 +91,7 @@ export default async function seed({ container }: { container: any }) {
         ],
       },
     ])
-    logger.info(`Admin login created: ${email}`)
+    logger.info(`Operator login created: ${email} (${role})`)
   }
 
   // Dev logins for the seeded vendors. Password is intentionally simple and
@@ -99,7 +114,13 @@ export default async function seed({ container }: { container: any }) {
     ])
   }
 
-  await ensureAdminUser()
+  const OPERATORS = [
+    { email: "admin@indikart.test", role: "admin" },
+    { email: "ops@indikart.test", role: "ops" },
+    { email: "finance@indikart.test", role: "finance" },
+    { email: "support@indikart.test", role: "support" },
+  ]
+  for (const operator of OPERATORS) await ensureOperator(operator.email, operator.role)
 
   // Links are idempotent-safe: a duplicate just means the row already exists.
   const safeLink = async (payload: any) => {

@@ -1,3 +1,5 @@
+import type { AdminRole } from './rbac'
+
 const backend = (
   process.env.MEDUSA_BACKEND_URL ||
   process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
@@ -61,6 +63,20 @@ export type AdminDashboard = {
   pending_payouts: AdminPayout[]
 }
 
+export type AdminMe = { id: string; email: string; role: AdminRole }
+
+export type AdminAuditLog = {
+  id: string
+  actor_id: string
+  actor_email: string
+  role: string
+  action: string
+  entity: string
+  entity_id: string | null
+  details: Record<string, unknown> | null
+  created_at: string
+}
+
 export async function loginAdmin(email: string, password: string): Promise<string | null> {
   const res = await fetch(`${backend}/auth/user/emailpass`, {
     method: 'POST',
@@ -73,6 +89,24 @@ export async function loginAdmin(email: string, password: string): Promise<strin
   return typeof body.token === 'string' ? body.token : null
 }
 
+export async function getAdminMe(token: string): Promise<AdminMe | null> {
+  const res = await fetch(`${backend}/admin/me`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function getAdminAudit(token: string): Promise<{ logs: AdminAuditLog[]; count: number } | null> {
+  const res = await fetch(`${backend}/admin/audit?limit=200`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
 export async function getAdminDashboard(token: string): Promise<AdminDashboard | null> {
   const res = await fetch(`${backend}/admin/dashboard`, {
     headers: { authorization: `Bearer ${token}` },
@@ -80,6 +114,14 @@ export async function getAdminDashboard(token: string): Promise<AdminDashboard |
   })
   if (!res.ok) return null
   return res.json()
+}
+
+/** Streams the order paperwork PDF from the backend (GST invoice, commercial invoice, packing list). */
+export async function fetchOrderDocument(token: string, id: string, kind: string): Promise<Response> {
+  return fetch(`${backend}/admin/orders/${id}/documents?kind=${encodeURIComponent(kind)}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
 }
 
 export async function getAdminOrders(token: string, params?: { status?: string; limit?: number; offset?: number }): Promise<{ orders: AdminOrder[]; count: number } | null> {
@@ -149,19 +191,6 @@ export async function getAdminProducts(
   return res.json()
 }
 
-export async function setAdminProductStatus(
-  token: string,
-  id: string,
-  status: 'published' | 'draft'
-): Promise<boolean> {
-  const res = await fetch(`${backend}/admin/products/${id}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ status }),
-    cache: 'no-store',
-  })
-  return res.ok
-}
 
 export async function runAdminPayoutCycle(
   token: string

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Badge, Button, Input, Label } from '@indikart/ui'
 import { formatCurrency, formatDate } from '@indikart/ui/utils'
 import { fetchOrderStatus } from '@/lib/order'
+import { getLocale, getT } from '@/lib/i18n/server'
 
 export const metadata = { title: 'Track order' }
 
@@ -14,31 +15,33 @@ export default async function OrderTrackingPage({
 }) {
   const { id } = await params
   const { email } = await searchParams
+  const { t } = await getT()
+  const locale = await getLocale()
   const order = email ? await fetchOrderStatus(id, email) : null
 
   const money = (amount: number) =>
-    formatCurrency(Number(amount) / 100, order?.currency_code.toUpperCase() ?? 'INR', 'en-IN')
+    formatCurrency(Number(amount) / 100, order?.currency_code.toUpperCase() ?? 'INR', locale)
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Track your order</h1>
+      <h1 className="text-3xl font-bold tracking-tight">{t('track.title')}</h1>
 
       {!order && (
         <div className="mt-6 space-y-4">
           {email && (
             <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
-              We couldn&apos;t find that order. Check the email you used at checkout and try again.
+              {t('track.notFound')}
             </p>
           )}
           <p className="text-sm text-muted-foreground">
-            Enter the email you used at checkout to see shipment status and tracking.
+            {t('track.hint')}
           </p>
           <form className="max-w-sm space-y-3" method="get">
             <div>
-              <Label htmlFor="email">Email address</Label>
+              <Label htmlFor="email">{t('track.emailLabel')}</Label>
               <Input id="email" name="email" type="email" required className="mt-1" defaultValue={email ?? ''} />
             </div>
-            <Button type="submit">Find order</Button>
+            <Button type="submit">{t('track.findOrder')}</Button>
           </form>
         </div>
       )}
@@ -50,7 +53,7 @@ export default async function OrderTrackingPage({
               <div>
                 <p className="text-lg font-semibold">Order #{order.display_id}</p>
                 <p className="text-sm text-muted-foreground">
-                  Placed {formatDate(order.created_at, 'en-IN')}
+                  {t('track.placed', { date: formatDate(order.created_at, locale) })}
                 </p>
               </div>
               <Badge variant={order.status === 'completed' ? 'success' : 'secondary'}>
@@ -68,16 +71,24 @@ export default async function OrderTrackingPage({
               ))}
             </ul>
             <p className="mt-4 flex justify-between border-t border-border pt-3 text-sm font-semibold">
-              <span>Total</span>
+              <span>{t('track.total')}</span>
               <span>{money(order.total)}</span>
             </p>
+            <a
+              href={`/api/order-documents?id=${order.id}&email=${encodeURIComponent(email ?? '')}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-block text-sm text-brand-600 underline"
+            >
+              {t('track.invoice')}
+            </a>
           </div>
 
           <div className="rounded-2xl border border-border bg-white p-6">
-            <h2 className="text-lg font-semibold">Shipments</h2>
+            <h2 className="text-lg font-semibold">{t('track.shipments')}</h2>
             {order.shipments.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">
-                Awaiting shipment — the seller hasn&apos;t added tracking yet. Check back soon.
+                {t('track.awaiting')}
               </p>
             ) : (
               <ul className="mt-3 space-y-4">
@@ -112,7 +123,7 @@ export default async function OrderTrackingPage({
 
       <div className="mt-8">
         <Button variant="outline" asChild>
-          <Link href="/products">Continue shopping</Link>
+          <Link href="/products">{t('checkout.continueShopping')}</Link>
         </Button>
       </div>
     </div>

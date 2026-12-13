@@ -1,4 +1,5 @@
-import { getCatalog, type Product } from './live-products'
+import { getCatalog } from './live-products'
+import type { Product } from './products'
 
 const host = process.env.MEILISEARCH_HOST?.replace(/\/$/, '')
 const key = process.env.MEILISEARCH_API_KEY

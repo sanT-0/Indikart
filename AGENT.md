@@ -59,7 +59,7 @@ packages/
   config/       Shared Tailwind, TS, Prettier config (ESLint deferred)
 ```
 
-Only `packages/ui`, `packages/config`, `apps/storefront` and `packages/medusa` exist today. See `doc/PROGRESS.md`.
+Only `packages/ui`, `packages/config`, `apps/storefront`, `apps/vendor`, `apps/admin` and `packages/medusa` exist today. See `doc/PROGRESS.md`.
 
 ## 6. Coding Conventions
 
@@ -77,7 +77,7 @@ Only `packages/ui`, `packages/config`, `apps/storefront` and `packages/medusa` e
 
 - A product is `is_exportable` and/or `is_domestic`. Export requires an 8-digit HS code. Domestic requires an HSN code + GST rate.
 - Export orders are GST zero-rated and need a commercial invoice + packing list before shipping. Domestic orders need a GST invoice.
-- Vendors get paid only on delivered orders, minus commission, shipping they didn't pay, gateway fees, and 10% TDS (194J).
+- Vendors get paid only on delivered orders, minus commission, shipping they didn't pay, gateway fees, and 1% TDS u/s 194-O.
 - COD orders are `payment_pending` until remittance is reconciled. Never mark them paid on delivery scan alone.
 - Invoices, shipping bills, and BRC/FIRC records are retained 7 years.
 

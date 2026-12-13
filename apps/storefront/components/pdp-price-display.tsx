@@ -15,7 +15,7 @@ export function PdpPriceAndSave({
   priceInr: number
   priceUsd: number
 }) {
-  const { currency, isWishlisted, toggleWishlist } = useStorefrontPreferences()
+  const { currency, isWishlisted, toggleWishlist, t } = useStorefrontPreferences()
   const saved = isWishlisted(handle)
 
   return (
@@ -46,7 +46,7 @@ export function PdpPriceAndSave({
         }`}
       >
         <Heart className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} aria-hidden />
-        <span>{saved ? 'Saved' : 'Save'}</span>
+        <span>{saved ? t('wish.saved') : t('wish.save')}</span>
       </button>
     </div>
   )

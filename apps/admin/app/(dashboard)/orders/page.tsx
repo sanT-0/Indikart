@@ -1,11 +1,12 @@
 import { Badge } from '@indikart/ui'
 import { getAdminOrders } from '@/lib/api'
-import { requireToken } from '@/lib/session'
+import { requireArea, requireToken } from '@/lib/session'
 import { date, money } from '@/lib/format'
 
 export const metadata = { title: 'Orders' }
 
 export default async function OrdersPage() {
+  await requireArea('orders')
   const token = await requireToken()
   const data = await getAdminOrders(token, { limit: 100 })
   const orders = data?.orders ?? []
@@ -35,6 +36,7 @@ export default async function OrdersPage() {
               <th className="p-4 font-medium">Items</th>
               <th className="p-4 font-medium">Status</th>
               <th className="p-4 font-medium">Shipments</th>
+              <th className="p-4 font-medium">Documents</th>
               <th className="p-4 text-right font-medium">Total</th>
             </tr>
           </thead>
@@ -87,6 +89,26 @@ export default async function OrdersPage() {
                     </ul>
                   )}
                 </td>
+                <td className="p-4">
+                  <div className="flex flex-col gap-1 text-xs">
+                    <a
+                      href={`/api/orders/documents?id=${order.id}&kind=auto`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-brand-600 underline"
+                    >
+                      Invoice
+                    </a>
+                    <a
+                      href={`/api/orders/documents?id=${order.id}&kind=packing`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-brand-600 underline"
+                    >
+                      Packing list
+                    </a>
+                  </div>
+                </td>
                 <td className="p-4 text-right font-semibold">
                   {money(order.total, order.currency_code)}
                 </td>
@@ -94,7 +116,7 @@ export default async function OrdersPage() {
             ))}
             {orders.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                <td colSpan={8} className="p-6 text-center text-muted-foreground">
                   No orders yet.
                 </td>
               </tr>

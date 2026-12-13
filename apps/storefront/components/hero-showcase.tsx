@@ -35,7 +35,7 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
   const [slide, setSlide] = useState(0)
   const [storyOpen, setStoryOpen] = useState(false)
   const [paused, setPaused] = useState(false)
-  const { currency } = useStorefrontPreferences()
+  const { currency, t } = useStorefrontPreferences()
 
   useEffect(() => {
     if (paused || storyOpen) return
@@ -96,7 +96,7 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
                   href="/products"
                   className="inline-flex h-12 items-center gap-2 rounded-full bg-saffron-400 px-7 text-sm font-semibold text-obsidian-950 shadow-gold-sm transition-all hover:-translate-y-0.5 hover:bg-saffron-300"
                 >
-                  <span>Shop Now</span>
+                  <span>{t('hero.shopNow')}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
 
@@ -108,24 +108,24 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
                   <span className="flex h-10 w-10 items-center justify-center rounded-full border border-ivory-100/35 bg-obsidian-900/70 transition-colors group-hover:border-saffron-400 group-hover:bg-saffron-400/15">
                     <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden />
                   </span>
-                  <span>Watch Story</span>
+                  <span>{t('hero.watchStory')}</span>
                 </button>
               </div>
 
               <div className="mt-12 grid max-w-xl grid-cols-1 gap-4 border-t border-obsidian-800 pt-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-obsidian-800">
                 <TrustPoint
                   icon={<Truck className="h-4 w-4 text-saffron-400" aria-hidden />}
-                  title="Free Shipping"
+                  title={t('hero.freeShipping')}
                   subtitle="Above ₹999 in India"
                 />
                 <TrustPoint
                   icon={<ShieldCheck className="h-4 w-4 text-saffron-400" aria-hidden />}
-                  title="Secure Payments"
+                  title={t('hero.securePayments')}
                   subtitle="UPI, Razorpay & Stripe"
                 />
                 <TrustPoint
                   icon={<Headphones className="h-4 w-4 text-saffron-400" aria-hidden />}
-                  title="24/7 Support"
+                  title={t('hero.support')}
                   subtitle="DDP Export Concierge"
                 />
               </div>
@@ -184,14 +184,14 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
                     href="/products"
                     className="inline-flex h-12 items-center gap-2 rounded-full bg-saffron-400 px-7 text-sm font-semibold text-obsidian-950 shadow-gold-sm transition-all hover:-translate-y-0.5 hover:bg-saffron-500 hover:text-white"
                   >
-                    <span>Shop Now</span>
+                    <span>{t('hero.shopNow')}</span>
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                   <Link
                     href="/products?category=Textiles"
                     className="border-b border-obsidian-950/40 pb-0.5 text-sm font-semibold text-obsidian-950 transition-colors hover:border-saffron-600 hover:text-saffron-700"
                   >
-                    Explore Handloom Silk
+                    {t('cats.Textiles')}
                   </Link>
                 </div>
               </div>
@@ -219,7 +219,7 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
                     className="h-5 w-5 text-obsidian-700 transition-colors group-hover:text-saffron-600"
                     aria-hidden
                   />
-                  <span className="text-xs font-semibold text-obsidian-900">{name}</span>
+                  <span className="text-xs font-semibold text-obsidian-900">{t(`cats.${name}`)}</span>
                 </Link>
               ))}
             </div>
@@ -258,7 +258,7 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
                     href="/products"
                     className="inline-flex h-12 items-center gap-2 rounded-full bg-saffron-400 px-7 text-sm font-semibold text-obsidian-950 shadow-gold-sm transition-all hover:-translate-y-0.5 hover:bg-saffron-300"
                   >
-                    <span>Explore Collection</span>
+                    <span>{t('hero.exploreCollection')}</span>
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                 </div>

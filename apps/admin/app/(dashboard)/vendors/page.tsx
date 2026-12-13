@@ -1,10 +1,11 @@
 import { Badge } from '@indikart/ui'
-import { requireDashboard } from '@/lib/session'
+import { requireArea, requireDashboard } from '@/lib/session'
 import { date, money } from '@/lib/format'
 
 export const metadata = { title: 'Vendors' }
 
 export default async function VendorsPage() {
+  await requireArea('vendors')
   const { stats, recent_vendors } = await requireDashboard()
 
   return (

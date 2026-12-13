@@ -9,6 +9,16 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE,
+  getDict,
+  isLocale,
+  isRtl,
+  translate,
+  type Locale,
+} from '@/lib/i18n'
 
 export type CurrencyCode = 'INR' | 'USD'
 export type StoreTheme = 'dark' | 'light'
@@ -27,6 +37,9 @@ type PreferencesContextValue = {
   setCartDrawerOpen: (open: boolean) => void
   wishlistDrawerOpen: boolean
   setWishlistDrawerOpen: (open: boolean) => void
+  locale: Locale
+  setLocale: (locale: Locale) => void
+  t: (key: string, params?: Record<string, string | number>) => string
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
@@ -35,17 +48,40 @@ const CURRENCY_KEY = 'indikart-currency'
 const THEME_KEY = 'indikart-theme'
 const WISHLIST_KEY = 'indikart-wishlist'
 
-export function StorefrontPreferencesProvider({ children }: { children: ReactNode }) {
+function writeLocaleCookie(locale: Locale) {
+  // Server components read this cookie for lang/dir and translated pages.
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${180 * 24 * 3600}; samesite=lax`
+}
+
+export function StorefrontPreferencesProvider({
+  children,
+  initialLocale = DEFAULT_LOCALE,
+}: {
+  children: ReactNode
+  initialLocale?: Locale
+}) {
+  const router = useRouter()
   const [currency, setCurrencyState] = useState<CurrencyCode>('INR')
   const [theme, setThemeState] = useState<StoreTheme>('dark')
   const [wishlist, setWishlist] = useState<string[]>([])
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false)
   const [wishlistDrawerOpen, setWishlistDrawerOpen] = useState(false)
+  const [locale, setLocaleState] = useState<Locale>(initialLocale)
 
   useEffect(() => {
     const savedCurrency = localStorage.getItem(CURRENCY_KEY)
     if (savedCurrency === 'INR' || savedCurrency === 'USD') {
       setCurrencyState(savedCurrency)
+    }
+
+    const savedLocale = document.cookie
+      .split('; ')
+      .find((row) => row.startsWith(`${LOCALE_COOKIE}=`))
+      ?.split('=')[1]
+    if (isLocale(savedLocale)) {
+      setLocaleState(savedLocale)
+      document.documentElement.lang = savedLocale
+      document.documentElement.dir = isRtl(savedLocale) ? 'rtl' : 'ltr'
     }
 
     const savedTheme = localStorage.getItem(THEME_KEY)
@@ -85,6 +121,24 @@ export function StorefrontPreferencesProvider({ children }: { children: ReactNod
     setTheme(theme === 'dark' ? 'light' : 'dark')
   }, [theme, setTheme])
 
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next)
+      writeLocaleCookie(next)
+      document.documentElement.lang = next
+      document.documentElement.dir = isRtl(next) ? 'rtl' : 'ltr'
+      // Re-render server components (pages read the cookie server-side).
+      router.refresh()
+    },
+    [router]
+  )
+
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) =>
+      translate(getDict(locale), key, params),
+    [locale]
+  )
+
   const isWishlisted = useCallback(
     (handle: string) => wishlist.includes(handle),
     [wishlist]
@@ -113,6 +167,9 @@ export function StorefrontPreferencesProvider({ children }: { children: ReactNod
       setCartDrawerOpen,
       wishlistDrawerOpen,
       setWishlistDrawerOpen,
+      locale,
+      setLocale,
+      t,
     }),
     [
       currency,
@@ -126,6 +183,9 @@ export function StorefrontPreferencesProvider({ children }: { children: ReactNod
       toggleWishlist,
       cartDrawerOpen,
       wishlistDrawerOpen,
+      locale,
+      setLocale,
+      t,
     ]
   )
 

@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { requireAdminRole, writeAudit } from "../../../../lib/admin"
 
 // TDS u/s 194-O: e-commerce operator withholds 1% of gross sales.
 const TDS_RATE = 1
@@ -10,6 +11,9 @@ const raw = (n: number) => ({ value: String(Math.round(n)), precision: 20 })
 // vendor line item into commission + TDS + net, then group by vendor into one
 // pending vendor_payout per run. Idempotent — reruns only pick up new orders.
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
+  const actor = await requireAdminRole(req, res, ["admin", "finance"])
+  if (!actor) return
+
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const payoutService = req.scope.resolve("payout") as any
   const vendorService = req.scope.resolve("vendor") as any
@@ -130,6 +134,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     )
     payouts.push(payout)
   }
+
+  await writeAudit(req, actor, {
+    action: "payout.run",
+    entity: "vendor_payout",
+    details: { payouts: payouts.length, vendors: byVendor.size },
+  })
 
   res.status(201).json({
     orders_settled: byVendor.size,

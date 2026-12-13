@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Input, Label } from '@indikart/ui'
+import { exportPriceUsd, INR_PER_USD } from '@indikart/ui/utils'
 
 const STEPS = ['Details', 'Pricing', 'Compliance', 'Review'] as const
 
@@ -271,6 +272,23 @@ export function ProductWizard({ categories }: { categories: string[] }) {
                   value={form.price_usd}
                   onChange={(e) => set('price_usd')(e.target.value)}
                 />
+                {priceInr > 0 && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Suggested: ${(exportPriceUsd(Math.round(priceInr * 100)) / 100).toFixed(2)}{' '}
+                    (₹{INR_PER_USD}/$ + 60% export uplift){' '}
+                    <button
+                      type="button"
+                      className="text-brand-600 underline"
+                      onClick={() =>
+                        set('price_usd')(
+                          (exportPriceUsd(Math.round(priceInr * 100)) / 100).toFixed(2)
+                        )
+                      }
+                    >
+                      Use
+                    </button>
+                  </p>
+                )}
               </div>
             </div>
             <div className="sm:max-w-[calc(50%-0.5rem)]">

@@ -8,6 +8,7 @@ import { PdpShippingEstimator } from '@/components/pdp-shipping-estimator'
 import { ProductCard } from '@/components/product-card'
 import { products } from '@/lib/products'
 import { getCatalog, getProductByHandle } from '@/lib/live-products'
+import { getT } from '@/lib/i18n/server'
 
 export const revalidate = 60
 
@@ -28,6 +29,7 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params
+  const { t } = await getT()
   const product = await getProductByHandle(handle)
   if (!product) notFound()
 
@@ -39,18 +41,18 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <nav className="mb-6 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-saffron-400">
-          Home
+          {t('nav.home')}
         </Link>
         <span className="px-2">/</span>
         <Link href="/products" className="hover:text-saffron-400">
-          Products
+          {t('nav.shop')}
         </Link>
         <span className="px-2">/</span>
         <Link
           href={`/products?category=${encodeURIComponent(product.category)}`}
           className="hover:text-saffron-400"
         >
-          {product.category}
+          {t(`cats.${product.category}`)}
         </Link>
         <span className="px-2">/</span>
         <span className="text-foreground">{product.title}</span>
@@ -78,7 +80,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
 
             <div className="absolute left-4 top-4 flex flex-wrap gap-2">
               <span className="rounded-full border border-white/15 bg-obsidian-950/80 px-3 py-1 text-xs font-semibold text-ivory-100 backdrop-blur-md">
-                {product.category}
+                {t(`cats.${product.category}`)}
               </span>
               {product.exportable && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-saffron-400/35 bg-obsidian-950/80 px-3 py-1 text-xs font-semibold text-saffron-300 backdrop-blur-md">
@@ -92,7 +94,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
           <div className="mt-4 grid grid-cols-3 gap-3 text-center text-xs text-muted-foreground">
             <div className="rounded-2xl border border-border bg-card px-3 py-3">
               <Award className="mx-auto mb-1 h-4 w-4 text-saffron-400" aria-hidden />
-              <span>Verified Maker</span>
+              <span>{t('pdp.verifiedMaker')}</span>
             </div>
             <div className="rounded-2xl border border-border bg-card px-3 py-3">
               <ShieldCheck className="mx-auto mb-1 h-4 w-4 text-saffron-400" aria-hidden />
@@ -100,7 +102,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
             </div>
             <div className="rounded-2xl border border-border bg-card px-3 py-3">
               <CheckCircle2 className="mx-auto mb-1 h-4 w-4 text-saffron-400" aria-hidden />
-              <span>Origin Certified</span>
+              <span>{t('pdp.originCertified')}</span>
             </div>
           </div>
         </div>
@@ -146,12 +148,12 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
           />
 
           <dl className="mt-7 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-card p-5 text-sm sm:grid-cols-4">
-            <Spec label="Origin" value={product.origin} />
-            <Spec label="Maker" value={product.vendor} />
+            <Spec label={t('pdp.specOrigin')} value={product.origin} />
+            <Spec label={t('pdp.specMaker')} value={product.vendor} />
             <Spec label="HS code" value={product.hsCode || '—'} mono />
             <Spec
-              label="Export ready"
-              value={product.exportable ? 'Yes — IEC + COO' : 'India only'}
+              label={t('pdp.exportReady')}
+              value={product.exportable ? t('pdp.exportYes') : t('pdp.indiaOnly')}
             />
           </dl>
 
@@ -172,7 +174,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
                 Curated Pairings
               </p>
               <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">
-                More in {product.category}
+                {product.category}
               </h2>
             </div>
             <Link

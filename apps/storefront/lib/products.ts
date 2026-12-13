@@ -1,4 +1,7 @@
-import { formatCurrency } from '@indikart/ui/utils'
+import { exportPriceUsd, formatCurrency } from '@indikart/ui/utils'
+
+// The rule lives in @indikart/ui so the vendor wizard's suggestion matches.
+export { exportPriceUsd, INR_PER_USD, EXPORT_UPLIFT } from '@indikart/ui/utils'
 
 export type Product = {
   handle: string
@@ -25,15 +28,6 @@ export type Product = {
 type BaseProduct = Omit<Product, 'priceUsd'>
 
 export const categories = ['Handicrafts', 'Textiles', 'Spices & Tea', 'Ayurveda', 'Home'] as const
-
-// Single export-pricing rule so USD can never drift from INR.
-export const INR_PER_USD = 84
-export const EXPORT_UPLIFT = 1.6 // duties, insurance and export handling
-
-/** paise in -> cents out, rounded to whole cents. */
-export function exportPriceUsd(priceInr: number): number {
-  return Math.round((priceInr / INR_PER_USD) * EXPORT_UPLIFT)
-}
 
 const baseProducts: BaseProduct[] = [
   {

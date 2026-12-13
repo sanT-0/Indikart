@@ -11,7 +11,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,css}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,css}\"",
+    "dev:all": "bash scripts/dev-all.sh"
   },
   "devDependencies": {
     "prettier": "^3.1.0",

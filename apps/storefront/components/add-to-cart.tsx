@@ -9,7 +9,7 @@ import type { Product } from '@/lib/products'
 
 export function AddToCart({ product }: { product: Product }) {
   const { add } = useCart()
-  const { setCartDrawerOpen } = useStorefrontPreferences()
+  const { setCartDrawerOpen, t } = useStorefrontPreferences()
   const [added, setAdded] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,16 +43,16 @@ export function AddToCart({ product }: { product: Product }) {
         }}
       >
         {pending ? (
-          <span>Adding to bag…</span>
+          <span>{t('bag.adding')}</span>
         ) : added ? (
           <span className="inline-flex items-center gap-2">
             <Check className="h-4 w-4" aria-hidden />
-            <span>Added to bag</span>
+            <span>{t('bag.added')}</span>
           </span>
         ) : (
           <span className="inline-flex items-center gap-2">
             <ShoppingBag className="h-4 w-4" aria-hidden />
-            <span>Add to bag</span>
+            <span>{t('bag.add')}</span>
           </span>
         )}
       </Button>

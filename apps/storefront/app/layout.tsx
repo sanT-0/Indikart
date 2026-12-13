@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { getLocale, isRtl } from '@/lib/i18n/server'
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
 import { CartProvider } from '@/components/cart-provider'
@@ -17,9 +18,10 @@ export const metadata: Metadata = {
     'Handicrafts, textiles, spices and Ayurveda from verified Indian makers. Shop in INR or ship worldwide with export paperwork handled.',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale()
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang={locale} dir={isRtl(locale) ? 'rtl' : 'ltr'} className="dark" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
         <a
           href="#main-content"
@@ -27,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to main content
         </a>
-        <StorefrontPreferencesProvider>
+        <StorefrontPreferencesProvider initialLocale={locale}>
           <CartProvider>
             <Header />
             <main id="main-content" className="flex-1">

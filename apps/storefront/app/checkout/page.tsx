@@ -6,16 +6,17 @@ import { useRouter } from 'next/navigation'
 import { CheckCircle2, Lock, ShieldCheck, Truck } from 'lucide-react'
 import { Button, Input, Label } from '@indikart/ui'
 import { useCart } from '@/components/cart-provider'
+import { useStorefrontPreferences } from '@/components/storefront-preferences'
 import { checkout, type StoreOrder } from '@/lib/store-client'
 import { exportPriceUsd, formatInr, formatUsd } from '@/lib/products'
 
 const FIELDS = [
-  { name: 'first_name', label: 'First name', autoComplete: 'given-name' },
-  { name: 'last_name', label: 'Last name', autoComplete: 'family-name' },
-  { name: 'address_1', label: 'Address', autoComplete: 'street-address', wide: true },
-  { name: 'city', label: 'City', autoComplete: 'address-level2' },
-  { name: 'province', label: 'State', autoComplete: 'address-level1' },
-  { name: 'postal_code', label: 'PIN code', autoComplete: 'postal-code' },
+  { name: 'first_name', key: 'firstName', autoComplete: 'given-name' },
+  { name: 'last_name', key: 'lastName', autoComplete: 'family-name' },
+  { name: 'address_1', key: 'address', autoComplete: 'street-address', wide: true },
+  { name: 'city', key: 'city', autoComplete: 'address-level2' },
+  { name: 'province', key: 'state', autoComplete: 'address-level1' },
+  { name: 'postal_code', key: 'pin', autoComplete: 'postal-code' },
 ] as const
 
 type FieldName = (typeof FIELDS)[number]['name']
@@ -31,6 +32,7 @@ export default function CheckoutPage() {
     province: '',
     postal_code: '',
   })
+  const { t } = useStorefrontPreferences()
   const [email, setEmail] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,21 +49,23 @@ export default function CheckoutPage() {
           <CheckCircle2 className="h-8 w-8 text-saffron-400" aria-hidden />
         </div>
         <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight">
-          Order #{order.display_id} confirmed
+          {t('checkout.confirmed', { id: order.display_id })}
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Your order for <strong className="text-foreground">{formatInr(order.total)}</strong> has
-          been placed. We&apos;ll email <strong className="text-foreground">{order.email}</strong>{' '}
-          with tracking and invoice details.
+          {t('checkout.confirmedSub', {
+            id: order.display_id,
+            amount: formatInr(order.total),
+            email: order.email,
+          })}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button variant="gold" size="lg" asChild className="rounded-full">
             <Link href={`/order/${order.id}?email=${encodeURIComponent(order.email)}`}>
-              Track order
+              {t('checkout.trackOrder')}
             </Link>
           </Button>
           <Button variant="outline" size="lg" asChild className="rounded-full">
-            <Link href="/products">Continue shopping</Link>
+            <Link href="/products">{t('checkout.continueShopping')}</Link>
           </Button>
         </div>
       </div>
@@ -79,15 +83,20 @@ export default function CheckoutPage() {
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-saffron-400">
-            Secure Checkout
+            {t('checkout.secure')}
           </p>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight">
-            Shipping &amp; Order Review
+            {t('checkout.review')}
           </h1>
         </div>
 
         <ol className="flex items-center gap-2 text-xs font-semibold">
-          {['Address', 'Shipping', 'Payment', 'Review'].map((step, i) => (
+          {[
+            t('checkout.stepAddress'),
+            t('checkout.stepShipping'),
+            t('checkout.stepPayment'),
+            t('checkout.stepReview'),
+          ].map((step, i) => (
             <li
               key={step}
               className={`rounded-full border px-3 py-1 ${
@@ -122,7 +131,7 @@ export default function CheckoutPage() {
           }}
         >
           <div>
-            <Label htmlFor="email">Contact Email</Label>
+            <Label htmlFor="email">{t('checkout.email')}</Label>
             <Input
               id="email"
               type="email"
@@ -140,7 +149,7 @@ export default function CheckoutPage() {
                 key={field.name}
                 className={'wide' in field && field.wide ? 'sm:col-span-2' : undefined}
               >
-                <Label htmlFor={field.name}>{field.label}</Label>
+                <Label htmlFor={field.name}>{t(`checkout.${field.key}`)}</Label>
                 <Input
                   id={field.name}
                   required
@@ -170,7 +179,9 @@ export default function CheckoutPage() {
             className="rounded-full"
             disabled={pending}
           >
-            {pending ? 'Placing order…' : `Place order · ${formatInr(cart.item_total)}`}
+            {pending
+              ? t('checkout.placing')
+              : t('checkout.place', { amount: formatInr(cart.item_total) })}
           </Button>
         </form>
 

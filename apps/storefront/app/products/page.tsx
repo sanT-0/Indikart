@@ -4,6 +4,7 @@ import { CatalogBrowser } from '@/components/catalog-browser'
 import { filterProducts } from '@/lib/products'
 import { getCatalog } from '@/lib/live-products'
 import { searchWithMeili } from '@/lib/search'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'All products',
@@ -16,26 +17,31 @@ export default async function ProductsPage({
   searchParams: Promise<{ category?: string; q?: string }>
 }) {
   const { category: active, q } = await searchParams
+  const { t } = await getT()
   const query = q?.trim()
   // Text search goes through Meilisearch when it's configured; the in-memory
   // filter covers everything else (category chips, no query, Meili down).
   const list =
     (query ? await searchWithMeili(query, active) : null) ??
     filterProducts(await getCatalog(), { category: active, q: query })
-  const heading = active ?? (query ? `Results for “${query}”` : 'Curated Collection')
+  const heading = active
+    ? t(`cats.${active}`)
+    : query
+      ? t('products.resultsFor', { q: query })
+      : t('products.allTitle')
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <nav className="mb-4 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-saffron-400">
-          Home
+          {t('nav.home')}
         </Link>
         <span className="px-2">/</span>
-        <span className="text-foreground">Shop</span>
+        <span className="text-foreground">{t('nav.shop')}</span>
         {active && (
           <>
             <span className="px-2">/</span>
-            <span className="text-saffron-400">{active}</span>
+            <span className="text-saffron-400">{t(`cats.${active}`)}</span>
           </>
         )}
       </nav>
@@ -50,8 +56,12 @@ export default async function ProductsPage({
           </h1>
         </div>
         <p className="text-sm text-muted-foreground">
-          {list.length} {list.length === 1 ? 'piece' : 'pieces'}
-          {active ? ` in ${active}` : query ? ' found' : ' from verified Indian makers'}
+          {list.length} {t('products.pieces')}
+          {active
+            ? ` ${t('products.inCategory', { category: t(`cats.${active}`) })}`
+            : query
+              ? ` ${t('products.found')}`
+              : ` ${t('products.fromMakers')}`}
         </p>
       </div>
 

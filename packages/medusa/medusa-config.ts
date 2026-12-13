@@ -88,6 +88,10 @@ export default defineConfig({
       resolve: "./src/modules/payout",
     },
     {
+      resolve: "./src/modules/audit",
+      key: "admin_audit",
+    },
+    {
       resolve: "./src/modules/product-extension",
       key: "product_extension",
     },

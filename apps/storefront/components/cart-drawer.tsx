@@ -12,7 +12,7 @@ const FREE_SHIPPING_INR = 99900 // ₹999 in paise
 
 export function CartDrawer() {
   const { cart, items, count, loading, setQty, remove } = useCart()
-  const { currency, cartDrawerOpen, setCartDrawerOpen } = useStorefrontPreferences()
+  const { currency, cartDrawerOpen, setCartDrawerOpen, t } = useStorefrontPreferences()
 
   useEffect(() => {
     if (!cartDrawerOpen) return
@@ -40,7 +40,7 @@ export function CartDrawer() {
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-saffron-400" aria-hidden />
-            <h2 className="text-lg font-bold tracking-tight">Your Bag ({count})</h2>
+            <h2 className="text-lg font-bold tracking-tight">{t('drawer.title', { count })}</h2>
           </div>
           <button
             type="button"
@@ -57,13 +57,10 @@ export function CartDrawer() {
           <div className="flex items-center gap-2 text-xs font-medium">
             <Truck className="h-4 w-4 shrink-0 text-saffron-400" aria-hidden />
             {remainingForFreeShipping === 0 && subtotalInr > 0 ? (
-              <span className="text-emerald-500">
-                Unlocked free domestic shipping across India!
-              </span>
+              <span className="text-emerald-500">{t('drawer.freeUnlocked')}</span>
             ) : (
               <span className="text-muted-foreground">
-                Add <strong className="text-foreground">{formatInr(remainingForFreeShipping)}</strong>{' '}
-                more for free India shipping
+                {t('drawer.addMore', { amount: formatInr(remainingForFreeShipping) })}
               </span>
             )}
           </div>
@@ -77,23 +74,21 @@ export function CartDrawer() {
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {loading ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">Loading your bag…</p>
+            <p className="py-12 text-center text-sm text-muted-foreground">{t('drawer.loading')}</p>
           ) : items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full border border-saffron-400/25 bg-saffron-500/10">
                 <ShoppingBag className="h-7 w-7 text-saffron-400" aria-hidden />
               </div>
-              <p className="mt-4 text-base font-semibold">Your Indikart bag is empty</p>
-              <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-                Discover verified Indian handicrafts, textiles, and single-origin spices.
-              </p>
+              <p className="mt-4 text-base font-semibold">{t('drawer.emptyTitle')}</p>
+              <p className="mt-1 max-w-xs text-sm text-muted-foreground">{t('drawer.emptySub')}</p>
               <Button
                 variant="gold"
                 className="mt-6 rounded-full"
                 asChild
                 onClick={() => setCartDrawerOpen(false)}
               >
-                <Link href="/products">Explore Collection</Link>
+                <Link href="/products">{t('drawer.explore')}</Link>
               </Button>
             </div>
           ) : (
@@ -184,7 +179,7 @@ export function CartDrawer() {
         {items.length > 0 && (
           <div className="border-t border-border bg-muted/30 px-6 py-5">
             <div className="flex items-baseline justify-between">
-              <span className="text-sm text-muted-foreground">Estimated Subtotal</span>
+              <span className="text-sm text-muted-foreground">{t('drawer.subtotal')}</span>
               <div className="text-right">
                 <p className="text-xl font-bold">
                   {currency === 'INR'
@@ -209,7 +204,7 @@ export function CartDrawer() {
                 onClick={() => setCartDrawerOpen(false)}
               >
                 <Link href="/checkout" className="inline-flex items-center justify-center gap-2">
-                  <span>Proceed to Checkout</span>
+                  <span>{t('drawer.checkout')}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </Button>
@@ -221,7 +216,7 @@ export function CartDrawer() {
                 asChild
                 onClick={() => setCartDrawerOpen(false)}
               >
-                <Link href="/cart">View Full Bag</Link>
+                <Link href="/cart">{t('drawer.viewBag')}</Link>
               </Button>
             </div>
 

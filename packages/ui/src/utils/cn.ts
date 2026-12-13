@@ -31,3 +31,12 @@ export function formatDate(
 ): string {
   return new Intl.DateTimeFormat(locale, options).format(new Date(date))
 }
+
+// Single export-pricing rule so USD can never drift from INR.
+export const INR_PER_USD = 84
+export const EXPORT_UPLIFT = 1.6 // duties, insurance and export handling
+
+/** paise in -> cents out, rounded to whole cents. */
+export function exportPriceUsd(priceInr: number): number {
+  return Math.round((priceInr / INR_PER_USD) * EXPORT_UPLIFT)
+}

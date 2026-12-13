@@ -1,20 +1,31 @@
 import Link from 'next/link'
 import { Badge } from '@indikart/ui'
-import { requireDashboard } from '@/lib/session'
+import { requireDashboard, requireMe } from '@/lib/session'
+import { can, type AdminArea } from '@/lib/rbac'
 import { money } from '@/lib/format'
 
-export default async function OverviewPage() {
-  const { stats, recent_orders, recent_vendors, pending_payouts } = await requireDashboard()
+export default async function OverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ denied?: string }>
+}) {
+  const [{ stats, recent_orders, recent_vendors, pending_payouts }, me, { denied }] =
+    await Promise.all([requireDashboard(), requireMe(), searchParams])
 
   const kpis = [
-    { label: 'Revenue today', value: money(stats.revenue_today), href: '/orders', icon: '💰' },
-    { label: 'Orders today', value: String(stats.orders_today), href: '/orders', icon: '📦' },
-    { label: 'Active vendors', value: String(stats.active_vendors), href: '/vendors', icon: '👥' },
-    { label: 'Pending payouts', value: money(stats.pending_payouts), href: '/payouts', icon: '💰' },
-  ]
+    { label: 'Revenue today', value: money(stats.revenue_today), href: '/orders', icon: '💰', area: 'orders' as AdminArea },
+    { label: 'Orders today', value: String(stats.orders_today), href: '/orders', icon: '📦', area: 'orders' as AdminArea },
+    { label: 'Active vendors', value: String(stats.active_vendors), href: '/vendors', icon: '👥', area: 'vendors' as AdminArea },
+    { label: 'Pending payouts', value: money(stats.pending_payouts), href: '/payouts', icon: '💰', area: 'payouts' as AdminArea },
+  ].filter((kpi) => can(me.role, kpi.area))
 
   return (
     <div className="space-y-8">
+      {denied && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+          Your role ({me.role}) does not have access to that page.
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => (
           <Link

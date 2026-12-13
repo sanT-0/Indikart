@@ -4,12 +4,16 @@ import {
   updateInventoryLevelsWorkflow,
   updateProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
-import { indexProducts, removeProducts } from "../../../../lib/search"
+import { indexProducts, removeProducts } from "../../../../../lib/search"
+import { requireAdminRole, writeAudit } from "../../../../../lib/admin"
 
 // Operator actions from the admin products page: publish/unpublish, reject
 // with a reason (stored on product metadata for the vendor), and price/stock
 // edits. One route because a single save can touch several of these at once.
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
+  const actor = await requireAdminRole(req, res, ["admin", "ops"])
+  if (!actor) return
+
   const productId = req.params.id
   const body = req.body as {
     status?: string
@@ -138,6 +142,19 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     entity: "product",
     fields: ["id", "title", "handle", "status", "metadata"],
     filters: { id: product.id },
+  })
+
+  await writeAudit(req, actor, {
+    action: "product.moderate",
+    entity: "product",
+    entity_id: product.id,
+    details: {
+      status: status ?? null,
+      reason: reason || null,
+      price_inr: priceInr ?? null,
+      price_usd: priceUsd ?? null,
+      stock: newStock ?? null,
+    },
   })
 
   res.json({ product: (updated as any[])[0], stock: newStock })
