@@ -5,17 +5,19 @@ import Link from 'next/link'
 import { ArrowUpDown, Globe, RotateCcw } from 'lucide-react'
 import { ProductCard } from '@/components/product-card'
 import { useStorefrontPreferences } from '@/components/storefront-preferences'
-import { categories, type Product } from '@/lib/products'
+import { categories as defaultCategories, type Product } from '@/lib/products'
 
 type SortKey = 'featured' | 'price-asc' | 'price-desc' | 'rating'
 
 export function CatalogBrowser({
   items,
   activeCategory,
+  categories = defaultCategories,
   query,
 }: {
   items: Product[]
   activeCategory?: string
+  categories?: readonly string[]
   query?: string
 }) {
   const { t } = useStorefrontPreferences()
@@ -39,7 +41,7 @@ export function CatalogBrowser({
           {categories.map((c) => (
             <FilterChip
               key={c}
-              label={t(`cats.${c}`)}
+              label={t(`cats.${c}`) === `cats.${c}` ? c : t(`cats.${c}`)}
               href={`/products?category=${encodeURIComponent(c)}${query ? `&q=${encodeURIComponent(query)}` : ''}`}
               active={activeCategory === c}
             />

@@ -12,13 +12,38 @@ const GST_RATES = [0, 5, 12, 18, 28]
 const inputClass =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
-export function ProductWizard({ categories }: { categories: string[] }) {
+type CountryOption = { code: string; name: string; min_days?: number | null; max_days?: number | null; currency_code?: string }
+type UnitOption = { code: string; name: string; symbol: string | null }
+type TierDraft = {
+  kind: 'tier' | 'wholesale'
+  buyer_type: 'all' | 'business'
+  min_qty: string
+  max_qty: string
+  unit_price: string
+  currency_code: string
+  valid_from: string
+  valid_until: string
+}
+
+export function ProductWizard({
+  categories,
+  countries,
+  units,
+}: {
+  categories: string[]
+  countries: CountryOption[]
+  units: UnitOption[]
+}) {
   const router = useRouter()
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
+  const [rfqOnly, setRfqOnly] = useState(false)
+  const [negotiated, setNegotiated] = useState(true)
+  const [selectedCountries, setSelectedCountries] = useState<string[]>(countries.map((c) => c.code))
+  const [tiers, setTiers] = useState<TierDraft[]>([])
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -31,6 +56,16 @@ export function ProductWizard({ categories }: { categories: string[] }) {
     hs_code: '',
     gst_rate: '18',
     thumbnail: '',
+    unit_code: units[0]?.code ?? 'piece',
+    moq: '1',
+    max_qty_per_order: '',
+    weight_grams: '',
+    length_mm: '',
+    width_mm: '',
+    height_mm: '',
+    packaging_type: '',
+    packaging_notes: '',
+    rfq_required_above: '',
   })
 
   const set = (key: keyof typeof form) => (value: string) =>
@@ -106,6 +141,28 @@ export function ProductWizard({ categories }: { categories: string[] }) {
           price_usd: priceUsd,
           stock,
           gst_rate: Number(form.gst_rate),
+          moq: Number(form.moq),
+          max_qty_per_order: form.max_qty_per_order ? Number(form.max_qty_per_order) : null,
+          weight_grams: form.weight_grams ? Number(form.weight_grams) : null,
+          length_mm: form.length_mm ? Number(form.length_mm) : null,
+          width_mm: form.width_mm ? Number(form.width_mm) : null,
+          height_mm: form.height_mm ? Number(form.height_mm) : null,
+          rfq_only: rfqOnly,
+          rfq_required_above: form.rfq_required_above ? Number(form.rfq_required_above) : null,
+          negotiated_pricing_allowed: negotiated,
+          countries_available: selectedCountries,
+          price_tiers: tiers
+            .filter((tier) => tier.min_qty && tier.unit_price)
+            .map((tier) => ({
+              kind: tier.kind,
+              buyer_type: tier.buyer_type,
+              min_qty: Number(tier.min_qty),
+              max_qty: tier.max_qty ? Number(tier.max_qty) : null,
+              unit_price: Math.round(Number(tier.unit_price) * 100),
+              currency_code: tier.currency_code,
+              valid_from: tier.valid_from || null,
+              valid_until: tier.valid_until || null,
+            })),
         }),
       })
       const body = await res.json().catch(() => ({}))
@@ -204,6 +261,96 @@ export function ProductWizard({ categories }: { categories: string[] }) {
                 />
               </div>
             </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="unit_code">Unit of measure</Label>
+                <select
+                  id="unit_code"
+                  className={`${inputClass} mt-1`}
+                  value={form.unit_code}
+                  onChange={(e) => set('unit_code')(e.target.value)}
+                >
+                  {units.map((unit) => (
+                    <option key={unit.code} value={unit.code}>
+                      {unit.name}{unit.symbol ? ` (${unit.symbol})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="moq">MOQ</Label>
+                  <Input id="moq" className="mt-1" type="number" min="1" step="1" value={form.moq} onChange={(e) => set('moq')(e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="max_qty_per_order">Max / order</Label>
+                  <Input id="max_qty_per_order" className="mt-1" type="number" min="1" step="1" value={form.max_qty_per_order} onChange={(e) => set('max_qty_per_order')(e.target.value)} />
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-4">
+              <div>
+                <Label htmlFor="weight_grams">Weight (g)</Label>
+                <Input id="weight_grams" className="mt-1" type="number" min="0" value={form.weight_grams} onChange={(e) => set('weight_grams')(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="length_mm">Length (mm)</Label>
+                <Input id="length_mm" className="mt-1" type="number" min="0" value={form.length_mm} onChange={(e) => set('length_mm')(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="width_mm">Width (mm)</Label>
+                <Input id="width_mm" className="mt-1" type="number" min="0" value={form.width_mm} onChange={(e) => set('width_mm')(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="height_mm">Height (mm)</Label>
+                <Input id="height_mm" className="mt-1" type="number" min="0" value={form.height_mm} onChange={(e) => set('height_mm')(e.target.value)} />
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="packaging_type">Packaging</Label>
+                <Input id="packaging_type" className="mt-1" value={form.packaging_type} onChange={(e) => set('packaging_type')(e.target.value)} placeholder="Carton / jute wrap" />
+              </div>
+              <div>
+                <Label htmlFor="packaging_notes">Packaging notes</Label>
+                <Input id="packaging_notes" className="mt-1" value={form.packaging_notes} onChange={(e) => set('packaging_notes')(e.target.value)} />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={negotiated} onChange={(e) => setNegotiated(e.target.checked)} /> Negotiated pricing allowed
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={rfqOnly} onChange={(e) => setRfqOnly(e.target.checked)} /> RFQ only
+              </label>
+              {!rfqOnly && (
+                <label className="flex items-center gap-2">
+                  RFQ above qty
+                  <Input className="w-24" type="number" min="1" value={form.rfq_required_above} onChange={(e) => set('rfq_required_above')(e.target.value)} />
+                </label>
+              )}
+            </div>
+            <fieldset>
+              <legend className="text-sm font-medium">Available export destinations</legend>
+              <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                {countries.map((country) => (
+                  <label key={country.code} className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={selectedCountries.includes(country.code)}
+                      onChange={(e) =>
+                        setSelectedCountries((prev) =>
+                          e.target.checked
+                            ? [...prev, country.code]
+                            : prev.filter((code) => code !== country.code)
+                        )
+                      }
+                    />
+                    {country.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div>
               <Label htmlFor="thumbnail">Product image</Label>
               <input
@@ -306,6 +453,88 @@ export function ProductWizard({ categories }: { categories: string[] }) {
                 Units ready to ship. Zero puts the product out of stock.
               </p>
             </div>
+            <div className="border-t border-border pt-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium">Wholesale &amp; quantity tiers</p>
+                  <p className="text-xs text-muted-foreground">
+                    Tiers are optional and go live after Indikartz admin approval.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setTiers((prev) => [
+                      ...prev,
+                      {
+                        kind: 'tier',
+                        buyer_type: 'all',
+                        min_qty: '',
+                        max_qty: '',
+                        unit_price: '',
+                        currency_code: 'inr',
+                        valid_from: '',
+                        valid_until: '',
+                      },
+                    ])
+                  }
+                >
+                  Add tier
+                </Button>
+              </div>
+              {tiers.map((tier, index) => (
+                <div key={index} className="mt-3 grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-4">
+                  <label className="text-xs">
+                    Min qty
+                    <Input className="mt-1" type="number" min="1" value={tier.min_qty} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, min_qty: e.target.value } : t)))} />
+                  </label>
+                  <label className="text-xs">
+                    Max qty
+                    <Input className="mt-1" type="number" min="1" value={tier.max_qty} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, max_qty: e.target.value } : t)))} />
+                  </label>
+                  <label className="text-xs">
+                    Unit price
+                    <Input className="mt-1" type="number" min="0.01" step="0.01" value={tier.unit_price} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, unit_price: e.target.value } : t)))} />
+                  </label>
+                  <label className="text-xs">
+                    Currency
+                    <select className={`${inputClass} mt-1`} value={tier.currency_code} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, currency_code: e.target.value } : t)))}>
+                      <option value="inr">INR</option>
+                      <option value="usd">USD</option>
+                    </select>
+                  </label>
+                  <label className="text-xs">
+                    Kind
+                    <select className={`${inputClass} mt-1`} value={tier.kind} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, kind: e.target.value as 'tier' | 'wholesale' } : t)))}>
+                      <option value="tier">Quantity tier</option>
+                      <option value="wholesale">Wholesale</option>
+                    </select>
+                  </label>
+                  <label className="text-xs">
+                    Buyers
+                    <select className={`${inputClass} mt-1`} value={tier.buyer_type} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, buyer_type: e.target.value as 'all' | 'business' } : t)))}>
+                      <option value="all">All buyers</option>
+                      <option value="business">Business only</option>
+                    </select>
+                  </label>
+                  <label className="text-xs">
+                    Valid from
+                    <Input className="mt-1" type="date" value={tier.valid_from} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, valid_from: e.target.value } : t)))} />
+                  </label>
+                  <div className="flex items-end gap-2">
+                    <label className="flex-1 text-xs">
+                      Valid until
+                      <Input className="mt-1" type="date" value={tier.valid_until} onChange={(e) => setTiers((prev) => prev.map((t, i) => (i === index ? { ...t, valid_until: e.target.value } : t)))} />
+                    </label>
+                    <button type="button" className="pb-2 text-xs text-red-600 hover:underline" onClick={() => setTiers((prev) => prev.filter((_, i) => i !== index))}>
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -356,6 +585,9 @@ export function ProductWizard({ categories }: { categories: string[] }) {
               ['Stock', `${stock}`],
               ['HS code', form.hs_code],
               ['GST', `${form.gst_rate}%`],
+              ['Unit / MOQ', `${form.unit_code} · MOQ ${form.moq}`],
+              ['Destinations', selectedCountries.length ? selectedCountries.join(', ') : 'None'],
+              ['Tiers', `${tiers.length} pending approval`],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>

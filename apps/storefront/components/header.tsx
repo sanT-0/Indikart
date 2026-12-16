@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   ChevronDown,
   Globe,
@@ -18,11 +18,22 @@ import {
 } from 'lucide-react'
 import { useCart } from '@/components/cart-provider'
 import { useStorefrontPreferences } from '@/components/storefront-preferences'
-import { categories } from '@/lib/products'
+import { categories as defaultCategories } from '@/lib/products'
 import { LocaleSwitcher } from '@/components/locale-switcher'
 
-export function Header() {
+const DESTINATION_COOKIE = 'indikartz_destination'
+
+export function Header({
+  destinations = [],
+  categoryNames = [],
+}: {
+  destinations?: { code: string; name: string }[]
+  categoryNames?: string[]
+}) {
+  const navCategories = categoryNames.length ? categoryNames : defaultCategories
   const pathname = usePathname()
+  const router = useRouter()
+  const [destination, setDestination] = useState('')
   const { count } = useCart()
   const {
     currency,
@@ -40,6 +51,22 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const catRef = useRef<HTMLDivElement>(null)
   const accountRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const saved = document.cookie
+      .split('; ')
+      .find((row) => row.startsWith(`${DESTINATION_COOKIE}=`))
+      ?.split('=')[1]
+    setDestination(saved && /^[A-Z]{2}$/.test(saved) ? saved : '')
+  }, [])
+
+  const changeDestination = (code: string) => {
+    setDestination(code)
+    document.cookie = code
+      ? `${DESTINATION_COOKIE}=${code}; path=/; max-age=${180 * 24 * 3600}; samesite=lax`
+      : `${DESTINATION_COOKIE}=; path=/; max-age=0; samesite=lax`
+    router.refresh()
+  }
 
   useEffect(() => {
     setCatOpen(false)
@@ -71,13 +98,13 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Existing Indikart logo preserved */}
+        {/* Existing Indikartz logo preserved */}
         <Link
           href="/"
           className="flex shrink-0 items-center rounded-xl bg-ivory-100/95 px-2.5 py-1 ring-1 ring-saffron-400/30 shadow-sm transition-transform hover:scale-[1.01] dark:bg-ivory-100"
-          aria-label="Indikart home"
+          aria-label="Indikartz home"
         >
-          <img src="/brand/logo.png" alt="Indikart" className="h-8 w-auto sm:h-9" />
+          <img src="/brand/logo.png" alt="Indikartz" className="h-8 w-auto sm:h-9" />
         </Link>
 
         {/* Primary Navigation */}
@@ -115,7 +142,7 @@ export function Header() {
                 <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-saffron-500">
                   Browse Indian Craft
                 </div>
-                {categories.map((c) => (
+                {navCategories.map((c) => (
                   <Link
                     key={c}
                     role="menuitem"
@@ -221,6 +248,19 @@ export function Header() {
                     </p>
                   </div>
                 </div>
+                <label className="mt-2 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Ship to
+                  <select
+                    value={destination}
+                    onChange={(e) => changeDestination(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-2 text-xs text-foreground"
+                  >
+                    <option value="">All destinations</option>
+                    {destinations.map((c) => (
+                      <option key={c.code} value={c.code}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
                 <div className="mt-2 space-y-1 text-sm">
                   <Link
                     href="/products"
@@ -233,6 +273,24 @@ export function Header() {
                     className="block rounded-xl px-3 py-2 text-foreground transition-colors hover:bg-muted"
                   >
                     Shopping Bag ({count})
+                  </Link>
+                  <Link
+                    href="/account"
+                    className="block rounded-xl px-3 py-2 text-foreground transition-colors hover:bg-muted"
+                  >
+                    {t('nav.account')}
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="block rounded-xl px-3 py-2 text-foreground transition-colors hover:bg-muted"
+                  >
+                    {t('nav.signIn')}
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="block rounded-xl px-3 py-2 text-foreground transition-colors hover:bg-muted"
+                  >
+                    {t('nav.register')}
                   </Link>
                   <Link
                     href="/checkout"
@@ -311,7 +369,7 @@ export function Header() {
             <Link href="/products" className="rounded-xl px-3 py-2.5 hover:bg-muted">
               {t('nav.shop')}
             </Link>
-            {categories.map((c) => (
+            {navCategories.map((c) => (
               <Link
                 key={c}
                 href={`/products?category=${encodeURIComponent(c)}`}
@@ -322,6 +380,12 @@ export function Header() {
             ))}
             <Link href="/cart" className="rounded-xl px-3 py-2.5 text-saffron-500 hover:bg-muted">
               {t('nav.bag')} ({count})
+            </Link>
+            <Link href="/account" className="rounded-xl px-3 py-2.5 hover:bg-muted">
+              {t('nav.account')}
+            </Link>
+            <Link href="/login" className="rounded-xl px-3 py-2.5 hover:bg-muted">
+              {t('nav.signIn')}
             </Link>
             <div className="mt-2 flex items-center justify-between rounded-xl border border-border px-3 py-2">
               <span className="text-xs text-muted-foreground">{t('common.language')}</span>

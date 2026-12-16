@@ -67,10 +67,11 @@ Monitoring   Sentry · Logtail · Better Uptime
 ```
 packages/config   Tailwind / TS / Prettier — done
 packages/ui       Button, Input, Label, Card, Badge, Skeleton — partial
-apps/storefront   Next.js 16 home + product grid + PDP + Meilisearch search + backend cart & checkout + order tracking with invoice download + 7-locale i18n — done
-apps/vendor       Next.js 16 vendor portal (login, dashboard, products + add-product wizard with image upload & stock, orders with shipment tracking, payouts, settings) — done
-apps/admin        Next.js 16 ops dashboard (login, overview, orders + per-vendor shipments + invoice/packing-list PDFs, product moderation (approve / reject-with-reason / price & stock edits), vendors, payouts with run-cycle & mark-paid, content, reports, settings, audit log, role-based access) — done
-packages/medusa   Medusa v2 backend + 6 custom modules — migrated
+apps/storefront   Next.js 16 home + product grid + PDP (unit/MOQ/tier pricing/destination availability) + Meilisearch search + server-priced cart & checkout (landed shipping/duty/tax/FX estimate, blocked destinations) + buyer accounts (orders, invoices, reorder) + order tracking with snapshot breakdown + 7-locale i18n — done
+apps/vendor       Next.js 16 vendor portal (login, dashboard, products + add-product wizard with image upload, stock, units/MOQ/dimensions, export destinations, tier pricing editor, orders with shipment tracking, payouts, settings) — done
+apps/admin        Next.js 16 ops dashboard (login, overview, orders + order detail with price/FX/status snapshots + per-vendor shipments + invoice/packing-list PDFs, product moderation (approve / reject-with-reason / price & stock edits), catalogue (countries, currencies, units, categories), pricing (tier approval queue, global policy, vendor caps), vendors, buyers + business verification, suppliers, payouts with run-cycle & mark-paid, content, reports, settings, audit log, role-based access) — done
+apps/supplier     Next.js 16 supplier portal (login, profile/dashboard shell; purchase orders in Phase 5) — done
+packages/medusa   Medusa v2 backend + 12 custom modules — migrated
                   Vendor onboarding API: register → business details → KYC → payout setup → agreement
 ```
 
@@ -78,7 +79,7 @@ Start everything with one command (docker + backend + all three apps, Node 22):
 ```
 npm run dev:all
 ```
-Storefront: http://localhost:3000. Vendor portal: http://localhost:3100 (`vendor1@indikart.test` … `vendor10@indikart.test` / `Indikart@123`). Admin: http://localhost:3200 (`admin@indikart.test`, `ops@indikart.test`, `finance@indikart.test`, `support@indikart.test` / `supersecret`). Backend: http://localhost:9000. Logs: `/tmp/indikart-*.log`.
+Storefront: http://localhost:3000. Vendor portal: http://localhost:3100 (`vendor1@indikart.test` … `vendor10@indikart.test` / `Indikart@123`). Admin: http://localhost:3200 (`admin@indikart.test`, `ops@indikart.test`, `finance@indikart.test`, `support@indikart.test` / `supersecret`). Supplier portal: http://localhost:3300 (`supplier1@indikart.test` / `Supplier@123`). Backend: http://localhost:9000. Logs: `/tmp/indikart-*.log`. Seeded buyer accounts: `buyer1@indikart.test` (individual) and `business1@indikart.test` (business profile pending verification) / `Buyer@123`.
 
 Manual run: `npm install` then `npm run dev` → http://localhost:3000.
 The seed prints a `pk_...` publishable key; put it and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000` in `apps/storefront/.env.local`. Without them the storefront falls back to its bundled sample catalog.

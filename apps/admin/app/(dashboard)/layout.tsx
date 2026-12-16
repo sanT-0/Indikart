@@ -6,7 +6,11 @@ const NAV: { href: string; label: string; icon: string; area: AdminArea }[] = [
   { href: '/', label: 'Overview', icon: '📊', area: 'overview' },
   { href: '/orders', label: 'Orders', icon: '📦', area: 'orders' },
   { href: '/products', label: 'Products', icon: '🏷️', area: 'products' },
+  { href: '/catalogue', label: 'Catalogue', icon: '🗂️', area: 'catalogue' },
+  { href: '/pricing', label: 'Pricing', icon: '🏷️', area: 'pricing' },
   { href: '/vendors', label: 'Vendors', icon: '👥', area: 'vendors' },
+  { href: '/buyers', label: 'Buyers', icon: '🧑‍💼', area: 'buyers' },
+  { href: '/suppliers', label: 'Suppliers', icon: '🏭', area: 'suppliers' },
   { href: '/payouts', label: 'Payouts', icon: '💰', area: 'payouts' },
   { href: '/content', label: 'Content', icon: '📄', area: 'content' },
   { href: '/reports', label: 'Reports', icon: '📈', area: 'reports' },
@@ -22,7 +26,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="border-b border-border bg-white lg:w-64 lg:border-b-0 lg:border-r lg:sticky lg:top-0 lg:h-screen">
         <div className="p-5 border-b border-border">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikart</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikartz</p>
           <p className="mt-1 truncate text-lg font-bold">Admin</p>
           <p className="mt-1 truncate text-xs text-muted-foreground">
             {me.email} · <span className="font-semibold uppercase">{me.role}</span>

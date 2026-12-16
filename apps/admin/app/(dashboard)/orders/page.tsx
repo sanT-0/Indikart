@@ -43,7 +43,11 @@ export default async function OrdersPage() {
           <tbody className="divide-y divide-border">
             {orders.map((order) => (
               <tr key={order.id} className="align-top">
-                <td className="p-4 font-mono text-xs">#{order.display_id}</td>
+                <td className="p-4 font-mono text-xs">
+                  <a href={`/orders/${order.id}`} className="text-brand-600 underline">
+                    #{order.display_id}
+                  </a>
+                </td>
                 <td className="p-4">{order.email}</td>
                 <td className="p-4 whitespace-nowrap">{date(order.created_at)}</td>
                 <td className="p-4">

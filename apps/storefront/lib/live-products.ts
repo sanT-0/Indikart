@@ -1,7 +1,19 @@
+import { cookies } from 'next/headers'
 import { fetchCatalog, type ApiCatalogProduct } from './catalog'
 import { exportPriceUsd, products, type Product } from './products'
 
 export type { Product }
+
+export const DESTINATION_COOKIE = 'indikartz_destination'
+
+async function activeDestination(): Promise<string | null> {
+  try {
+    const value = (await cookies()).get(DESTINATION_COOKIE)?.value ?? null
+    return value && /^[A-Z]{2}$/.test(value) ? value : null
+  } catch {
+    return null
+  }
+}
 
 function fromApi(p: ApiCatalogProduct): Product {
   const meta = p.metadata ?? {}
@@ -14,8 +26,8 @@ function fromApi(p: ApiCatalogProduct): Product {
   return {
     handle: p.handle,
     title: p.title,
-    category: meta.category ?? 'Uncategorized',
-    vendor: p.vendor?.company_name ?? 'Indikart',
+    category: p.categories?.[0] ?? meta.category ?? 'Uncategorized',
+    vendor: p.vendor?.company_name ?? 'Indikartz',
     origin: meta.origin ?? p.export_compliance?.origin_country ?? 'India',
     description: p.description ?? '',
     story: meta.story ?? p.description ?? '',
@@ -29,12 +41,22 @@ function fromApi(p: ApiCatalogProduct): Product {
     rating: bundled?.rating ?? 4.9,
     reviewCount: bundled?.reviewCount ?? 18,
     variantId: p.variant_id ?? undefined,
+    unit: p.extension?.unit_code,
+    moq: p.extension?.moq,
+    tierPrices: p.tier_prices?.map((tier) => ({
+      min_qty: tier.min_qty,
+      max_qty: tier.max_qty,
+      unit_price: tier.unit_price,
+      currency_code: tier.currency_code,
+      buyer_type: tier.buyer_type,
+      kind: tier.kind,
+    })),
   }
 }
 
 /** Live catalog from the backend, or the bundled sample catalog if it's unreachable. */
 export async function getCatalog(): Promise<Product[]> {
-  const live = await fetchCatalog()
+  const live = await fetchCatalog(await activeDestination())
   return live && live.length ? live.map(fromApi) : products
 }
 

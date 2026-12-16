@@ -74,6 +74,44 @@ export default async function OrderTrackingPage({
               <span>{t('track.total')}</span>
               <span>{money(order.total)}</span>
             </p>
+            {order.finance && (
+              <div className="mt-4 space-y-1.5 rounded-xl border border-border bg-muted/30 p-3 text-xs">
+                <p className="font-semibold text-muted-foreground">
+                  Landed cost breakdown · ship to {order.finance.destination_country_code ?? '—'} ·{' '}
+                  {order.finance.display_currency.toUpperCase()} at 1:{order.finance.exchange_rate}
+                </p>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Products</span>
+                  <span>{money(order.finance.breakdown.product_total)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Shipping</span>
+                  <span>{money(order.finance.breakdown.shipping_total)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Handling</span>
+                  <span>{money(order.finance.breakdown.handling_total)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Duty estimate</span>
+                  <span>{money(order.finance.breakdown.duty_estimate)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Tax</span>
+                  <span>{money(order.finance.breakdown.tax_total)}</span>
+                </div>
+              </div>
+            )}
+            {order.finance?.display_totals?.grand_total != null && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Display total ≈{' '}
+                {formatCurrency(
+                  Number(order.finance.display_totals.grand_total) / 100,
+                  order.finance.display_currency,
+                  locale
+                )}
+              </p>
+            )}
             <a
               href={`/api/order-documents?id=${order.id}&email=${encodeURIComponent(email ?? '')}`}
               target="_blank"

@@ -12,7 +12,7 @@ export default async function LoginPage({
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
       <div className="rounded-2xl border border-border bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikart</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikartz</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Admin sign in</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Internal operations dashboard.

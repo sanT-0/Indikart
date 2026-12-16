@@ -10,6 +10,9 @@ export const ta: Dict = {
     searchPlaceholder: 'பொருள்களைத் தேடுங்கள்...',
     searchPlaceholderShort: 'கைவினைப் பொருள், துணி, மசாலா தேடல்...',
     buyerHub: 'இன்டிகார்ட் வாங்குபவர் மையம்',
+    account: 'என் கணக்கு',
+    signIn: 'உள்நுழைக',
+    register: 'கணக்கு உருவாக்கு',
     bag: 'பை',
     saved: 'சேமித்தவை',
     about: 'எங்களைப் பற்றி',
@@ -81,6 +84,8 @@ export const ta: Dict = {
     AE: 'ஐக்கிய அரபு அமீரகம்',
     DE: 'ஜெர்மனி / EU',
     SG: 'சிங்கப்பூர்',
+      CA: 'கனடா',
+    AU: 'ஆஸ்திரேலியா',
   },
   home: {
     viewAll: 'அனைத்து பொருள்களையும் பார்',

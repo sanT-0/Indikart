@@ -4,6 +4,7 @@ import {
   ShippingZone,
   VendorShippingMethod,
   ShippingRate,
+  CountryShippingRule,
   Shipment,
   TrackingEvent,
 } from "./models"
@@ -13,6 +14,7 @@ class ShippingService extends MedusaService({
   ShippingZone,
   VendorShippingMethod,
   ShippingRate,
+  CountryShippingRule,
   Shipment,
   TrackingEvent,
 }) {}

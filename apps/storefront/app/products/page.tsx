@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { CatalogBrowser } from '@/components/catalog-browser'
 import { filterProducts } from '@/lib/products'
 import { getCatalog } from '@/lib/live-products'
+import { fetchStoreCatalogue } from '@/lib/catalog'
 import { searchWithMeili } from '@/lib/search'
 import { getT } from '@/lib/i18n/server'
 
@@ -21,9 +22,13 @@ export default async function ProductsPage({
   const query = q?.trim()
   // Text search goes through Meilisearch when it's configured; the in-memory
   // filter covers everything else (category chips, no query, Meili down).
+  const [catalog, storeCatalogue] = await Promise.all([getCatalog(), fetchStoreCatalogue()])
   const list =
     (query ? await searchWithMeili(query, active) : null) ??
-    filterProducts(await getCatalog(), { category: active, q: query })
+    filterProducts(catalog, { category: active, q: query })
+  const categoryNames = storeCatalogue?.categories.length
+    ? storeCatalogue.categories.map((c) => c.name)
+    : undefined
   const heading = active
     ? t(`cats.${active}`)
     : query
@@ -49,7 +54,7 @@ export default async function ProductsPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-saffron-400">
-            Indikart Marketplace
+            Indikartz Marketplace
           </p>
           <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             {heading}
@@ -65,7 +70,7 @@ export default async function ProductsPage({
         </p>
       </div>
 
-      <CatalogBrowser items={list} activeCategory={active} query={query} />
+      <CatalogBrowser items={list} activeCategory={active} query={query} categories={categoryNames} />
     </div>
   )
 }

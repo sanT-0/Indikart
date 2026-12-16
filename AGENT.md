@@ -12,7 +12,7 @@ Read this before touching anything in this repo.
 
 ## 2. What This Project Is
 
-**Indikart** — Indian products marketplace with two sales channels on one codebase:
+**Indikartz** — hybrid international B2B + B2C export marketplace (India → global, with India domestic retained) on one codebase:
 
 | Channel | Currency | Payments | Shipping | Docs |
 |---------|----------|----------|----------|------|
@@ -50,16 +50,17 @@ One catalog, one vendor portal, dual compliance.
 
 ```
 apps/
-  storefront/   Next.js buyer site (multi-currency, i18n, PWA)
+  storefront/   Next.js buyer site (multi-currency, i18n, PWA, buyer accounts)
   vendor/       Next.js vendor portal (onboarding, catalog, payouts)
   admin/        Next.js ops dashboard
+  supplier/     Next.js supplier portal (purchase orders, dispatch updates)
 packages/
   medusa/       Medusa v2 backend + custom modules (vendor, customs, shipping, payouts)
   ui/           Shared React components (@indikart/ui)
   config/       Shared Tailwind, TS, Prettier config (ESLint deferred)
 ```
 
-Only `packages/ui`, `packages/config`, `apps/storefront`, `apps/vendor`, `apps/admin` and `packages/medusa` exist today. See `doc/PROGRESS.md`.
+Canonical Indikartz audit/design docs live in `docs/` (`PROJECT_AUDIT.md`, `PLATFORM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `IMPLEMENTATION_ROADMAP.md`); `doc/PROGRESS.md` is the running log. All five apps exist today. Internal package/import names stay `@indikart/*`; user-facing brand is **Indikartz**.
 
 ## 6. Coding Conventions
 

@@ -50,6 +50,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   })
   const vendorName = new Map((vendors as any[]).map((v) => [v.id, v.company_name]))
 
+  // Phase 3 snapshot: destination, charge/display currency, FX and landed breakdown.
+  const orderExtension = req.scope.resolve("order_extension") as any
+  const [finance] = await orderExtension.listOrderFinances({ order_id: order.id })
+  const num = (v: unknown) =>
+    typeof v === "number" ? v : v && typeof v === "object" && "value" in (v as any) ? Number((v as any).value) : Number(v ?? 0)
+
   res.json({
     order: {
       id: order.id,
@@ -70,6 +76,24 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         tracking_url: s.tracking_url,
         status: s.status,
       })),
+      finance: finance
+        ? {
+            charge_currency: finance.currency_code,
+            display_currency: finance.display_currency_code,
+            exchange_rate: finance.exchange_rate,
+            rate_source: finance.rate_source,
+            destination_country_code: finance.snapshot?.destination_country_code ?? null,
+            breakdown: {
+              product_total: num(finance.product_total),
+              shipping_total: num(finance.shipping_total),
+              handling_total: num(finance.handling_total),
+              tax_total: num(finance.tax_total),
+              duty_estimate: num(finance.duty_estimate),
+              grand_total: num(finance.grand_total),
+            },
+            display_totals: finance.snapshot?.display_totals ?? null,
+          }
+        : null,
     },
   })
 }

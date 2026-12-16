@@ -1,36 +1,54 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Globe, MapPin, Truck } from 'lucide-react'
 import { formatInr, formatUsd } from '@/lib/products'
 import { useStorefrontPreferences } from '@/components/storefront-preferences'
 
-const EXPORT_COUNTRIES = [
-  { code: 'US', days: '5–7' },
-  { code: 'GB', days: '4–6' },
-  { code: 'AE', days: '3–5' },
-  { code: 'DE', days: '5–8' },
-  { code: 'SG', days: '3–5' },
-] as const
+const FALLBACK_COUNTRIES = [
+  { code: 'US', name: 'United States', min_days: 5, max_days: 7 },
+  { code: 'GB', name: 'United Kingdom', min_days: 4, max_days: 6 },
+  { code: 'CA', name: 'Canada', min_days: 5, max_days: 8 },
+  { code: 'AE', name: 'United Arab Emirates', min_days: 3, max_days: 5 },
+  { code: 'AU', name: 'Australia', min_days: 6, max_days: 9 },
+]
+const DESTINATION_COOKIE = 'indikartz_destination'
 
 export function PdpShippingEstimator({
   priceInr,
   priceUsd,
   exportable,
+  destinations = FALLBACK_COUNTRIES,
 }: {
   priceInr: number
   priceUsd: number
   exportable: boolean
+  destinations?: { code: string; name: string; min_days?: number | null; max_days?: number | null }[]
 }) {
   const [mode, setMode] = useState<'india' | 'global'>('india')
   const [pincode, setPincode] = useState('')
   const [checkedPin, setCheckedPin] = useState<string | null>(null)
-  const [countryCode, setCountryCode] = useState<string>('US')
+  const router = useRouter()
+  const options = destinations.length ? destinations : FALLBACK_COUNTRIES
+  const [countryCode, setCountryCode] = useState<string>(
+    options.find((c) => c.code === 'US')?.code ?? options[0]?.code ?? 'US'
+  )
   const { t } = useStorefrontPreferences()
 
-  const selectedCountry =
-    EXPORT_COUNTRIES.find((c) => c.code === countryCode) ?? EXPORT_COUNTRIES[0]
+  const selectedCountry = options.find((c) => c.code === countryCode) ?? options[0]
   const freeDomestic = priceInr >= 99900
+  const days = (c: { min_days?: number | null; max_days?: number | null }) =>
+    c.min_days && c.max_days ? `${c.min_days}–${c.max_days}` : '—'
+  const countryName = (c: { code: string; name: string }) => {
+    const translated = t(`estCountry.${c.code}`)
+    return translated === `estCountry.${c.code}` ? c.name : translated
+  }
+  const chooseCountry = (code: string) => {
+    setCountryCode(code)
+    document.cookie = `${DESTINATION_COOKIE}=${code}; path=/; max-age=${180 * 24 * 3600}; samesite=lax`
+    router.refresh()
+  }
 
   return (
     <div className="mt-6 rounded-2xl border border-border bg-card p-4">
@@ -123,12 +141,12 @@ export function PdpShippingEstimator({
             <span className="sr-only">Select destination country</span>
             <select
               value={countryCode}
-              onChange={(e) => setCountryCode(e.target.value)}
+              onChange={(e) => chooseCountry(e.target.value)}
               className="h-10 w-full rounded-full border border-border bg-background px-4 text-sm text-foreground"
             >
-              {EXPORT_COUNTRIES.map((c) => (
+              {options.map((c) => (
                 <option key={c.code} value={c.code}>
-                  {t(`estCountry.${c.code}`)} — {c.days} {t('pdp.estDays')}
+                  {countryName(c)} — {days(c)} {t('pdp.estDays')}
                 </option>
               ))}
             </select>
@@ -136,7 +154,7 @@ export function PdpShippingEstimator({
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Globe className="h-4 w-4 shrink-0 text-saffron-400" aria-hidden />
             <span>
-              Delivered Duty Paid (DDP) to <strong className="text-foreground">{t(`estCountry.${selectedCountry.code}`)}</strong>:{' '}
+              Delivered Duty Paid (DDP) to <strong className="text-foreground">{countryName(selectedCountry)}</strong>:{' '}
               {formatUsd(priceUsd)} incl. export handling, commercial invoice &amp; COO.
             </span>
           </p>

@@ -23,6 +23,16 @@ export type Product = {
   reviewCount?: number
   // Only present when the product came from the live backend.
   variantId?: string
+  unit?: string
+  moq?: number
+  tierPrices?: {
+    min_qty: number
+    max_qty: number | null
+    unit_price: number
+    currency_code: string
+    buyer_type: string
+    kind: string
+  }[]
 }
 
 type BaseProduct = Omit<Product, 'priceUsd'>

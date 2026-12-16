@@ -13,7 +13,9 @@ export default defineConfig({
       cookieSecret: process.env.COOKIE_SECRET!,
       authMethodsPerActor: {
         user: ["emailpass"],
+        customer: ["emailpass"],
         vendor: ["emailpass"],
+        supplier: ["emailpass"],
       },
     },
   },
@@ -94,6 +96,25 @@ export default defineConfig({
     {
       resolve: "./src/modules/product-extension",
       key: "product_extension",
+    },
+    {
+      resolve: "./src/modules/buyer",
+    },
+    {
+      resolve: "./src/modules/supplier",
+    },
+    {
+      resolve: "./src/modules/taxonomy",
+    },
+    {
+      resolve: "./src/modules/catalog",
+    },
+    {
+      resolve: "./src/modules/pricing",
+    },
+    {
+      resolve: "./src/modules/order-extension",
+      key: "order_extension",
     },
   ],
   featureFlags: {

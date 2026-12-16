@@ -4,6 +4,14 @@ import {
   createInventoryItemsWorkflow,
   createProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
+import { cleanText } from "../../../lib/account-rules"
+import {
+  normalizeUnitCode,
+  validatePriceTier,
+  type PriceTierInput,
+} from "../../../lib/catalog-pricing"
+
+const raw = (n: number) => ({ value: String(Math.round(n)), precision: 20 })
 
 const slugify = (value: string) =>
   value
@@ -33,6 +41,27 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     price_usd?: number
     stock?: number
     thumbnail?: string
+    unit_code?: string
+    moq?: number
+    max_qty_per_order?: number | null
+    weight_grams?: number | null
+    length_mm?: number | null
+    width_mm?: number | null
+    height_mm?: number | null
+    packaging_type?: string
+    packaging_notes?: string
+    rfq_only?: boolean
+    rfq_required_above?: number | null
+    negotiated_pricing_allowed?: boolean
+    countries_available?: string[]
+    price_tiers?: unknown[]
+    documents?: {
+      kind?: string
+      file_key?: string
+      file_name?: string
+      mime_type?: string
+      size_bytes?: number
+    }[]
   }
 
   const title = String(body.title ?? "").trim()
@@ -76,6 +105,82 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     return
   }
 
+  let unitCode: string
+  try {
+    unitCode = normalizeUnitCode(body.unit_code ?? "piece")
+  } catch (e: any) {
+    res.status(400).json({ message: e.message })
+    return
+  }
+  const intField = (value: unknown, label: string, min: number, nullable: boolean): number | null => {
+    if (nullable && (value === undefined || value === null || value === "")) return null
+    const n = Number(value)
+    if (!Number.isInteger(n) || n < min) throw new RangeError(`${label} must be a whole number of at least ${min}.`)
+    return n
+  }
+  let moq: number
+  let maxQty: number | null
+  let weightGrams: number | null
+  let lengthMm: number | null
+  let widthMm: number | null
+  let heightMm: number | null
+  let rfqAbove: number | null
+  let tiers: PriceTierInput[] = []
+  try {
+    moq = intField(body.moq ?? 1, "MOQ", 1, false) as number
+    maxQty = intField(body.max_qty_per_order, "Max quantity per order", moq, true)
+    weightGrams = intField(body.weight_grams, "Weight", 0, true)
+    lengthMm = intField(body.length_mm, "Length", 0, true)
+    widthMm = intField(body.width_mm, "Width", 0, true)
+    heightMm = intField(body.height_mm, "Height", 0, true)
+    rfqAbove = intField(body.rfq_required_above, "RFQ threshold", 1, true)
+  } catch (e: any) {
+    res.status(400).json({ message: e.message })
+    return
+  }
+  if (maxQty !== null && maxQty < moq) {
+    res.status(400).json({ message: "Max quantity must be at least the MOQ." })
+    return
+  }
+  if (Array.isArray(body.price_tiers) && body.price_tiers.length) {
+    if (body.price_tiers.length > 20) {
+      res.status(400).json({ message: "At most 20 price tiers can be added at once." })
+      return
+    }
+    for (const input of body.price_tiers) {
+      const parsed = validatePriceTier(input)
+      if (!parsed.ok) {
+        res.status(400).json({ message: parsed.error })
+        return
+      }
+      tiers.push(parsed.value)
+    }
+  }
+
+  const earlyTaxonomy = req.scope.resolve("taxonomy") as any
+  const earlyPricing = req.scope.resolve("pricing_extension") as any
+  const [knownUnit] = await earlyTaxonomy.listUnitOfMeasures({ code: unitCode })
+  if (!knownUnit) {
+    res.status(400).json({ message: "Unknown unit of measure." })
+    return
+  }
+  if (tiers.length) {
+    const [globalPolicy] = await earlyPricing.listPricingPolicies({ key: "tiers_enabled" })
+    if (globalPolicy && globalPolicy.value === false) {
+      res.status(400).json({ message: "Tier pricing is disabled." })
+      return
+    }
+    const [vendorPolicy] = await earlyPricing.listVendorPricingPolicies({ vendor_id: vendorId })
+    if (vendorPolicy && vendorPolicy.can_offer_tiers === false) {
+      res.status(400).json({ message: "Your account cannot offer tier pricing." })
+      return
+    }
+    if (vendorPolicy?.tier_max_count != null && tiers.length > Number(vendorPolicy.tier_max_count)) {
+      res.status(400).json({ message: `At most ${vendorPolicy.tier_max_count} tiers are allowed on a product.` })
+      return
+    }
+  }
+
   const vendorService = req.scope.resolve("vendor") as any
   const vendor = await vendorService.retrieveVendor(vendorId)
   if (vendor.kyc_status !== "verified") {
@@ -88,6 +193,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const fulfillment = req.scope.resolve(Modules.FULFILLMENT) as any
   const extensionService = req.scope.resolve("product_extension") as any
   const complianceService = req.scope.resolve("export_compliance") as any
+  const taxonomyService = req.scope.resolve("taxonomy") as any
+  const catalogService = req.scope.resolve("catalog_extension") as any
+  const pricingService = req.scope.resolve("pricing_extension") as any
 
   const [profile] = await fulfillment.listShippingProfiles({ type: "default" })
   const { data: channels } = await query.graph({
@@ -160,6 +268,20 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   })
   const productId = result[0].id
 
+  // Link the product to the taxonomy category (create it if the name is new).
+  const catalogForCategory = req.scope.resolve("catalog_extension") as any
+  let [categoryRow] = await catalogForCategory.listCategories({ name: category })
+  if (!categoryRow) {
+    const slug = slugify(category) || `category-${Date.now().toString(36)}`
+    const [sameSlug] = await catalogForCategory.listCategories({ slug })
+    if (sameSlug) categoryRow = sameSlug
+    else categoryRow = await catalogForCategory.createCategories({ name: category, slug, is_active: true })
+  }
+  await catalogForCategory.createProductCategoryLinks({
+    product_id: productId,
+    category_id: categoryRow.id,
+  })
+
   const safeLink = async (payload: any) => {
     try {
       await link.create(payload)
@@ -198,6 +320,102 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     [Modules.PRODUCT]: { product_id: productId },
     product_extension: { product_domestic_compliance_id: dom.id },
   })
+
+  // Phase 2: product extension, destination availability, private docs and pending tiers.
+  // Unknown platforms: taxonomy-backed unit and destination rows.
+  await catalogService.createProductExtensions({
+    product_id: productId,
+    unit_code: unitCode,
+    moq,
+    max_qty_per_order: maxQty,
+    weight_grams: weightGrams,
+    length_mm: lengthMm,
+    width_mm: widthMm,
+    height_mm: heightMm,
+    packaging_type: cleanText(body.packaging_type, 80),
+    packaging_notes: cleanText(body.packaging_notes, 500),
+    rfq_only: Boolean(body.rfq_only),
+    rfq_required_above: rfqAbove,
+    negotiated_pricing_allowed: body.negotiated_pricing_allowed !== false,
+    is_exportable: true,
+  })
+
+  const destinations = await taxonomyService.listTaxonomyCountries({
+    is_active: true,
+    is_export_destination: true,
+  })
+  const selected =
+    Array.isArray(body.countries_available) && body.countries_available.length
+      ? new Set(body.countries_available.map((code) => String(code).toUpperCase()))
+      : Array.isArray(body.countries_available)
+        ? new Set<string>()
+        : null
+  for (const country of destinations as any[]) {
+    if (!selected || selected.has(country.code)) {
+      await catalogService.createProductCountryAvailabilities({
+        product_id: productId,
+        country_code: country.code,
+        is_available: true,
+        lead_days:
+          country.default_shipping_max_days ?? null,
+        updated_by: vendorId,
+      })
+    }
+  }
+  if (selected) {
+    // Explicit exclusions for destinations the vendor did not pick.
+    for (const country of destinations as any[]) {
+      if (!selected.has(country.code)) {
+        await catalogService.createProductCountryAvailabilities({
+          product_id: productId,
+          country_code: country.code,
+          is_available: false,
+          restriction_reason: "Not offered in this destination",
+          updated_by: vendorId,
+        })
+      }
+    }
+  }
+
+  if (Array.isArray(body.documents)) {
+    for (const doc of body.documents.slice(0, 10)) {
+      const fileKey = cleanText(doc?.file_key, 400)
+      const fileName = cleanText(doc?.file_name, 200)
+      if (!fileKey || !fileName) continue
+      await catalogService.createProductDocuments({
+        product_id: productId,
+        vendor_id: vendorId,
+        kind: cleanText(doc.kind, 40) ?? "other",
+        file_key: fileKey,
+        file_name: fileName,
+        mime_type: cleanText(doc.mime_type, 100) ?? "application/octet-stream",
+        size_bytes: Number.isFinite(Number(doc.size_bytes)) ? Math.max(0, Math.round(Number(doc.size_bytes))) : 0,
+        is_private: true,
+        uploaded_by: vendorId,
+      })
+    }
+  }
+
+  if (tiers.length) {
+    for (const tier of tiers) {
+      await pricingService.createProductPriceRules({
+        product_id: productId,
+        variant_id: result[0].variants?.[0]?.id ?? null,
+        vendor_id: vendorId,
+        kind: tier.kind,
+        buyer_type: tier.buyer_type,
+        min_qty: tier.min_qty,
+        max_qty: tier.max_qty,
+        unit_price: tier.unit_price,
+        raw_unit_price: raw(tier.unit_price),
+        currency_code: tier.currency_code,
+        valid_from: tier.valid_from,
+        valid_until: tier.valid_until,
+        status: "pending",
+        created_by: vendorId,
+      })
+    }
+  }
 
   const [existingHs] = await complianceService.listHSCodes({ code: hsCode })
   if (!existingHs) {

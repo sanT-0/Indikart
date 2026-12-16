@@ -124,6 +124,69 @@ export async function fetchOrderDocument(token: string, id: string, kind: string
   })
 }
 
+export type AdminOrderFinance = {
+  charge_currency: string
+  display_currency: string
+  exchange_rate: number
+  rate_source: string
+  destination_country_code: string | null
+  breakdown: {
+    product_total: number
+    shipping_total: number
+    handling_total: number
+    tax_total: number
+    duty_estimate: number
+    grand_total: number
+  }
+  display_totals: Record<string, number> | null
+}
+
+export type AdminOrderDetail = {
+  order: Omit<AdminOrder, 'items'> & {
+    item_total: number
+    shipping_total: number
+    tax_total: number | null
+    shipping_address: {
+      first_name: string | null
+      last_name: string | null
+      address_1: string | null
+      city: string | null
+      province: string | null
+      postal_code: string | null
+      country_code: string | null
+    } | null
+    items: {
+      id: string
+      title: string
+      product_id: string
+      variant_id: string | null
+      quantity: number
+      unit_price: number
+      total: number
+      line_extension: Record<string, any> | null
+    }[]
+  }
+  finance: AdminOrderFinance | null
+  line_extensions: Record<string, any>[]
+  status_history: {
+    id: string
+    scope: string
+    status: string
+    note: string | null
+    changed_by: string | null
+    created_at: string
+  }[]
+}
+
+export async function getAdminOrder(token: string, id: string): Promise<AdminOrderDetail | null> {
+  const res = await fetch(`${backend}/admin/orders/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
 export async function getAdminOrders(token: string, params?: { status?: string; limit?: number; offset?: number }): Promise<{ orders: AdminOrder[]; count: number } | null> {
   const qs = new URLSearchParams()
   if (params?.status) qs.set('status', params.status)
@@ -238,5 +301,213 @@ export async function moderateAdminProduct(
   })
   const body = await res.json().catch(() => ({}))
   if (!res.ok) return { error: String(body.message ?? 'Could not update the product.') }
+  return { ok: true }
+}
+
+export type AdminBuyer = {
+  id: string
+  email: string
+  first_name: string | null
+  last_name: string | null
+  phone: string | null
+  company_name: string | null
+  buyer_type: 'individual' | 'business'
+  preferred_country: string | null
+  preferred_currency: string | null
+  created_at: string
+  business: {
+    id: string
+    company_name: string
+    business_type: string | null
+    registration_number: string | null
+    tax_id: string | null
+    country_code: string | null
+    website: string | null
+    contact_name: string | null
+    contact_phone: string | null
+    verified: boolean
+    verified_at: string | null
+  } | null
+}
+
+export type AdminSupplier = {
+  id: string
+  company_name: string
+  contact_name: string | null
+  email: string
+  phone: string | null
+  pan: string | null
+  gstin: string | null
+  city: string | null
+  state: string | null
+  country_code: string
+  status: string
+  login_email: string | null
+  created_at: string
+}
+
+export async function getAdminBuyers(token: string): Promise<{ buyers: AdminBuyer[]; count: number } | null> {
+  const res = await fetch(`${backend}/admin/buyers`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function verifyBuyerBusiness(
+  token: string,
+  customerId: string,
+  action: 'approve' | 'reject',
+  reason?: string
+): Promise<boolean> {
+  const res = await fetch(`${backend}/admin/buyers/${encodeURIComponent(customerId)}/verify`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ action, reason }),
+    cache: 'no-store',
+  })
+  return res.ok
+}
+
+export async function getAdminSuppliers(token: string): Promise<{ suppliers: AdminSupplier[] } | null> {
+  const res = await fetch(`${backend}/admin/suppliers`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function createAdminSupplier(
+  token: string,
+  input: Record<string, string>
+): Promise<{ supplier: AdminSupplier } | { error: string }> {
+  const res = await fetch(`${backend}/admin/suppliers`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not create the supplier.') }
+  return body
+}
+
+
+export type AdminCatalogue = {
+  countries: {
+    code: string
+    name: string
+    currency_code: string
+    dial_code: string | null
+    is_active: boolean
+    is_export_destination: boolean
+    default_shipping_min_days: number | null
+    default_shipping_max_days: number | null
+    duty_display_text: string | null
+    sort_order: number
+  }[]
+  currencies: {
+    code: string
+    name: string
+    symbol: string
+    rate_to_inr: number | string
+    rate_source: string
+    rate_updated_at: string | null
+    is_active: boolean
+  }[]
+  units: { code: string; name: string; symbol: string | null; is_active: boolean; sort_order: number }[]
+  categories: {
+    id: string
+    parent_id: string | null
+    name: string
+    slug: string
+    description: string | null
+    sort_order: number
+    is_active: boolean
+  }[]
+}
+
+export async function getAdminCatalogue(token: string): Promise<AdminCatalogue | null> {
+  const res = await fetch(`${backend}/admin/catalogue`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function saveAdminCatalogue(
+  token: string,
+  input: { entity: string; action: string; data: Record<string, unknown> }
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/catalogue`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save.') }
+  return { ok: true }
+}
+
+export type AdminPriceRule = {
+  id: string
+  product_id: string
+  product_title: string
+  product_handle: string | null
+  vendor_id: string | null
+  kind: string
+  buyer_type: string
+  min_qty: number
+  max_qty: number | null
+  unit_price: number
+  currency_code: string
+  valid_from: string | null
+  valid_until: string | null
+  status: string
+  rejection_reason: string | null
+  created_at: string
+  base_prices: { currency: string; amount: number }[]
+}
+
+export type AdminPricing = {
+  rules: AdminPriceRule[]
+  policy: Record<string, any>
+  vendor_policies: {
+    id: string
+    vendor_id: string
+    max_discount_pct: number | null
+    can_offer_tiers: boolean
+    can_offer_rfq: boolean
+    can_negotiate: boolean
+    tier_max_count: number | null
+  }[]
+  vendors: { id: string; company_name: string }[]
+}
+
+export async function getAdminPricing(token: string): Promise<AdminPricing | null> {
+  const res = await fetch(`${backend}/admin/pricing`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function postAdminPricing(
+  token: string,
+  input: Record<string, unknown>
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/pricing`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save.') }
   return { ok: true }
 }

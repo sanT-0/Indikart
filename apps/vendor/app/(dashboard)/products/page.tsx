@@ -23,9 +23,14 @@ export default async function ProductsPage({
             {products.length} products in your catalog.
           </p>
         </div>
-        <Button asChild>
-          <Link href="/products/new">Add product</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/products/pricing">Tier pricing</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/products/new">Add product</Link>
+          </Button>
+        </div>
       </div>
 
       {created && (

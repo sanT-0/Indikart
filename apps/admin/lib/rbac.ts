@@ -5,7 +5,11 @@ export type AdminArea =
   | 'overview'
   | 'orders'
   | 'products'
+  | 'catalogue'
+  | 'pricing'
   | 'vendors'
+  | 'buyers'
+  | 'suppliers'
   | 'payouts'
   | 'content'
   | 'reports'
@@ -14,10 +18,10 @@ export type AdminArea =
 
 // Mirrors the backend route guards in packages/medusa/src/api/admin/*.
 export const ROLE_AREAS: Record<AdminRole, AdminArea[]> = {
-  admin: ['overview', 'orders', 'products', 'vendors', 'payouts', 'content', 'reports', 'settings', 'audit'],
-  ops: ['overview', 'orders', 'products', 'vendors', 'content'],
+  admin: ['overview', 'orders', 'products', 'catalogue', 'pricing', 'vendors', 'buyers', 'suppliers', 'payouts', 'content', 'reports', 'settings', 'audit'],
+  ops: ['overview', 'orders', 'products', 'catalogue', 'pricing', 'vendors', 'buyers', 'suppliers', 'content'],
   finance: ['overview', 'orders', 'payouts', 'reports'],
-  support: ['overview', 'orders', 'vendors'],
+  support: ['overview', 'orders', 'vendors', 'buyers', 'suppliers'],
 }
 
 export function can(role: AdminRole, area: AdminArea): boolean {

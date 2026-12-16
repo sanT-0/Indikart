@@ -87,6 +87,16 @@ export function ProductCard({ product }: { product: Product }) {
           </h3>
 
           <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{product.description}</p>
+          {((product.tierPrices?.length ?? 0) > 0 || (product.moq ?? 1) > 1) && (
+            <p className="mt-1 text-[11px] font-medium text-saffron-400">
+              {product.moq != null && product.moq > 1
+                ? `MOQ ${product.moq} ${product.unit ?? 'piece'}`
+                : 'Bulk orders supported'}
+              {(product.tierPrices?.length ?? 0) > 0
+                ? ` · from ${Math.min(...(product.tierPrices ?? []).map((t) => t.min_qty))} units pricing`
+                : ''}
+            </p>
+          )}
 
           <div className="mt-auto flex items-center justify-between border-t border-border/70 pt-3.5">
             <div className="flex items-baseline gap-2">

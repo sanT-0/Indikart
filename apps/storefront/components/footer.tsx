@@ -78,7 +78,7 @@ export function Footer() {
               href="/"
               className="inline-flex items-center rounded-xl bg-ivory-100/95 px-2.5 py-1 ring-1 ring-saffron-400/30 shadow-sm dark:bg-ivory-100"
             >
-              <img src="/brand/logo.png" alt="Indikart" className="h-7 w-auto" />
+              <img src="/brand/logo.png" alt="Indikartz" className="h-7 w-auto" />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
               {t('footer.blurb')}

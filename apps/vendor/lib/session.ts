@@ -19,3 +19,7 @@ export const requireDashboard = cache(async (): Promise<VendorDashboard> => {
   if (!data) redirect('/login')
   return data
 })
+
+export async function getVendorToken(): Promise<string | null> {
+  return (await cookies()).get(SESSION_COOKIE)?.value ?? null
+}

@@ -37,7 +37,7 @@ export async function requireAdminRole(
 ): Promise<AdminActor | null> {
   const actor = await getAdminActor(req)
   if (!actor) {
-    res.status(401).json({ message: "Sign in as an Indikart operator." })
+    res.status(401).json({ message: "Sign in as an Indikartz operator." })
     return null
   }
   if (!allowed.includes(actor.role)) {
@@ -59,6 +59,7 @@ export async function writeAudit(
 ): Promise<void> {
   const audit = req.scope.resolve("admin_audit") as any
   await audit.createAdminAuditLogs({
+    actor_type: "user",
     actor_id: actor.id,
     actor_email: actor.email,
     role: actor.role,

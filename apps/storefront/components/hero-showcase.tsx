@@ -349,7 +349,7 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Indikart Craftsmanship Story"
+          aria-label="Indikartz Craftsmanship Story"
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
         >
           <div
@@ -367,13 +367,13 @@ export function HeroShowcase({ spotlightProducts }: { spotlightProducts: Product
             </button>
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-saffron-400/30 bg-saffron-400/10 px-3 py-1 text-xs font-semibold text-saffron-300">
-              Indikart Provenance
+              Indikartz Provenance
             </span>
             <h2 className="mt-4 font-display text-2xl font-bold">
               From Indian Workshops to Doorsteps Worldwide
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-obsidian-200">
-              Every piece on Indikart is sourced directly from verified workshops across Rajasthan,
+              Every piece on Indikartz is sourced directly from verified workshops across Rajasthan,
               Tamil Nadu, West Bengal, Kerala, Gujarat, and Kashmir. Whether you order in India
               with UPI and GST billing or ship globally with duties prepaid and export HS codes
               cleared, authenticity is built into every shipment.

@@ -52,7 +52,22 @@ export default defineMiddlewares({
       ],
     },
     { matcher: "/vendor/me", middlewares: [authenticate("vendor", ["bearer", "session"])] },
+    {
+      matcher: "/store/account/{*splat}",
+      middlewares: [authenticate("customer", ["bearer", "session"])],
+    },
+    {
+      matcher: "/store/checkout/{*splat}",
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
+    },
+    {
+      matcher: "/supplier/{*splat}",
+      middlewares: [authenticate("supplier", ["bearer", "session"])],
+    },
     { matcher: "/vendor/products", middlewares: [authenticate("vendor", ["bearer", "session"])] },
+    { matcher: "/vendor/products/{*splat}", middlewares: [authenticate("vendor", ["bearer", "session"])] },
+    { matcher: "/vendor/price-rules", middlewares: [authenticate("vendor", ["bearer", "session"])] },
+    { matcher: "/vendor/catalogue", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     {
       matcher: "/vendor/orders/{*splat}",
       middlewares: [authenticate("vendor", ["bearer", "session"])],

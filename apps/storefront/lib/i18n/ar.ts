@@ -11,6 +11,9 @@ export const ar: Dict = {
     searchPlaceholder: 'ابحث عن المنتجات...',
     searchPlaceholderShort: 'ابحث عن حرفيات، منسوجات، توابل...',
     buyerHub: 'مركز المشترين في إندِكارت',
+    account: 'حسابي',
+    signIn: 'تسجيل الدخول',
+    register: 'إنشاء حساب',
     bag: 'الحقيبة',
     saved: 'المحفوظات',
     about: 'من نحن',
@@ -82,6 +85,8 @@ export const ar: Dict = {
     AE: 'الإمارات العربية المتحدة',
     DE: 'ألمانيا / الاتحاد الأوروبي',
     SG: 'سنغافورة',
+      CA: 'كندا',
+    AU: 'أستراليا',
   },
   home: {
     viewAll: 'عرض كل المنتجات',

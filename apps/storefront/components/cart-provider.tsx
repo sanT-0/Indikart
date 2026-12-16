@@ -29,6 +29,7 @@ type CartContextValue = {
   count: number
   loading: boolean
   add: (product: Product) => Promise<void>
+  addVariant: (variantId: string, quantity?: number) => Promise<void>
   setQty: (lineId: string, qty: number) => Promise<void>
   remove: (lineId: string) => Promise<void>
   clear: () => Promise<void>
@@ -69,13 +70,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return createCart()
   }, [cart])
 
+  const addVariant = useCallback(
+    async (variantId: string, quantity = 1) => {
+      if (!variantId) throw new Error('This product is not available to order yet.')
+      const active = await ensureCart()
+      setCart(await addLineItem(active.id, variantId, Math.max(1, Math.floor(quantity) || 1)))
+    },
+    [ensureCart]
+  )
+
   const add = useCallback(
     async (product: Product) => {
       if (!product.variantId) throw new Error('This product is not available to order yet.')
-      const active = await ensureCart()
-      setCart(await addLineItem(active.id, product.variantId, 1))
+      await addVariant(product.variantId, Math.max(1, product.moq ?? 1))
     },
-    [ensureCart]
+    [addVariant]
   )
 
   const setQty = useCallback(
@@ -119,12 +128,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count: (cart?.items ?? []).reduce((n, i) => n + i.quantity, 0),
       loading,
       add,
+      addVariant,
       setQty,
       remove,
       clear,
       reset,
     }),
-    [cart, loading, add, setQty, remove, clear, reset]
+    [cart, loading, add, addVariant, setQty, remove, clear, reset]
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

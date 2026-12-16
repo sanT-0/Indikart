@@ -46,7 +46,7 @@ export type OrderDoc = {
 // Seller identity comes from env so no real GSTIN/IEC is baked into the repo.
 export function sellerFromEnv(): Seller {
   return {
-    name: process.env.SELLER_LEGAL_NAME || "Indikart",
+    name: process.env.SELLER_LEGAL_NAME || "Indikartz",
     address: process.env.SELLER_ADDRESS || "Seller address not configured",
     gstin: process.env.SELLER_GSTIN || "",
     state: process.env.SELLER_STATE || "",

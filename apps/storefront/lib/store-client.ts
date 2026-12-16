@@ -6,6 +6,8 @@ export const storeReady = Boolean(base && key)
 
 export type StoreLineItem = {
   id: string
+  product_id?: string
+  variant_id?: string | null
   product_handle: string
   product_title: string
   variant_title: string | null
@@ -107,10 +109,97 @@ export type CheckoutInput = {
   city: string
   province: string
   postal_code: string
+  country_code?: string
+}
+
+export type EstimateMoney = {
+  product_total: number
+  shipping_total: number
+  handling_total: number
+  tax_total: number
+  duty_estimate: number
+  grand_total: number
+}
+
+export type CheckoutEstimate = {
+  ok: boolean
+  blocked: boolean
+  message: string | null
+  issues: {
+    product_id: string
+    variant_id: string | null
+    title: string
+    action: 'checkout' | 'rfq' | 'blocked'
+    code: string | null
+    reason: string
+  }[]
+  destination: { code: string; name: string; currency_code: string; duty_display_text: string | null } | null
+  display_currency: { code: string; rate_to_inr: number; rate_source: string; rate_captured_at: string | null }
+  charge_currency: 'INR'
+  fx: { base: 'INR'; quote: string; rate_to_inr: number; rate_source: string; rate_captured_at: string | null }
+  lines: {
+    product_id: string
+    variant_id: string | null
+    handle: string | null
+    title: string
+    quantity: number
+    unit_code: string
+    unit_price: number
+    retail_price: number
+    price_source: 'tier' | 'wholesale' | 'retail'
+    price_rule_id: string | null
+    line_total: number
+    display_unit_price: number
+    display_line_total: number
+    action: 'checkout' | 'rfq' | 'blocked'
+    code: string | null
+    reason: string | null
+  }[]
+  breakdown: { base: EstimateMoney; display: EstimateMoney }
+  shipping: {
+    method: 'manual'
+    allowed: boolean
+    blocked_reason: string | null
+    min_days: number | null
+    max_days: number | null
+  }
+}
+
+async function storefrontPost(path: string, payload: unknown) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const body = await res.json().catch(() => ({}))
+  return { ok: res.ok, status: res.status, body }
+}
+
+export function estimateCheckout(payload: {
+  cart_id?: string
+  items?: { product_id: string; variant_id?: string | null; quantity: number }[]
+  country_code: string
+  postal_code?: string
+  currency?: string
+}): Promise<{ ok: boolean; status: number; body: { estimate?: CheckoutEstimate; message?: string } }> {
+  return storefrontPost('/api/checkout/estimate', payload)
+}
+
+export function prepareCheckout(payload: {
+  cart_id: string
+  country_code: string
+  postal_code?: string
+  currency?: string
+}): Promise<{
+  ok: boolean
+  status: number
+  body: { ok?: boolean; blocked?: boolean; message?: string; estimate?: CheckoutEstimate }
+}> {
+  return storefrontPost('/api/checkout/prepare', payload)
 }
 
 export async function checkout(cartId: string, input: CheckoutInput): Promise<StoreOrder> {
-  const address = { ...input, country_code: 'in' }
+  const address = { ...input, country_code: (input.country_code || 'in').toLowerCase() }
 
   await call(`/store/carts/${cartId}`, {
     method: 'POST',

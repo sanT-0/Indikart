@@ -71,7 +71,7 @@ export async function indexProducts(scope: any, productIds: string[]) {
         title: p.title,
         description: p.description ?? "",
         category: p.metadata?.category ?? "Uncategorized",
-        vendor: p.vendor?.company_name ?? "Indikart",
+        vendor: p.vendor?.company_name ?? "Indikartz",
         origin: p.metadata?.origin ?? "India",
         price_inr: prices.find((x) => x.currency_code === "inr")?.amount ?? 0,
         price_usd: prices.find((x) => x.currency_code === "usd")?.amount ?? 0,

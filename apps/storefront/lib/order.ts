@@ -16,6 +16,22 @@ export type OrderStatus = {
   total: number
   items: { title: string; quantity: number; total: number }[]
   shipments: OrderShipment[]
+  finance?: {
+    charge_currency: string
+    display_currency: string
+    exchange_rate: number
+    rate_source: string
+    destination_country_code: string | null
+    breakdown: {
+      product_total: number
+      shipping_total: number
+      handling_total: number
+      tax_total: number
+      duty_estimate: number
+      grand_total: number
+    }
+    display_totals: Record<string, number> | null
+  } | null
 }
 
 /** Returns null when the order/email pair doesn't match or the backend is down. */

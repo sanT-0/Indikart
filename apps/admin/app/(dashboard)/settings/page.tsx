@@ -17,7 +17,7 @@ export default async function SettingsPage() {
         <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted-foreground">Store name</dt>
-            <dd className="mt-1 text-sm font-medium">Indikart</dd>
+            <dd className="mt-1 text-sm font-medium">Indikartz</dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted-foreground">Default currency</dt>

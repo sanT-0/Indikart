@@ -74,6 +74,21 @@ export const Shipment = model.define("shipment", {
   manifest_url: model.text().nullable(),
 })
 
+export const CountryShippingRule = model.define("country_shipping_rule", {
+  id: model.id({ prefix: "csr" }).primaryKey(),
+  country_code: model.text(),
+  business_model: model.text().nullable(),
+  is_allowed: model.boolean().default(true),
+  shipping_fee: model.number().default(0),
+  handling_fee: model.number().default(0),
+  duty_pct: model.float().default(0),
+  tax_pct: model.float().default(0),
+  min_days: model.number().nullable(),
+  max_days: model.number().nullable(),
+  blocked_reason: model.text().nullable(),
+  updated_by: model.text().nullable(),
+})
+
 export const TrackingEvent = model.define("tracking_event", {
   id: model.id({ prefix: "tevent" }).primaryKey(),
   shipment_id: model.text(),

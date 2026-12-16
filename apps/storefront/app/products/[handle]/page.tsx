@@ -8,6 +8,7 @@ import { PdpShippingEstimator } from '@/components/pdp-shipping-estimator'
 import { ProductCard } from '@/components/product-card'
 import { products } from '@/lib/products'
 import { getCatalog, getProductByHandle } from '@/lib/live-products'
+import { fetchStoreCatalogue } from '@/lib/catalog'
 import { getT } from '@/lib/i18n/server'
 
 export const revalidate = 60
@@ -33,9 +34,19 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
   const product = await getProductByHandle(handle)
   if (!product) notFound()
 
-  const related = (await getCatalog())
+  const [catalog, storeCatalogue] = await Promise.all([getCatalog(), fetchStoreCatalogue()])
+  const related = catalog
     .filter((p) => p.category === product.category && p.handle !== product.handle)
     .slice(0, 4)
+  const destinations =
+    storeCatalogue?.countries
+      .filter((c) => c.is_export_destination)
+      .map((c) => ({
+        code: c.code,
+        name: c.name,
+        min_days: c.min_days,
+        max_days: c.max_days,
+      })) ?? []
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -139,12 +150,50 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
 
           <div className="mt-6">
             <AddToCart product={product} />
+            {product.moq && product.moq > 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Sold per {product.unit ?? 'piece'} · Minimum order {product.moq} {product.unit ?? 'piece'}
+              </p>
+            )}
           </div>
+
+          {product.tierPrices && product.tierPrices.length > 0 && (
+            <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
+              <h2 className="border-b border-border px-4 py-3 text-xs font-semibold uppercase tracking-wider text-saffron-400">
+                Wholesale &amp; quantity pricing
+              </h2>
+              <table className="w-full text-sm">
+                <thead className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">Quantity</th>
+                    <th className="px-4 py-2 font-medium">Unit price</th>
+                    <th className="px-4 py-2 font-medium">Buyers</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {product.tierPrices.map((tier, index) => (
+                    <tr key={index}>
+                      <td className="px-4 py-2">
+                        {tier.min_qty}{tier.max_qty != null ? `–${tier.max_qty}` : '+'} units
+                      </td>
+                      <td className="px-4 py-2 font-semibold">
+                        {tier.currency_code.toUpperCase()} {(tier.unit_price / 100).toFixed(2)}
+                      </td>
+                      <td className="px-4 py-2 text-xs text-muted-foreground">
+                        {tier.buyer_type === 'business' ? 'Business buyers' : 'All buyers'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <PdpShippingEstimator
             priceInr={product.priceInr}
             priceUsd={product.priceUsd}
             exportable={product.exportable}
+            destinations={destinations}
           />
 
           <dl className="mt-7 grid grid-cols-2 gap-4 rounded-2xl border border-border bg-card p-5 text-sm sm:grid-cols-4">
@@ -155,6 +204,8 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
               label={t('pdp.exportReady')}
               value={product.exportable ? t('pdp.exportYes') : t('pdp.indiaOnly')}
             />
+            {product.unit && <Spec label="Unit" value={product.unit} />}
+            {product.moq != null && <Spec label="MOQ" value={String(product.moq)} />}
           </dl>
 
           <div className="mt-6 rounded-2xl border border-saffron-400/20 bg-muted/40 p-5">

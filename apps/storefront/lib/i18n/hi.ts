@@ -10,6 +10,9 @@ export const hi: Dict = {
     searchPlaceholder: 'उत्पाद खोजें...',
     searchPlaceholderShort: 'हस्तशिल्प, वस्त्र, मसाले खोजें...',
     buyerHub: 'इंडिकार्ट खरीदार केंद्र',
+    account: 'मेरा खाता',
+    signIn: 'साइन इन',
+    register: 'खाता बनाएँ',
     bag: 'बैग',
     saved: 'सेव किए गए',
     about: 'हमारे बारे में',
@@ -81,6 +84,8 @@ export const hi: Dict = {
     AE: 'संयुक्त अरब अमीरात',
     DE: 'जर्मनी / EU',
     SG: 'सिंगापुर',
+      CA: 'कनाडा',
+    AU: 'ऑस्ट्रेलिया',
   },
   home: {
     viewAll: 'सभी उत्पाद देखें',

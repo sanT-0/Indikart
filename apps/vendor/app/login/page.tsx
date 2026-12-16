@@ -12,7 +12,7 @@ export default async function LoginPage({
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
       <div className="rounded-2xl border border-border bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikart</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikartz</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Vendor sign in</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Manage your catalog, orders and payouts.
@@ -55,7 +55,7 @@ export default async function LoginPage({
 
         {process.env.NODE_ENV !== 'production' && (
           <p className="mt-6 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-            Seeded demo: <code>vendor1@indikart.test</code> / <code>Indikart@123</code> (change
+            Seeded demo: <code>vendor1@indikart.test</code> / <code>Indikartz@123</code> (change
             the number for another vendor).
           </p>
         )}

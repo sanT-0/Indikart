@@ -6,6 +6,8 @@ import {
   createShippingOptionsWorkflow,
   createStockLocationsWorkflow,
   createUsersWorkflow,
+  deleteRegionsWorkflow,
+  updateRegionsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
@@ -122,6 +124,140 @@ export default async function seed({ container }: { container: any }) {
   ]
   for (const operator of OPERATORS) await ensureOperator(operator.email, operator.role)
 
+  // Demo buyers + supplier for local development. Idempotent.
+  const BUYER_PASSWORD = "Buyer@123"
+  const customerService = container.resolve(Modules.CUSTOMER) as any
+  const buyerService = container.resolve("buyer") as any
+  const supplierService = container.resolve("supplier") as any
+
+  const ensureBuyer = async (
+    email: string,
+    names: { first_name: string; last_name: string },
+    extra: { phone?: string; company?: string; business?: Record<string, any> }
+  ) => {
+    const [existingCustomer] = await customerService.listCustomers({ email })
+    let customer = existingCustomer
+    let authIdentityId: string | null = null
+    const [existingIdentity] = await authService.listProviderIdentities({ entity_id: email })
+    if (!existingIdentity) {
+      const [identity] = await authService.createAuthIdentities([
+        {
+          app_metadata: {},
+          provider_identities: [
+            {
+              provider: "emailpass",
+              entity_id: email,
+              provider_metadata: { password: await hashPassword(BUYER_PASSWORD) },
+            },
+          ],
+        },
+      ])
+      authIdentityId = identity.id
+    }
+    if (!customer) {
+      customer = await customerService.createCustomers({
+        email,
+        first_name: names.first_name,
+        last_name: names.last_name,
+        phone: extra.phone ?? null,
+        company_name: extra.company ?? null,
+        has_account: true,
+      })
+    }
+    if (authIdentityId) {
+      await authService.updateAuthIdentities({
+        id: authIdentityId,
+        app_metadata: { customer_id: customer.id },
+      })
+    }
+    const [profile] = await buyerService.listBuyerProfiles({ customer_id: customer.id })
+    if (!profile) {
+      await buyerService.createBuyerProfiles({
+        customer_id: customer.id,
+        buyer_type: "individual",
+        phone: extra.phone ?? null,
+        preferred_country: "IN",
+        preferred_currency: "INR",
+      })
+    }
+    if (extra.business) {
+      const [business] = await buyerService.listBusinessProfiles({ customer_id: customer.id })
+      if (!business) {
+        await buyerService.createBusinessProfiles({
+          customer_id: customer.id,
+          verified: false,
+          ...extra.business,
+        })
+      }
+    }
+  }
+
+  await ensureBuyer(
+    "buyer1@indikart.test",
+    { first_name: "Aarav", last_name: "Mehta" },
+    { phone: "+91 98765 43210" }
+  )
+  await ensureBuyer(
+    "business1@indikart.test",
+    { first_name: "Olivia", last_name: "Hart" },
+    {
+      phone: "+44 20 7946 0100",
+      company: "Thames Spice Trading Ltd",
+      business: {
+        company_name: "Thames Spice Trading Ltd",
+        business_type: "wholesaler",
+        registration_number: "UK-09384721",
+        tax_id: "GB123456789",
+        country_code: "GB",
+        contact_name: "Olivia Hart",
+        contact_phone: "+44 20 7946 0100",
+      },
+    }
+  )
+
+  // Demo supplier login for apps/supplier (merchant-exporter purchase orders later).
+  const SUPPLIER_PASSWORD = "Supplier@123"
+  const ensureSupplier = async (email: string, companyName: string) => {
+    let [supplier] = await supplierService.listSuppliers({ email })
+    if (!supplier) {
+      supplier = await supplierService.createSuppliers({
+        company_name: companyName,
+        contact_name: "Rohan Iyer",
+        email,
+        phone: "+91 22 5555 0100",
+        pan: "AABCS1234C",
+        gstin: "27AABCS1234C1Z5",
+        address: "Plot 14, MIDC Industrial Area",
+        city: "Mumbai",
+        state: "Maharashtra",
+        postal_code: "400093",
+        country_code: "IN",
+        status: "active",
+      })
+    }
+    const [existingIdentity] = await authService.listProviderIdentities({ entity_id: email })
+    if (!existingIdentity) {
+      const [identity] = await authService.createAuthIdentities([
+        {
+          app_metadata: { supplier_id: supplier.id },
+          provider_identities: [
+            {
+              provider: "emailpass",
+              entity_id: email,
+              provider_metadata: { password: await hashPassword(SUPPLIER_PASSWORD) },
+            },
+          ],
+        },
+      ])
+      await supplierService.createSupplierAccounts({
+        supplier_id: supplier.id,
+        auth_identity_id: identity.id,
+        email,
+      })
+    }
+  }
+  await ensureSupplier("supplier1@indikart.test", "Indikartz Partner Mills")
+
   // Links are idempotent-safe: a duplicate just means the row already exists.
   const safeLink = async (payload: any) => {
     try {
@@ -144,22 +280,33 @@ export default async function seed({ container }: { container: any }) {
       })
     ).result[0].id
 
-  // Regions (one per currency so both price sets resolve)
+  // One INR region covers India + all export destinations, so checkout charges
+  // in INR regardless of destination. Other seeded currency regions are removed
+  // because Medusa only allows a country in one region.
+  const REGION_COUNTRIES = ["in", "gb", "us", "ca", "ae", "au"]
   const { data: regions } = await query.graph({ entity: "region", fields: ["id", "currency_code"] })
   const regionByCurrency: Record<string, string> = {}
   for (const r of regions as any[]) {
     regionByCurrency[r.currency_code] = r.id
   }
-  for (const [currency_code, name, country] of [
-    ["inr", "India", "in"],
-    ["usd", "United States", "us"],
-  ] as const) {
-    if (!regionByCurrency[currency_code]) {
-      const { result } = await createRegionsWorkflow(container).run({
-        input: { regions: [{ name, currency_code, countries: [country] }] },
-      })
-      regionByCurrency[currency_code] = result[0].id
+  for (const r of regions as any[]) {
+    if (r.currency_code !== "inr") {
+      await deleteRegionsWorkflow(container).run({ input: { ids: [r.id] } })
+      delete regionByCurrency[r.currency_code]
     }
+  }
+  if (!regionByCurrency.inr) {
+    const { result } = await createRegionsWorkflow(container).run({
+      input: { regions: [{ name: "India & Export", currency_code: "inr", countries: REGION_COUNTRIES }] },
+    })
+    regionByCurrency.inr = result[0].id
+  } else {
+    await updateRegionsWorkflow(container).run({
+      input: {
+        selector: { id: regionByCurrency.inr },
+        update: { countries: REGION_COUNTRIES },
+      },
+    })
   }
   const indiaRegionId = regionByCurrency.inr
 
@@ -427,6 +574,136 @@ export default async function seed({ container }: { container: any }) {
         export_policy: "free",
       })
     }
+  }
+
+  // Indikartz Phase 2: taxonomy, catalog extensions, pricing policy.
+  const taxonomyService = container.resolve("taxonomy") as any
+  const catalogService = container.resolve("catalog_extension") as any
+  const pricingService = container.resolve("pricing_extension") as any
+
+  const COUNTRIES = [
+    { code: "IN", name: "India", currency_code: "inr", dial_code: "+91", is_export_destination: false, default_shipping_min_days: 2, default_shipping_max_days: 6, sort_order: 1, duty_display_text: "GST included" },
+    { code: "GB", name: "United Kingdom", currency_code: "gbp", dial_code: "+44", is_export_destination: true, default_shipping_min_days: 4, default_shipping_max_days: 6, sort_order: 2, duty_display_text: "DDP — duties included" },
+    { code: "US", name: "United States", currency_code: "usd", dial_code: "+1", is_export_destination: true, default_shipping_min_days: 5, default_shipping_max_days: 7, sort_order: 3, duty_display_text: "DDP — duties included" },
+    { code: "CA", name: "Canada", currency_code: "cad", dial_code: "+1", is_export_destination: true, default_shipping_min_days: 5, default_shipping_max_days: 8, sort_order: 4, duty_display_text: "DDP — duties included" },
+    { code: "AE", name: "United Arab Emirates", currency_code: "aed", dial_code: "+971", is_export_destination: true, default_shipping_min_days: 3, default_shipping_max_days: 5, sort_order: 5, duty_display_text: "DDP — duties included" },
+    { code: "AU", name: "Australia", currency_code: "aud", dial_code: "+61", is_export_destination: true, default_shipping_min_days: 6, default_shipping_max_days: 9, sort_order: 6, duty_display_text: "DDP — duties included" },
+  ]
+  for (const c of COUNTRIES) {
+    const [existing] = await taxonomyService.listTaxonomyCountries({ code: c.code })
+    if (!existing) await taxonomyService.createTaxonomyCountries(c)
+    else if (existing.currency_code !== c.currency_code.toUpperCase()) {
+      await taxonomyService.updateTaxonomyCountries({
+        code: c.code,
+        currency_code: c.currency_code.toUpperCase(),
+      })
+    }
+  }
+
+  const CURRENCIES = [
+    { code: "INR", name: "Indian Rupee", symbol: "₹", rate_to_inr: 1 },
+    { code: "GBP", name: "British Pound", symbol: "£", rate_to_inr: 106 },
+    { code: "USD", name: "US Dollar", symbol: "$", rate_to_inr: 84 },
+    { code: "CAD", name: "Canadian Dollar", symbol: "CA$", rate_to_inr: 61 },
+    { code: "AED", name: "UAE Dirham", symbol: "د.إ", rate_to_inr: 22.9 },
+    { code: "AUD", name: "Australian Dollar", symbol: "A$", rate_to_inr: 55 },
+  ]
+  for (const c of CURRENCIES) {
+    const [existing] = await taxonomyService.listTaxonomyCurrencies({ code: c.code })
+    if (!existing) {
+      await taxonomyService.createTaxonomyCurrencies({ ...c, rate_source: "manual", rate_updated_at: new Date() })
+    }
+  }
+
+  const UNITS = [
+    { code: "piece", name: "Piece", symbol: "pc", sort_order: 1 },
+    { code: "packet", name: "Packet", symbol: "pkt", sort_order: 2 },
+    { code: "box", name: "Box", symbol: "box", sort_order: 3 },
+    { code: "carton", name: "Carton", symbol: "ctn", sort_order: 4 },
+    { code: "set", name: "Set", symbol: "set", sort_order: 5 },
+    { code: "kg", name: "Kilogram", symbol: "kg", sort_order: 6 },
+    { code: "gram", name: "Gram", symbol: "g", sort_order: 7 },
+    { code: "litre", name: "Litre", symbol: "L", sort_order: 8 },
+    { code: "metre", name: "Metre", symbol: "m", sort_order: 9 },
+  ]
+  for (const u of UNITS) {
+    const [existing] = await taxonomyService.listUnitOfMeasures({ code: u.code })
+    if (!existing) await taxonomyService.createUnitOfMeasures(u)
+  }
+
+  const slugify = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")
+
+  const { data: allProducts } = await query.graph({
+    entity: "product",
+    fields: ["id", "handle", "title", "metadata"],
+  })
+  const categoryNames = ["Handicrafts", "Textiles", "Spices & Tea", "Ayurveda", "Home"]
+  for (const product of allProducts as any[]) {
+    const name = String(product.metadata?.category ?? "").trim()
+    if (name && !categoryNames.includes(name)) categoryNames.push(name)
+  }
+  const categoryByName = new Map<string, any>()
+  for (const [index, name] of categoryNames.entries()) {
+    const slug = slugify(name) || `category-${index}`
+    const [existing] = await catalogService.listCategories({ slug })
+    const category = existing ?? (await catalogService.createCategories({ name, slug, sort_order: index + 1, is_active: true }))
+    categoryByName.set(name, category)
+  }
+
+  for (const product of allProducts as any[]) {
+    const name = String(product.metadata?.category ?? "").trim()
+    const category = name ? categoryByName.get(name) : undefined
+    if (category) {
+      const [existingLink] = await catalogService.listProductCategoryLinks({
+        product_id: product.id,
+        category_id: category.id,
+      })
+      if (!existingLink) {
+        await catalogService.createProductCategoryLinks({
+          product_id: product.id,
+          category_id: category.id,
+        })
+      }
+    }
+    const [existingExt] = await catalogService.listProductExtensions({ product_id: product.id })
+    if (!existingExt) {
+      await catalogService.createProductExtensions({
+        product_id: product.id,
+        unit_code: "piece",
+        moq: 1,
+        is_exportable: true,
+        negotiated_pricing_allowed: true,
+      })
+    }
+  }
+
+  const PRICING_POLICY: Record<string, any> = {
+    tiers_enabled: true,
+    tier_max_count: 5,
+    min_tier_qty: 2,
+    max_discount_pct: 40,
+    negotiated_pricing_enabled: true,
+    business_discount_requires_verification: true,
+  }
+  for (const [key, value] of Object.entries(PRICING_POLICY)) {
+    const [existing] = await pricingService.listPricingPolicies({ key })
+    if (!existing) await pricingService.createPricingPolicies({ key, value })
+  }
+
+  // Phase 3: manual per-country shipping/handling/duty rules (INR minor units).
+  const shippingService = container.resolve("shipping") as any
+  const COUNTRY_SHIPPING = [
+    { country_code: "IN", is_allowed: true, shipping_fee: 0, handling_fee: 0, duty_pct: 0, tax_pct: 0, min_days: 2, max_days: 6 },
+    { country_code: "GB", is_allowed: true, shipping_fee: 149900, handling_fee: 4900, duty_pct: 5, tax_pct: 0, min_days: 4, max_days: 6 },
+    { country_code: "US", is_allowed: true, shipping_fee: 199900, handling_fee: 4900, duty_pct: 5, tax_pct: 0, min_days: 5, max_days: 7 },
+    { country_code: "CA", is_allowed: true, shipping_fee: 179900, handling_fee: 4900, duty_pct: 5, tax_pct: 0, min_days: 5, max_days: 8 },
+    { country_code: "AE", is_allowed: true, shipping_fee: 99900, handling_fee: 2900, duty_pct: 5, tax_pct: 0, min_days: 3, max_days: 5 },
+    { country_code: "AU", is_allowed: true, shipping_fee: 249900, handling_fee: 4900, duty_pct: 5, tax_pct: 0, min_days: 6, max_days: 9 },
+  ]
+  for (const rule of COUNTRY_SHIPPING) {
+    const [existing] = await shippingService.listCountryShippingRules({ country_code: rule.country_code })
+    if (!existing) await shippingService.createCountryShippingRules({ ...rule, business_model: null })
   }
 
   logger.info("Seed complete.")
