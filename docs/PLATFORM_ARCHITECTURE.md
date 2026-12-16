@@ -20,10 +20,10 @@ Keep the working stack. Do **not** migrate to Vite + Cloudflare Workers/D1.
 | Payments | Stripe (international) + Razorpay (India) | Add as Medusa payment providers or dedicated module with webhook endpoint |
 | Shipping | Shiprocket / ClickPost adapter behind `ShippingProvider` interface | Spec-compatible, no live credentials yet |
 | Email | Resend behind `Mailer` interface with templates | Spec asks for Resend |
-| Hosting | Vercel (3–4 Next apps), Railway (Medusa + Redis), managed Postgres, R2 | Solo-friendly; no container ops |
+| Hosting | Cloudflare Workers via OpenNext + GitHub Actions (Next.js apps), Railway (Medusa), managed Postgres, R2 | Solo-friendly; no container ops |
 | PDFs | `pdfkit` (existing) | Extend existing invoice engine |
 
-Why not the spec's preferred Cloudflare stack: the existing codebase already implements ~40% of the spec on Medusa/Next/Postgres; Medusa cannot run on Workers/D1, and the spec explicitly says not to migrate unnecessarily. Cloudflare is used for R2 and can host nothing else.
+Why not the spec's preferred Cloudflare stack: the existing codebase already implements ~40% of the spec on Medusa/Next/Postgres; Medusa cannot run on Workers/D1, and the spec explicitly says not to migrate unnecessarily. The Next.js frontends deploy to Cloudflare Workers via OpenNext; Medusa, Postgres, Redis and Meilisearch stay on their own hosting, with R2 for files.
 
 ---
 

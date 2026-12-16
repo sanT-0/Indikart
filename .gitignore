@@ -16,6 +16,9 @@ npm-debug.log*
 
 .turbo/
 .medusa/
+.open-next/
+.wrangler/
+.dev.vars
 .storybook-static/
 tsconfig.tsbuildinfo
 

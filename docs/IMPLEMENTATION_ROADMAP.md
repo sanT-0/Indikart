@@ -5,7 +5,7 @@ Status: active plan. Each phase ships working, tested code before the next start
 
 Decisions already taken:
 - Brand: **Indikartz** user-facing; internal `@indikart/*` package names stay.
-- Stack: Medusa v2 + Next.js 16 + Postgres + Redis + Meilisearch (no Cloudflare/Vite migration); R2 for files, Resend for email, Stripe + Razorpay for payments, Shiprocket/ClickPost for shipping.
+- Stack: Medusa v2 + Next.js 16 + Postgres + Redis + Meilisearch (no Vite/Vite-on-Workers migration; Next.js apps deploy to Cloudflare Workers via OpenNext, Medusa stays on Node/Railway); R2 for files, Resend for email, Stripe + Razorpay for payments, Shiprocket/ClickPost for shipping.
 - India domestic stays alongside export.
 - Additive migrations only; existing orders/vendors/products/payouts preserved.
 - Identity before catalogue/pricing.
