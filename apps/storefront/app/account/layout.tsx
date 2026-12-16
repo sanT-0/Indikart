@@ -7,6 +7,7 @@ export const metadata = { title: 'My account' }
 const NAV = [
   { href: '/account', label: 'Profile' },
   { href: '/account/orders', label: 'Orders' },
+  { href: '/account/rfqs', label: 'Quotations' },
   { href: '/account/addresses', label: 'Addresses' },
   { href: '/account/business', label: 'Business profile' },
 ]

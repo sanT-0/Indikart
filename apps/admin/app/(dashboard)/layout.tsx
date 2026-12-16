@@ -5,6 +5,7 @@ import { can, type AdminArea } from '@/lib/rbac'
 const NAV: { href: string; label: string; icon: string; area: AdminArea }[] = [
   { href: '/', label: 'Overview', icon: '📊', area: 'overview' },
   { href: '/orders', label: 'Orders', icon: '📦', area: 'orders' },
+  { href: '/rfqs', label: 'RFQs', icon: '📝', area: 'rfqs' },
   { href: '/products', label: 'Products', icon: '🏷️', area: 'products' },
   { href: '/catalogue', label: 'Catalogue', icon: '🗂️', area: 'catalogue' },
   { href: '/pricing', label: 'Pricing', icon: '🏷️', area: 'pricing' },

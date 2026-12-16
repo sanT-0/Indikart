@@ -57,6 +57,18 @@ export default defineMiddlewares({
       middlewares: [authenticate("customer", ["bearer", "session"])],
     },
     {
+      matcher: "/store/rfqs",
+      middlewares: [authenticate("customer", ["bearer", "session"])],
+    },
+    {
+      matcher: "/vendor/rfqs",
+      middlewares: [authenticate("vendor", ["bearer", "session"])],
+    },
+    {
+      matcher: "/vendor/rfqs/{*splat}",
+      middlewares: [authenticate("vendor", ["bearer", "session"])],
+    },
+    {
       matcher: "/store/checkout/{*splat}",
       middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
     },

@@ -245,3 +245,136 @@ export async function shipVendorOrder(
   if (!res.ok) return { error: String(body.message ?? 'Could not save the shipment.') }
   return { ok: true }
 }
+
+export type VendorRfqSummary = {
+  id: string
+  number: string
+  status: string
+  created_at: string
+  destination_country: string
+  destination_city: string | null
+  target_currency: string
+  incoterms: string | null
+  contact_email: string
+  company_name: string | null
+  notes: string | null
+  converted_order_id: string | null
+  items: {
+    id: string
+    product_id: string
+    variant_id: string | null
+    title: string
+    quantity: number
+    unit_code: string
+    retail_price: number
+  }[]
+  latest_quotation: {
+    id: string
+    version: number
+    status: string
+    total_inr: number | string
+    valid_until: string
+  } | null
+}
+
+export type VendorQuotation = {
+  id: string
+  rfq_id: string
+  version: number
+  status: string
+  total_inr: number | string
+  subtotal_inr: number | string
+  shipping_inr: number | string
+  handling_inr: number | string
+  duty_inr: number | string
+  tax_inr: number | string
+  incoterms: string | null
+  delivery_min_days: number | null
+  delivery_max_days: number | null
+  delivery_text: string | null
+  valid_until: string
+  notes: string | null
+  terms: string | null
+  expired: boolean
+  created_at: string
+  items: {
+    id: string
+    rfq_item_id: string | null
+    title: string
+    quantity: number
+    unit_price: number | string
+    line_total: number | string
+    lead_time_days: number | null
+  }[]
+}
+
+export type VendorRfqDetail = {
+  rfq: {
+    id: string
+    number: string
+    status: string
+    created_at: string
+    contact_email: string
+    contact_name: string | null
+    company_name: string | null
+    contact_phone: string | null
+    destination_country: string
+    destination_city: string | null
+    destination_postal_code: string | null
+    shipping_address: Record<string, string | null> | null
+    incoterms: string | null
+    target_currency: string
+    fx_rate_to_inr: number
+    notes: string | null
+    converted_order_id: string | null
+    converted_order_display_id: number | null
+  }
+  items: (VendorRfqSummary['items'][number] & { notes?: string | null })[]
+  quotations: VendorQuotation[]
+  events: {
+    id: string
+    quotation_id: string | null
+    event: string
+    actor_type: string
+    actor_email: string | null
+    note: string | null
+    created_at: string
+  }[]
+  attachments: { id: string; file_name: string; mime_type: string; byte_size: number; created_at: string }[]
+}
+
+export async function getVendorRfqs(
+  token: string
+): Promise<{ rfqs: VendorRfqSummary[] } | null> {
+  const res = await fetch(`${backend}/vendor/rfqs`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function getVendorRfq(token: string, id: string): Promise<VendorRfqDetail | null> {
+  const res = await fetch(`${backend}/vendor/rfqs/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function createVendorQuotation(
+  token: string,
+  rfqId: string,
+  input: Record<string, unknown>
+): Promise<{ quotation: { id: string; version: number } } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/rfqs/${encodeURIComponent(rfqId)}/quotations`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not send the quotation.') }
+  return { quotation: body.quotation }
+}

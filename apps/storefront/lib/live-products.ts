@@ -40,9 +40,12 @@ function fromApi(p: ApiCatalogProduct): Product {
     image: bundled?.image,
     rating: bundled?.rating ?? 4.9,
     reviewCount: bundled?.reviewCount ?? 18,
+    id: p.id,
     variantId: p.variant_id ?? undefined,
     unit: p.extension?.unit_code,
     moq: p.extension?.moq,
+    rfqOnly: p.extension?.rfq_only ?? false,
+    rfqRequiredAbove: p.extension?.rfq_required_above ?? null,
     tierPrices: p.tier_prices?.map((tier) => ({
       min_qty: tier.min_qty,
       max_qty: tier.max_qty,

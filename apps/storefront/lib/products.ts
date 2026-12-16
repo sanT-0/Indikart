@@ -22,9 +22,12 @@ export type Product = {
   rating?: number
   reviewCount?: number
   // Only present when the product came from the live backend.
+  id?: string
   variantId?: string
   unit?: string
   moq?: number
+  rfqOnly?: boolean
+  rfqRequiredAbove?: number | null
   tierPrices?: {
     min_qty: number
     max_qty: number | null

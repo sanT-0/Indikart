@@ -511,3 +511,208 @@ export async function postAdminPricing(
   if (!res.ok) return { error: String(body.message ?? 'Could not save.') }
   return { ok: true }
 }
+
+export type AdminRfqSummary = {
+  id: string
+  number: string
+  status: string
+  created_at: string
+  contact_email: string
+  company_name: string | null
+  contact_name: string | null
+  buyer_type: string
+  destination_country: string
+  target_currency: string
+  incoterms: string | null
+  path_reason: string | null
+  assigned_vendor_id: string | null
+  assigned_vendor_name: string | null
+  assigned_user_id: string | null
+  converted_order_id: string | null
+  items: {
+    id: string
+    title: string
+    quantity: number
+    unit_code: string
+    vendor_id: string | null
+    vendor_name: string | null
+  }[]
+  latest_quotation: {
+    id: string
+    version: number
+    status: string
+    total_inr: number | string
+    display_currency: string
+    vendor_id: string | null
+    vendor_name: string | null
+    valid_until: string
+  } | null
+}
+
+export type AdminRfqQuotation = {
+  id: string
+  rfq_id: string
+  vendor_id: string | null
+  vendor_name: string | null
+  version: number
+  status: string
+  created_by_type: string
+  created_by_email: string | null
+  display_currency: string
+  fx_rate_to_inr: number
+  subtotal_inr: number | string
+  shipping_inr: number | string
+  handling_inr: number | string
+  duty_inr: number | string
+  tax_inr: number | string
+  total_inr: number | string
+  incoterms: string | null
+  delivery_min_days: number | null
+  delivery_max_days: number | null
+  delivery_text: string | null
+  valid_until: string
+  notes: string | null
+  terms: string | null
+  expired: boolean
+  created_at: string
+  created_by_id: string | null
+  items: {
+    id: string
+    rfq_item_id: string | null
+    title: string
+    quantity: number
+    unit_price: number | string
+    line_total: number | string
+    lead_time_days: number | null
+  }[]
+}
+
+export type AdminRfqDetail = {
+  rfq: {
+    id: string
+    number: string
+    status: string
+    created_at: string
+    customer_id: string | null
+    contact_email: string
+    contact_name: string | null
+    company_name: string | null
+    contact_phone: string | null
+    buyer_type: string
+    destination_country: string
+    destination_city: string | null
+    destination_postal_code: string | null
+    shipping_address: Record<string, string | null> | null
+    incoterms: string | null
+    target_currency: string
+    fx_rate_to_inr: number
+    path_reason: string | null
+    source: string
+    assigned_vendor_id: string | null
+    assigned_vendor_name: string | null
+    assigned_user_id: string | null
+    notes: string | null
+    converted_order_id: string | null
+    converted_at: string | null
+    converted_order_display_id: number | null
+  }
+  items: {
+    id: string
+    product_id: string
+    variant_id: string | null
+    vendor_id: string | null
+    vendor_name: string | null
+    title: string
+    handle: string | null
+    quantity: number
+    unit_code: string
+    retail_price: number | string
+    line_reason: string | null
+    notes: string | null
+  }[]
+  quotations: AdminRfqQuotation[]
+  events: {
+    id: string
+    quotation_id: string | null
+    event: string
+    actor_type: string
+    actor_id: string | null
+    actor_email: string | null
+    note: string | null
+    data: Record<string, unknown> | null
+    created_at: string
+  }[]
+  attachments: {
+    id: string
+    file_name: string
+    mime_type: string
+    byte_size: number
+    created_at: string
+  }[]
+}
+
+export async function getAdminRfqs(
+  token: string,
+  status?: string
+): Promise<{ rfqs: AdminRfqSummary[]; count: number } | null> {
+  const qs = new URLSearchParams()
+  if (status) qs.set('status', status)
+  const res = await fetch(`${backend}/admin/rfqs?${qs}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function getAdminRfqDetail(token: string, id: string): Promise<AdminRfqDetail | null> {
+  const res = await fetch(`${backend}/admin/rfqs/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function getAdminRfqOperators(
+  token: string
+): Promise<{ operators: { id: string; email: string; role: string }[] } | null> {
+  const res = await fetch(`${backend}/admin/rfqs/operators`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+async function adminRfqPost(
+  token: string,
+  path: string,
+  payload: Record<string, unknown>
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save.') }
+  return { ok: true }
+}
+
+export function adminAssignRfq(token: string, id: string, input: Record<string, unknown>) {
+  return adminRfqPost(token, `/admin/rfqs/${encodeURIComponent(id)}/assign`, input)
+}
+
+export function adminQuoteRfq(token: string, id: string, input: Record<string, unknown>) {
+  return adminRfqPost(token, `/admin/rfqs/${encodeURIComponent(id)}/quotations`, input)
+}
+
+export function adminOverrideRfq(token: string, id: string, input: Record<string, unknown>) {
+  return adminRfqPost(token, `/admin/rfqs/${encodeURIComponent(id)}/override`, input)
+}
+
+export function adminExpireRfqs(token: string) {
+  return adminRfqPost(token, '/admin/rfqs/expire', {})
+}

@@ -117,6 +117,11 @@ export default function CheckoutPage() {
   const money = (minor: number) => formatCurrency(Number(minor || 0) / 100, displayCode, locale)
   const display = estimate?.breakdown.display
   const blocked = Boolean(estimate?.blocked)
+  const issues = estimate?.issues ?? []
+  const rfqIssues = issues.filter((issue) => issue.action === 'rfq')
+  const hardIssues = issues.filter((issue) => issue.action === 'blocked')
+  const destinationBlocked = estimate?.shipping.allowed === false
+  const rfqOnly = rfqIssues.length > 0 && hardIssues.length === 0 && !destinationBlocked
   const lineFor = (handle: string, variantId?: string | null) =>
     estimate?.lines.find((l) => (variantId && l.variant_id === variantId) || l.handle === handle)
 
@@ -237,10 +242,16 @@ export default function CheckoutPage() {
 
           {(blocked || estimate?.issues.length) && (
             <div
-              className="rounded-2xl border border-red-300/40 bg-red-500/10 p-4 text-xs text-red-500"
+              className={`rounded-2xl border p-4 text-xs ${
+                rfqOnly
+                  ? 'border-saffron-400/40 bg-saffron-400/10 text-foreground'
+                  : 'border-red-300/40 bg-red-500/10 text-red-500'
+              }`}
               role="alert"
             >
-              <p className="font-semibold">Checkout blocked for this destination</p>
+              <p className="font-semibold">
+                {rfqOnly ? 'Quotation required for this order' : 'Checkout blocked for this destination'}
+              </p>
               <ul className="mt-1 list-disc space-y-1 pl-4">
                 {(estimate?.issues.length
                   ? estimate.issues
@@ -249,25 +260,41 @@ export default function CheckoutPage() {
                   <li key={`${issue.title}-${i}`}>{issue.reason}</li>
                 ))}
               </ul>
+              {rfqIssues.length > 0 && (
+                <p className="mt-2">
+                  <Link
+                    href="/account/rfqs/new?from=cart"
+                    className="font-semibold text-saffron-400 underline"
+                  >
+                    Request a quotation for these items →
+                  </Link>
+                </p>
+              )}
             </div>
           )}
 
           {error && <p className="text-sm text-red-500">{error}</p>}
 
-          <Button
-            type="submit"
-            variant="gold"
-            size="xl"
-            fullWidth
-            className="rounded-full"
-            disabled={pending || blocked}
-          >
-            {pending
-              ? t('checkout.placing')
-              : display
-                ? `Place order · ${money(display.grand_total)}`
-                : t('checkout.place', { amount: formatInr(cart.item_total) })}
-          </Button>
+          {rfqOnly ? (
+            <Button variant="gold" size="xl" fullWidth asChild className="rounded-full">
+              <Link href="/account/rfqs/new?from=cart">Request a quotation instead</Link>
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              variant="gold"
+              size="xl"
+              fullWidth
+              className="rounded-full"
+              disabled={pending || blocked}
+            >
+              {pending
+                ? t('checkout.placing')
+                : display
+                  ? `Place order · ${money(display.grand_total)}`
+                  : t('checkout.place', { amount: formatInr(cart.item_total) })}
+            </Button>
+          )}
         </form>
 
         <aside className="h-fit rounded-3xl border border-saffron-400/25 bg-card p-6 lg:col-span-5">

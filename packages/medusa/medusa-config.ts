@@ -116,6 +116,10 @@ export default defineConfig({
       resolve: "./src/modules/order-extension",
       key: "order_extension",
     },
+    {
+      resolve: "./src/modules/rfq",
+      key: "rfq",
+    },
   ],
   featureFlags: {
     tax_inclusive_pricing: true,

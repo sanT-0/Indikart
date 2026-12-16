@@ -150,6 +150,21 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
 
           <div className="mt-6">
             <AddToCart product={product} />
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <Link
+                href={`/account/rfqs/new?product=${encodeURIComponent(product.handle)}`}
+                className="font-semibold text-saffron-400 underline"
+              >
+                Request a quotation
+              </Link>
+              <span className="text-xs text-muted-foreground">
+                {product.rfqOnly
+                  ? 'This product is available by quotation only.'
+                  : product.rfqRequiredAbove != null
+                    ? `Orders above ${product.rfqRequiredAbove} units need a quotation.`
+                    : 'Bulk or business order? Ask the seller for a firm quote.'}
+              </span>
+            </div>
             {product.moq && product.moq > 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Sold per {product.unit ?? 'piece'} · Minimum order {product.moq} {product.unit ?? 'piece'}
