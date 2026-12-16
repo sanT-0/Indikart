@@ -1,13 +1,24 @@
 import { MedusaService } from "@medusajs/utils"
-import { Vendor, VendorKYC, VendorBankAccount, VendorPayout, VendorCapability, VendorRating } from "./models"
+import {
+  Vendor,
+  VendorKYC,
+  VendorBankAccount,
+  VendorCapability,
+  VendorRating,
+  VendorApplication,
+  VendorKYCDocument,
+  VendorShipment,
+} from "./models"
 
 class VendorService extends MedusaService({
   Vendor,
   VendorKYC,
   VendorBankAccount,
-  VendorPayout,
   VendorCapability,
   VendorRating,
+  VendorApplication,
+  VendorKYCDocument,
+  VendorShipment,
 }) {}
 
 export default VendorService

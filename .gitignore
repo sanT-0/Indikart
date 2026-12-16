@@ -15,8 +15,11 @@ coverage/
 npm-debug.log*
 
 .turbo/
+.medusa/
 .storybook-static/
 tsconfig.tsbuildinfo
 
-uploads/
 tmp/
+
+# Medusa local file provider uploads
+packages/medusa/static/

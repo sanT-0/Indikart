@@ -1,6 +1,6 @@
+import { Module } from "@medusajs/framework/utils"
 import VendorService from "./service"
 
-export default {
-  resolve: "@indikart/medusa/modules/vendor",
-  services: [VendorService],
-}
+export default Module("vendor", {
+  service: VendorService,
+})

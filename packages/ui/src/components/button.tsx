@@ -18,6 +18,7 @@ export const buttonVariants = cva(
         link: 'text-brand-600 underline-offset-4 hover:underline',
         success: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm',
         saffron: 'bg-saffron-500 text-white hover:bg-saffron-600 shadow-sm',
+        gold: 'bg-saffron-400 text-obsidian-950 font-semibold hover:bg-saffron-300 shadow-gold-sm',
       },
       size: {
         default: 'h-10 px-4 py-2',

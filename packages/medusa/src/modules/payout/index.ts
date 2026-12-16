@@ -1,6 +1,6 @@
+import { Module } from "@medusajs/framework/utils"
 import PayoutService from "./service"
 
-export default {
-  resolve: "@indikart/medusa/modules/payout",
-  services: [PayoutService],
-}
+export default Module("payout", {
+  service: PayoutService,
+})

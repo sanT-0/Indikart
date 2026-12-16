@@ -2,32 +2,34 @@
   "name": "@indikart/medusa",
   "version": "0.1.0",
   "private": true,
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "scripts": {
     "dev": "medusa develop",
     "build": "medusa build",
     "start": "medusa start",
     "db:migrate": "medusa db:migrate",
-    "db:seed": "medusa db:seed",
-    "db:studio": "medusa db:studio",
-    "typecheck": "tsc --noEmit"
+    "db:seed": "medusa exec ./src/scripts/seed.ts",
+    "search:reindex": "medusa exec ./src/scripts/reindex-search.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
+    "@medusajs/cache-redis": "2.23.2",
+    "@medusajs/event-bus-redis": "2.23.2",
+    "@medusajs/file": "2.23.2",
+    "@medusajs/file-local": "2.23.2",
     "@medusajs/framework": "2.23.2",
     "@medusajs/medusa": "2.23.2",
-    "@mikro-orm/core": "5.9.7",
-    "@mikro-orm/knex": "5.9.7",
-    "@mikro-orm/migrations": "5.9.7",
-    "@mikro-orm/postgresql": "5.9.7",
-    "ioredis": "^5.3.0",
-    "meilisearch": "^0.38.0",
-    "pg": "^8.11.0",
-    "zod": "^3.22.0"
+    "@medusajs/workflow-engine-redis": "2.23.2",
+    "@types/pdfkit": "^0.17.7",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": {
+    "@medusajs/cli": "2.23.2",
     "@types/node": "^20.10.0",
-    "@types/pg": "^8.10.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.22.0"
   }
 }

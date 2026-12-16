@@ -12,7 +12,7 @@ Read this before touching anything in this repo.
 
 ## 2. What This Project Is
 
-**Indikart** — Indian products marketplace with two sales channels on one codebase:
+**Indikartz** — hybrid international B2B + B2C export marketplace (India → global, with India domestic retained) on one codebase:
 
 | Channel | Currency | Payments | Shipping | Docs |
 |---------|----------|----------|----------|------|
@@ -23,12 +23,12 @@ One catalog, one vendor portal, dual compliance.
 
 ## 3. Read Order (source of truth)
 
-1. `PROJECT_OVERVIEW.md` — scope, model, success metrics
-2. `FEATURE_SPEC.md` — what the product must do
-3. `TECHNICAL_ARCHITECTURE.md` — stack, data models, integrations
-4. `PROGRESS.md` — what exists now and what is next
-5. `SOLO_SPRINT_PLAN.md` — week-by-week build order
-6. Reference: `VENDOR_ONBOARDING.md`, `SHIPPING_LOGISTICS.md`, `PAYMENT_GATEWAYS.md`, `CUSTOMS_COMPLIANCE.md`, `UI_UX_PLAN.md`, `SEO_CONTENT_STRATEGY.md`, `DEPLOYMENT_INFRASTRUCTURE.md`, `LEGAL_COMPLIANCE.md`
+1. `doc/PROJECT_OVERVIEW.md` — scope, model, success metrics
+2. `doc/FEATURE_SPEC.md` — what the product must do
+3. `doc/TECHNICAL_ARCHITECTURE.md` — stack, data models, integrations
+4. `doc/PROGRESS.md` — what exists now and what is next
+5. `doc/SOLO_SPRINT_PLAN.md` — week-by-week build order
+6. Reference: `doc/VENDOR_ONBOARDING.md`, `doc/SHIPPING_LOGISTICS.md`, `doc/PAYMENT_GATEWAYS.md`, `doc/CUSTOMS_COMPLIANCE.md`, `doc/UI_UX_PLAN.md`, `doc/SEO_CONTENT_STRATEGY.md`, `doc/DEPLOYMENT_INFRASTRUCTURE.md`, `doc/LEGAL_COMPLIANCE.md`
 
 `AGENCY_BRIEF.md` is a historical planning doc — this project is built in-house, not outsourced.
 
@@ -37,7 +37,7 @@ One catalog, one vendor portal, dual compliance.
 | Layer | Choice |
 |-------|--------|
 | Backend | Medusa v2 (Node + TypeScript) |
-| Storefront | Next.js 14 App Router + TypeScript + Tailwind |
+| Storefront | Next.js 16 App Router + React 19 + TypeScript + Tailwind |
 | Database | PostgreSQL |
 | Cache / queue | Redis + BullMQ |
 | Search | Meilisearch |
@@ -50,16 +50,17 @@ One catalog, one vendor portal, dual compliance.
 
 ```
 apps/
-  storefront/   Next.js buyer site (multi-currency, i18n, PWA)
+  storefront/   Next.js buyer site (multi-currency, i18n, PWA, buyer accounts)
   vendor/       Next.js vendor portal (onboarding, catalog, payouts)
   admin/        Next.js ops dashboard
+  supplier/     Next.js supplier portal (purchase orders, dispatch updates)
 packages/
   medusa/       Medusa v2 backend + custom modules (vendor, customs, shipping, payouts)
   ui/           Shared React components (@indikart/ui)
-  config/       Shared Tailwind, TS, ESLint, Prettier config
+  config/       Shared Tailwind, TS, Prettier config (ESLint deferred)
 ```
 
-Only `packages/ui` and `packages/config` exist today. See `PROGRESS.md`.
+Canonical Indikartz audit/design docs live in `docs/` (`PROJECT_AUDIT.md`, `PLATFORM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `IMPLEMENTATION_ROADMAP.md`); `doc/PROGRESS.md` is the running log. All five apps exist today. Internal package/import names stay `@indikart/*`; user-facing brand is **Indikartz**.
 
 ## 6. Coding Conventions
 
@@ -77,7 +78,7 @@ Only `packages/ui` and `packages/config` exist today. See `PROGRESS.md`.
 
 - A product is `is_exportable` and/or `is_domestic`. Export requires an 8-digit HS code. Domestic requires an HSN code + GST rate.
 - Export orders are GST zero-rated and need a commercial invoice + packing list before shipping. Domestic orders need a GST invoice.
-- Vendors get paid only on delivered orders, minus commission, shipping they didn't pay, gateway fees, and 10% TDS (194J).
+- Vendors get paid only on delivered orders, minus commission, shipping they didn't pay, gateway fees, and 1% TDS u/s 194-O.
 - COD orders are `payment_pending` until remittance is reconciled. Never mark them paid on delivery scan alone.
 - Invoices, shipping bills, and BRC/FIRC records are retained 7 years.
 

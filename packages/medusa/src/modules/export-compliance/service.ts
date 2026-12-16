@@ -1,7 +1,6 @@
 import { MedusaService } from "@medusajs/utils"
 import {
   HSCode,
-  ProductExportCompliance,
   CommercialInvoice,
   PackingList,
   CertificateOfOrigin,
@@ -12,7 +11,6 @@ import {
 
 class ExportComplianceService extends MedusaService({
   HSCode,
-  ProductExportCompliance,
   CommercialInvoice,
   PackingList,
   CertificateOfOrigin,

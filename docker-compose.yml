@@ -29,6 +29,7 @@ services:
       timeout: 3s
       retries: 10
 
+  # Provisioned for Sprint 1 search; no Medusa module reads it yet (see doc/PROGRESS.md).
   meilisearch:
     image: getmeili/meilisearch:v1.11
     container_name: indikart-meilisearch

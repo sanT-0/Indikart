@@ -1,67 +1,76 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { ProductCard } from '@/components/product-card'
-import { categories, products } from '@/lib/products'
+import { CatalogBrowser } from '@/components/catalog-browser'
+import { filterProducts } from '@/lib/products'
+import { getCatalog } from '@/lib/live-products'
+import { fetchStoreCatalogue } from '@/lib/catalog'
+import { searchWithMeili } from '@/lib/search'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'All products',
   description: 'Shop authentic Indian handicrafts, textiles, spices, Ayurveda and homeware.',
 }
 
-export default function ProductsPage({
+export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: { category?: string }
+  searchParams: Promise<{ category?: string; q?: string }>
 }) {
-  const active = searchParams.category
-  const list = active ? products.filter((p) => p.category === active) : products
+  const { category: active, q } = await searchParams
+  const { t } = await getT()
+  const query = q?.trim()
+  // Text search goes through Meilisearch when it's configured; the in-memory
+  // filter covers everything else (category chips, no query, Meili down).
+  const [catalog, storeCatalogue] = await Promise.all([getCatalog(), fetchStoreCatalogue()])
+  const list =
+    (query ? await searchWithMeili(query, active) : null) ??
+    filterProducts(catalog, { category: active, q: query })
+  const categoryNames = storeCatalogue?.categories.length
+    ? storeCatalogue.categories.map((c) => c.name)
+    : undefined
+  const heading = active
+    ? t(`cats.${active}`)
+    : query
+      ? t('products.resultsFor', { q: query })
+      : t('products.allTitle')
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold tracking-tight">
-        {active ? active : 'All products'}
-      </h1>
-      <p className="mt-2 text-muted-foreground">
-        {list.length} {list.length === 1 ? 'product' : 'products'}
-        {active ? ` in ${active}` : ' from verified Indian makers'}
-      </p>
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <nav className="mb-4 text-xs text-muted-foreground" aria-label="Breadcrumb">
+        <Link href="/" className="hover:text-saffron-400">
+          {t('nav.home')}
+        </Link>
+        <span className="px-2">/</span>
+        <span className="text-foreground">{t('nav.shop')}</span>
+        {active && (
+          <>
+            <span className="px-2">/</span>
+            <span className="text-saffron-400">{t(`cats.${active}`)}</span>
+          </>
+        )}
+      </nav>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <FilterChip label="All" href="/products" active={!active} />
-        {categories.map((c) => (
-          <FilterChip
-            key={c}
-            label={c}
-            href={`/products?category=${encodeURIComponent(c)}`}
-            active={active === c}
-          />
-        ))}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-saffron-400">
+            Indikartz Marketplace
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            {heading}
+          </h1>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {list.length} {t('products.pieces')}
+          {active
+            ? ` ${t('products.inCategory', { category: t(`cats.${active}`) })}`
+            : query
+              ? ` ${t('products.found')}`
+              : ` ${t('products.fromMakers')}`}
+        </p>
       </div>
 
-      {list.length === 0 ? (
-        <p className="mt-16 text-center text-muted-foreground">No products in this category yet.</p>
-      ) : (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {list.map((p) => (
-            <ProductCard key={p.handle} product={p} />
-          ))}
-        </div>
-      )}
+      <CatalogBrowser items={list} activeCategory={active} query={query} categories={categoryNames} />
     </div>
-  )
-}
-
-function FilterChip({ label, href, active }: { label: string; href: string; active: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-        active
-          ? 'border-brand-600 bg-brand-600 text-white'
-          : 'border-border text-muted-foreground hover:border-brand-300 hover:text-foreground'
-      }`}
-    >
-      {label}
-    </Link>
   )
 }

@@ -1,0 +1,247 @@
+const backend = (
+  process.env.MEDUSA_BACKEND_URL ||
+  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
+  'http://localhost:9000'
+).replace(/\/$/, '')
+
+export type VendorProduct = {
+  id: string
+  title: string
+  handle: string
+  status: string
+  thumbnail: string | null
+  moderation_note: string | null
+  price_inr: number
+  price_usd: number
+}
+
+export type VendorShipment = {
+  carrier: string
+  tracking_number: string
+  tracking_url: string | null
+  status: string
+  shipped_at: string | null
+  delivered_at: string | null
+}
+
+export type VendorOrder = {
+  id: string
+  display_id: number
+  status: string
+  created_at: string
+  currency_code: string
+  total: number
+  items: { title: string; quantity: number; total: number }[]
+  shipment: VendorShipment | null
+}
+
+export type VendorPayout = {
+  id: string
+  gross_amount: number | string
+  commission_amount: number | string
+  tds_amount: number | string
+  net_amount: number | string
+  period_start: string
+  period_end: string
+  status: string
+}
+
+export type VendorProfile = {
+  id: string
+  company_name: string
+  kyc_status: string
+  commission_rate: number
+  payout_schedule: string
+  fulfillment_type: string
+  gstin: string
+  pan: string
+  iec: string | null
+  address: Record<string, any>
+  shipping_origin: Record<string, any>
+  capabilities: Record<string, any>
+  ratings: Record<string, any>
+  login_email: string | null
+  bank: {
+    account_holder_name: string
+    account_last4: string
+    ifsc_code: string
+    bank_name: string
+  } | null
+}
+
+export type VendorDashboard = {
+  vendor: VendorProfile
+  products: VendorProduct[]
+  orders: VendorOrder[]
+  payouts: VendorPayout[]
+}
+
+export async function loginVendor(email: string, password: string): Promise<string | null> {
+  const res = await fetch(`${backend}/auth/vendor/emailpass`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  const body = await res.json().catch(() => ({}))
+  return typeof body.token === 'string' ? body.token : null
+}
+
+export async function getVendorDashboard(token: string): Promise<VendorDashboard | null> {
+  const res = await fetch(`${backend}/vendor/me`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export type NewVendorProduct = {
+  title: string
+  description: string
+  story?: string
+  category: string
+  origin: string
+  hs_code: string
+  gst_rate: number
+  price_inr: number
+  price_usd: number
+  stock: number
+  thumbnail?: string
+  unit_code?: string
+  moq?: number
+  max_qty_per_order?: number | null
+  weight_grams?: number | null
+  length_mm?: number | null
+  width_mm?: number | null
+  height_mm?: number | null
+  packaging_type?: string
+  packaging_notes?: string
+  rfq_only?: boolean
+  rfq_required_above?: number | null
+  negotiated_pricing_allowed?: boolean
+  countries_available?: string[]
+  price_tiers?: {
+    kind: 'tier' | 'wholesale'
+    buyer_type: 'all' | 'business'
+    min_qty: number
+    max_qty: number | null
+    unit_price: number
+    currency_code: string
+    valid_from: string | null
+    valid_until: string | null
+  }[]
+}
+
+export type VendorCatalogue = {
+  countries: { code: string; name: string; currency_code: string; min_days: number | null; max_days: number | null }[]
+  units: { code: string; name: string; symbol: string | null }[]
+  categories: { id: string; name: string; slug: string }[]
+}
+
+export async function getVendorCatalogue(token: string): Promise<VendorCatalogue | null> {
+  const res = await fetch(`${backend}/vendor/catalogue`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export type VendorPriceRule = {
+  id: string
+  product_id: string
+  product_title: string | null
+  kind: string
+  buyer_type: string
+  min_qty: number
+  max_qty: number | null
+  unit_price: number
+  currency_code: string
+  valid_from: string | null
+  valid_until: string | null
+  status: string
+  rejection_reason: string | null
+}
+
+export async function getVendorPriceRules(
+  token: string
+): Promise<{
+  rules: VendorPriceRule[]
+  products: { id: string; title: string; prices: { currency: string; amount: number }[] }[]
+  vendor_policy: { can_offer_tiers: boolean; tier_max_count: number | null } | null
+} | null> {
+  const res = await fetch(`${backend}/vendor/price-rules`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function createVendorPriceRule(
+  token: string,
+  input: Record<string, unknown>
+): Promise<{ rule: VendorPriceRule } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/price-rules`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not add the price tier.') }
+  return { rule: body.rule }
+}
+
+export async function createVendorProduct(
+  token: string,
+  input: NewVendorProduct
+): Promise<{ product: { id: string; title: string; handle: string } } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/products`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not create the product.') }
+  return { product: body.product }
+}
+
+export async function uploadVendorFile(
+  token: string,
+  input: { filename: string; mimeType: string; content: string }
+): Promise<{ file: { id: string; url: string } } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/uploads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not upload the image.') }
+  return { file: body.file }
+}
+
+export async function shipVendorOrder(
+  token: string,
+  orderId: string,
+  input: {
+    carrier: string
+    tracking_number: string
+    tracking_url?: string
+    status?: 'shipped' | 'delivered'
+  }
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/orders/${encodeURIComponent(orderId)}/shipment`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save the shipment.') }
+  return { ok: true }
+}

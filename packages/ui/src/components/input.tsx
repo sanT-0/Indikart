@@ -4,14 +4,15 @@ import * as React from 'react'
 import { cn } from '../utils/cn'
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  error?: boolean
+  error?: string
   label?: string
   helperText?: string
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, error, label, helperText, id, ...props }, ref) => {
-    const inputId = id || generateId('input-')
+    const reactId = React.useId()
+    const inputId = id || `input-${reactId}`
     const helperId = `${inputId}-helper`
     const errorId = `${inputId}-error`
 
@@ -34,7 +35,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className
           )}
           ref={ref}
-          aria-invalid={error}
+          aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           {...props}
         />
@@ -53,9 +54,5 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
   }
 )
 Input.displayName = 'Input'
-
-function generateId(prefix: string): string {
-  return `${prefix}${Math.random().toString(36).substring(2, 9)}`
-}
 
 export { Input }
