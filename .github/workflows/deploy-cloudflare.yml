@@ -1,0 +1,80 @@
+name: Deploy to Cloudflare Workers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: storefront
+            dir: apps/storefront
+            workspace: "@indikart/storefront"
+          - app: admin
+            dir: apps/admin
+            workspace: "@indikart/admin"
+          - app: vendor
+            dir: apps/vendor
+            workspace: "@indikart/vendor"
+          - app: supplier
+            dir: apps/supplier
+            workspace: "@indikart/supplier"
+    env:
+      MEDUSA_BACKEND_URL: ${{ secrets.MEDUSA_BACKEND_URL }}
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${{ secrets.NEXT_PUBLIC_MEDUSA_BACKEND_URL }}
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_STORE_URL: ${{ secrets.NEXT_PUBLIC_STORE_URL }}
+      MEILISEARCH_HOST: ${{ secrets.MEILISEARCH_HOST }}
+      MEILISEARCH_API_KEY: ${{ secrets.MEILISEARCH_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check required configuration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MEDUSA_BACKEND_URL NEXT_PUBLIC_MEDUSA_BACKEND_URL NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY NEXT_PUBLIC_STORE_URL; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+
+      - run: npm ci
+
+      - name: Build Worker
+        run: npm run cf:build --workspace=${{ matrix.workspace }}
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: ${{ matrix.dir }}
+          command: deploy
+          secrets: |
+            MEDUSA_BACKEND_URL
+            NEXT_PUBLIC_MEDUSA_BACKEND_URL
+            NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+            NEXT_PUBLIC_STORE_URL
+            MEILISEARCH_HOST
+            MEILISEARCH_API_KEY

@@ -56,7 +56,7 @@ Search       Meilisearch
 Payments     Stripe (global) · Razorpay + RazorpayX (India, payouts)
 Shipping     Shiprocket (primary) · ClickPost (backup)
 Customs      EasyPost + PDF templates
-Hosting      Vercel (frontend) · Railway (backend) · Cloudflare R2 (assets)
+Hosting      Cloudflare Workers (frontend, GitHub Actions) · Railway (backend) · Cloudflare R2 (assets)
 Monitoring   Sentry · Logtail · Better Uptime
 ```
 

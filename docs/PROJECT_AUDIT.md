@@ -24,7 +24,7 @@ Scope: existing `Indikart` repository audited against the Indikartz Hybrid Inter
 | One-command dev | `npm run dev:all` (Docker + backend + 3 apps) | `scripts/dev-all.sh` |
 | Tests | 5 storefront unit tests + 3 invoice format tests | `apps/storefront/lib/products.test.ts`, `packages/medusa/src/lib/invoice-format.test.ts` |
 
-Deployment target (planned, not wired): Vercel (web apps), Railway (Medusa + Redis), managed Postgres, Cloudflare R2 for files.
+Deployment (frontend wired): GitHub Actions builds and deploys the four Next.js apps to Cloudflare Workers via OpenNext (`.github/workflows/deploy-cloudflare.yml`, see `docs/CLOUDFLARE_DEPLOY.md`). Backend target still pending: Railway (Medusa + Redis), managed Postgres, Cloudflare R2 for files.
 
 ---
 
