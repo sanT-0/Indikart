@@ -2,8 +2,18 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { requireAdminRole } from "../../../lib/admin"
 import { numVal } from "../../../lib/business-models"
+import {
+  adjustmentsCsv,
+  isReportCsvDataset,
+  ledgerCsv,
+  merchantOrdersCsv,
+  payoutsCsv,
+  summaryCsv,
+} from "../../../lib/report-csv"
 
 // Phase 5 finance reports: marketplace commissions vs merchant-exporter margins.
+// `?format=csv&dataset=summary|ledger|adjustments|payouts|merchant_orders`
+// streams the same data as CSV (Phase 8 finance export).
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   if (!(await requireAdminRole(req, res, ["admin", "finance"]))) return
 
@@ -87,6 +97,62 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const merchantRefunds = (refunds as any[]).filter(
     (r) => r.business_model === "merchant_exporter" && r.status === "processed"
   )
+
+  // CSV export branch — same loaded data, no second query pass.
+  const format = String(req.query.format ?? "").trim().toLowerCase()
+  const dataset = String(req.query.dataset ?? "").trim().toLowerCase()
+  if (format === "csv") {
+    if (!isReportCsvDataset(dataset)) {
+      res.status(400).json({ message: "Unknown dataset. Use summary, ledger, adjustments, payouts or merchant_orders." })
+      return
+    }
+    let csv: string
+    if (dataset === "summary") {
+      csv = summaryCsv({
+        generatedAt: new Date().toISOString(),
+        models: modelCounts,
+        marketplace: {
+          sales_amount: sales,
+          commission_total: commission,
+          tds_total: tds,
+          ledger_net_total: ledgerNet,
+          settlement_adjustments: adjustmentTotal,
+          adjusted_net_payable: ledgerNet + adjustmentTotal,
+          refunds_processed_total: marketplaceRefunds.reduce((sum, r) => sum + numVal(r.amount), 0),
+        },
+        merchant: {
+          revenue: sumMerchant("revenue"),
+          supplier_cost: sumMerchant("supplier_cost"),
+          shipping_expense: sumMerchant("shipping_expense"),
+          handling_expense: sumMerchant("handling_expense"),
+          other_expenses: sumMerchant("other_expenses"),
+          refunds: sumMerchant("refunds"),
+          gross_margin: sumMerchant("gross_margin"),
+          margin_pct: sumMerchant("revenue") > 0 ? sumMerchant("gross_margin") / sumMerchant("revenue") : 0,
+          refunds_processed_total: merchantRefunds.reduce((sum, r) => sum + numVal(r.amount), 0),
+          purchase_orders_total: (purchaseOrders as any[]).reduce(
+            (sum, po) => sum + (["confirmed", "ready", "dispatched", "received"].includes(po.status) ? numVal(po.total) : 0),
+            0
+          ),
+        },
+      })
+    } else if (dataset === "ledger") {
+      csv = ledgerCsv(ledgerRows)
+    } else if (dataset === "adjustments") {
+      csv = adjustmentsCsv(
+        (adjustments as any[]).map((row) => ({ ...row, vendor_name: vendorName.get(row.vendor_id) ?? null }))
+      )
+    } else if (dataset === "payouts") {
+      csv = payoutsCsv((payouts as any[]).map((p) => ({ ...p, vendor_name: vendorName.get(p.vendor_id) ?? null })))
+    } else {
+      csv = merchantOrdersCsv(merchantOrders)
+    }
+    res.setHeader("content-type", "text/csv; charset=utf-8")
+    res.setHeader("content-disposition", `attachment; filename="indikartz-reports-${dataset}.csv"`)
+    res.setHeader("cache-control", "no-store")
+    res.send(csv)
+    return
+  }
 
   res.json({
     generated_at: new Date().toISOString(),

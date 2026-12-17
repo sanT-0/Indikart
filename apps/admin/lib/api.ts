@@ -1457,3 +1457,139 @@ export async function saveAdminCompliance(
   if (!res.ok) return { error: String(body.message ?? 'Could not save compliance.') }
   return { ok: true }
 }
+
+// ---------------------------------------------------------------------------
+// Phase 8: reviews + support tickets
+// ---------------------------------------------------------------------------
+
+export type AdminReview = {
+  id: string
+  product_id: string
+  product_title: string
+  vendor_id: string | null
+  order_id: string
+  order_line_item_id: string | null
+  customer_id: string
+  customer_email: string
+  rating: number
+  title: string | null
+  body: string
+  status: string
+  moderated_by: string | null
+  moderated_at: string | null
+  moderation_note: string | null
+  created_at: string
+}
+
+export async function getAdminReviews(
+  token: string,
+  status?: string
+): Promise<{ reviews: AdminReview[]; counts: Record<string, number> } | null> {
+  const url = new URL(`${backend}/admin/reviews`)
+  if (status) url.searchParams.set('status', status)
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function moderateReview(
+  token: string,
+  id: string,
+  status: 'published' | 'rejected',
+  note?: string
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/reviews/${encodeURIComponent(id)}/moderate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status, note: note ?? '' }),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Moderation failed.') }
+  return { ok: true }
+}
+
+export type AdminTicket = {
+  id: string
+  number: string
+  subject: string
+  status: string
+  requester_type: string
+  requester_id: string
+  requester_email: string
+  order_id: string | null
+  assigned_to: string | null
+  last_message_at: string | null
+  created_at: string
+}
+
+export type AdminTicketMessage = {
+  id: string
+  ticket_id: string
+  sender_type: string
+  sender_id: string | null
+  sender_email: string
+  body: string
+  created_at: string
+}
+
+export async function getAdminTickets(
+  token: string,
+  status?: string
+): Promise<{ tickets: AdminTicket[]; count: number } | null> {
+  const url = new URL(`${backend}/admin/tickets`)
+  if (status) url.searchParams.set('status', status)
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function getAdminTicket(
+  token: string,
+  id: string
+): Promise<{ ticket: AdminTicket; messages: AdminTicketMessage[] } | null> {
+  const res = await fetch(`${backend}/admin/tickets/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function replyAdminTicket(
+  token: string,
+  id: string,
+  body: string
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/tickets/${encodeURIComponent(id)}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ body }),
+    cache: 'no-store',
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(json.message ?? 'Reply failed.') }
+  return { ok: true }
+}
+
+export async function setAdminTicketStatus(
+  token: string,
+  id: string,
+  status: 'open' | 'closed'
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/tickets/${encodeURIComponent(id)}/status`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status }),
+    cache: 'no-store',
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(json.message ?? 'Status update failed.') }
+  return { ok: true }
+}

@@ -6,6 +6,7 @@ import { AddToCart } from '@/components/add-to-cart'
 import { PdpPriceAndSave } from '@/components/pdp-price-display'
 import { PdpShippingEstimator } from '@/components/pdp-shipping-estimator'
 import { ProductCard } from '@/components/product-card'
+import { ProductReviews } from '@/components/product-reviews'
 import { products } from '@/lib/products'
 import { getCatalog, getProductByHandle } from '@/lib/live-products'
 import { fetchStoreCatalogue } from '@/lib/catalog'
@@ -234,6 +235,8 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
           </div>
         </div>
       </div>
+
+      <ProductReviews productId={product.id} />
 
       {related.length > 0 && (
         <section className="mt-16 border-t border-border pt-12">

@@ -120,6 +120,10 @@ export default defineConfig({
       resolve: "./src/modules/rfq",
       key: "rfq",
     },
+    {
+      resolve: "./src/modules/support",
+      key: "support",
+    },
   ],
   featureFlags: {
     tax_inclusive_pricing: true,

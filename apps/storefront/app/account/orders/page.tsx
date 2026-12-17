@@ -16,7 +16,9 @@ type BuyerOrder = {
   total: number
   destination_country_code: string | null
   display_currency_code: string
+  reviewable?: boolean
   items: {
+    id?: string
     title: string
     handle: string | null
     variant_id: string | null
@@ -88,6 +90,14 @@ export default async function AccountOrdersPage({
                   >
                     Invoice PDF
                   </a>
+                  {order.reviewable ? (
+                    <Link
+                      href={`/account/reviews?order_id=${encodeURIComponent(order.id)}`}
+                      className="text-xs font-medium text-saffron-400 underline"
+                    >
+                      Write a review
+                    </Link>
+                  ) : null}
                   <ReorderButton items={order.items} />
                 </div>
               </div>

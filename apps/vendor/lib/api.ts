@@ -463,3 +463,90 @@ export async function fetchVendorProductDocument(
     { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' }
   )
 }
+
+// ---------------------------------------------------------------------------
+// Phase 8: vendor support tickets
+// ---------------------------------------------------------------------------
+
+export type VendorTicket = {
+  id: string
+  number: string
+  subject: string
+  status: string
+  requester_type: string
+  requester_id: string
+  requester_email: string
+  order_id: string | null
+  assigned_to: string | null
+  last_message_at: string | null
+  created_at: string
+}
+
+export type VendorTicketMessage = {
+  id: string
+  ticket_id: string
+  sender_type: string
+  sender_id: string | null
+  sender_email: string
+  body: string
+  created_at: string
+}
+
+export async function fetchVendorTickets(
+  token: string,
+  status?: string
+): Promise<{ tickets: VendorTicket[] } | { error: string }> {
+  const url = new URL(`${backend}/vendor/tickets`)
+  if (status) url.searchParams.set('status', status)
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not load tickets.') }
+  return { tickets: body.tickets ?? [] }
+}
+
+export async function fetchVendorTicket(
+  token: string,
+  id: string
+): Promise<{ ticket: VendorTicket; messages: VendorTicketMessage[] } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/tickets/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Ticket not found.') }
+  return { ticket: body.ticket, messages: body.messages ?? [] }
+}
+
+export async function createVendorTicket(
+  token: string,
+  input: { subject: string; body: string; order_id?: string | null }
+): Promise<{ ticket: VendorTicket } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/tickets`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not create ticket.') }
+  return { ticket: body.ticket }
+}
+
+export async function replyVendorTicket(
+  token: string,
+  id: string,
+  body: string
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/tickets/${encodeURIComponent(id)}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ body }),
+    cache: 'no-store',
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(json.message ?? 'Reply failed.') }
+  return { ok: true }
+}

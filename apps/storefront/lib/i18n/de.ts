@@ -208,8 +208,43 @@ export const de: Dict = {
     concierge: '24/7-Concierge',
     rights: '© {year} Indikartz. In Indien gefertigt, weltweit versandt.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ Länder',
+    company: 'Unternehmen',
   },
   common: {
     language: 'Sprache',
+  },
+  pages: {
+    about: {
+      title: 'Über Indikartz',
+      intro: 'Verifizierte indische Exporteure und Handwerker, verbunden mit Käufern weltweit – mit ehrlichen Schätzungen der Landungskosten.',
+    },
+    howItWorks: {
+      title: 'So funktioniert es',
+      intro: 'Vom Stöbern bis zur Lieferung: Was Käufer, Verkäufer und Trade-Desk tatsächlich tun.',
+    },
+    exportShipping: {
+      title: 'Export und Versand',
+      intro: 'Ziele, Landungskosten-Schätzungen, Exportdokumentation, Sendungsverfolgung und Ausnahmen.',
+    },
+    contact: {
+      title: 'Kontakt',
+      intro: 'Ein Mensch liest jede Nachricht. Bestellungen, Großhandelsanfragen, Geschäftskonten und Verkäufer-Registrierung.',
+    },
+    faq: {
+      title: 'Häufige Fragen',
+      intro: 'Kurze Antworten zu Bestellungen, Preisen, Versand, Zoll, Zahlungen und Konten.',
+    },
+    privacy: {
+      title: 'Datenschutzerklärung',
+      intro: 'Was wir erheben, warum wir es nutzen, wer es sieht und Ihre Rechte.',
+    },
+    terms: {
+      title: 'Nutzungsbedingungen',
+      intro: 'Die Regeln für die Nutzung von Indikartz als Käufer, Verkäufer oder Lieferant.',
+    },
+    returns: {
+      title: 'Rücksendungen und Rückerstattungen',
+      intro: 'Berechtigung, wie Sie eine Rückerstattung beantragen, Beträge und Zeitpläne.',
+    },
   },
 }

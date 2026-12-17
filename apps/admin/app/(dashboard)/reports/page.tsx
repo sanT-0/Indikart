@@ -28,11 +28,33 @@ export default async function ReportsPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Reports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Marketplace commission and merchant-exporter margin ledgers, generated {dateTime(data.generated_at)}.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Reports</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Marketplace commission and merchant-exporter margin ledgers, generated {dateTime(data.generated_at)}.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Export CSV</span>
+          {(
+            [
+              ['summary', 'Summary'],
+              ['ledger', 'Settlement ledger'],
+              ['adjustments', 'Adjustments'],
+              ['payouts', 'Payouts'],
+              ['merchant_orders', 'Merchant orders'],
+            ] as const
+          ).map(([dataset, label]) => (
+            <a
+              key={dataset}
+              href={`/api/reports/csv?dataset=${dataset}`}
+              className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold hover:border-brand-400"
+            >
+              {label}
+            </a>
+          ))}
+        </div>
       </div>
 
       <section className="grid gap-4 sm:grid-cols-3">

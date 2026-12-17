@@ -5,6 +5,7 @@ import {
   ProductExtension,
   ProductCountryAvailability,
   ProductDocument,
+  ProductReview,
 } from "./models"
 
 class CatalogExtensionService extends MedusaService({
@@ -13,6 +14,7 @@ class CatalogExtensionService extends MedusaService({
   ProductExtension,
   ProductCountryAvailability,
   ProductDocument,
+  ProductReview,
 }) {}
 
 export default CatalogExtensionService

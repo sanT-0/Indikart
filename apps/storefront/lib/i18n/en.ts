@@ -207,9 +207,46 @@ export const en = {
     concierge: '24/7 Concierge',
     rights: '© {year} Indikartz. Made in India, shipped worldwide.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ Countries',
+    company: 'Company',
   },
   common: {
     language: 'Language',
+  },
+  // Static content pages (Phase 8). Titles/intros are translated; long-form
+  // body copy is English-first at launch (known limitation, tracked in docs).
+  pages: {
+    about: {
+      title: 'About Indikartz',
+      intro: 'India\u2019s verified exporters and artisans, connected to buyers worldwide — with honest landed-cost pricing.',
+    },
+    howItWorks: {
+      title: 'How it works',
+      intro: 'From browse to delivery: what buyers, sellers and the trade desk actually do.',
+    },
+    exportShipping: {
+      title: 'Export & shipping',
+      intro: 'Destinations, landed-cost estimates, export documentation, tracking and exceptions.',
+    },
+    contact: {
+      title: 'Contact',
+      intro: 'A human reads every message. Orders, bulk requirements, business accounts and vendor onboarding.',
+    },
+    faq: {
+      title: 'FAQ',
+      intro: 'Quick answers on orders, pricing, shipping, customs, payments and accounts.',
+    },
+    privacy: {
+      title: 'Privacy policy',
+      intro: 'What we collect, why we use it, who sees it and your rights.',
+    },
+    terms: {
+      title: 'Terms of service',
+      intro: 'The rules for using Indikartz as a buyer, seller or supplier.',
+    },
+    returns: {
+      title: 'Returns & refunds',
+      intro: 'Eligibility, how to request a refund, amounts and timelines.',
+    },
   },
 }
 

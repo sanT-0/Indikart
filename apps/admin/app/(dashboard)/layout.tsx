@@ -18,6 +18,8 @@ const NAV: { href: string; label: string; icon: string; area: AdminArea }[] = [
   { href: '/payouts', label: 'Payouts', icon: '💰', area: 'payouts' },
   { href: '/payments', label: 'Payments', icon: '💳', area: 'payments' },
   { href: '/notifications', label: 'Notifications', icon: '📬', area: 'notifications' },
+  { href: '/reviews', label: 'Reviews', icon: '⭐', area: 'reviews' },
+  { href: '/tickets', label: 'Tickets', icon: '🎫', area: 'tickets' },
   { href: '/content', label: 'Content', icon: '📄', area: 'content' },
   { href: '/reports', label: 'Reports', icon: '📈', area: 'reports' },
   { href: '/settings', label: 'Settings', icon: '⚙️', area: 'settings' },

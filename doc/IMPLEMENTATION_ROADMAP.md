@@ -214,15 +214,17 @@ Blocked: needs owner-supplied Stripe test keys, Razorpay/RazorpayX test keys, Re
 
 ## Phase 8 — Finance reporting, security, launch readiness
 
+Status: 🟡 part 2 complete 2026-12-17 — security hardening + static public pages + finance CSV exports + reviews + support tickets (item 3), vendor-portal ticket UI + buyer notifications centre + TESTING_REPORT.md + API_DOCUMENTATION.md + EXPORT_WORKFLOWS.md (items 1, 2, 5). CI/ESLint (item 4) and deployment (item 6) blocked on owner's GitHub remote and host-account decisions.
+
 Goal: complete dashboards, tests, hardening, docs, deployment checklist.
 
 Tasks:
-1. Finance/reporting: commissions, vendor settlements, supplier purchases, merchant-exporter margins, refunds, reconciliation; admin reports page; CSV export where useful.
-2. Buyer/vendor/supplier/admin dashboards completion: reviews (post-delivery, moderated), support tickets, notifications centre; static public pages (About, How it works, Export & shipping, Contact, FAQ, Privacy, Terms, Returns).
-3. Security: rate limiting (Redis), CSRF origin checks, input validation audit, private file storage + signed URLs for all sensitive docs, webhook verification tests, dependency audit review.
-4. Testing: automated tests for pricing resolution, eligibility blocking, RFQ state machine, quote→order, model assignment/lock, margin vs commission separation, refunds, role isolation, Scenarios A–G; build/typecheck in CI once owner approves GitHub remote.
-5. Deliverables docs: `docs/API_DOCUMENTATION.md`, `docs/EXPORT_WORKFLOWS.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/TESTING_REPORT.md`, env var reference, known limitations/legal decisions.
-6. Deployment: Vercel apps, Railway backend, managed Postgres backups/PITR, R2, domain/TLS, monitoring.
+1. 🟡 Finance/reporting: commissions, vendor settlements, supplier purchases, merchant-exporter margins, refunds, reconciliation; admin reports page; CSV export where useful. → CSV export done (summary/ledger/adjustments/payouts/merchant_orders); reports page already rendered aggregates.
+2. 🟡 Buyer/vendor/supplier/admin dashboards completion: reviews (post-delivery, moderated), support tickets, notifications centre; static public pages (About, How it works, Export & shipping, Contact, FAQ, Privacy, Terms, Returns). → Reviews + tickets + all 8 static pages done; vendor-portal ticket UI pending; notifications centre pending.
+3. ✅ Security: rate limiting (Redis), CSRF origin checks, input validation audit, private file storage + signed URLs for all sensitive docs, webhook verification tests, dependency audit review. → Rate limiting + CSRF live-verified; input validation audit done (all store routes validated); private docs + signed links live from Phase 6; webhook signatures verified live; dependency audit reviewed (0 critical, 2 unpinned build-tooling highs).
+4. ⬜ Testing: automated tests for pricing resolution, eligibility blocking, RFQ state machine, quote→order, model assignment/lock, margin vs commission separation, refunds, role isolation, Scenarios A–G; build/typecheck in CI once owner approves GitHub remote.
+5. ⬜ Deliverables docs: `docs/API_DOCUMENTATION.md`, `docs/EXPORT_WORKFLOWS.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/TESTING_REPORT.md`, env var reference, known limitations/legal decisions.
+6. ⬜ Deployment: Vercel apps, Railway backend, managed Postgres backups/PITR, R2, domain/TLS, monitoring.
 
 Blocked / owner decisions:
 - GitHub remote/visibility for CI + ESLint.

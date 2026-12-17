@@ -8,6 +8,9 @@ const NAV = [
   { href: '/account', label: 'Profile' },
   { href: '/account/orders', label: 'Orders' },
   { href: '/account/rfqs', label: 'Quotations' },
+  { href: '/account/reviews', label: 'Reviews' },
+  { href: '/account/tickets', label: 'Support' },
+  { href: '/account/notifications', label: 'Notifications' },
   { href: '/account/addresses', label: 'Addresses' },
   { href: '/account/business', label: 'Business profile' },
 ]
