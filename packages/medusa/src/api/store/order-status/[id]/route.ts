@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { groupShipmentEvents, listShipmentEvents } from "../../../../lib/shipment-events"
 
 // query.graph on orders returns unit_price/quantity but not line totals.
 const lineTotal = (item: any) =>
@@ -41,9 +42,28 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     return
   }
 
-  // Per-vendor shipment progress, so multi-vendor orders read correctly.
+  // Per-vendor shipment progress, so multi-vendor and split orders read correctly.
   const vendorService = req.scope.resolve("vendor") as any
-  const shipments = await vendorService.listVendorShipments({ order_id: order.id })
+  const orderExtension = req.scope.resolve("order_extension") as any
+  const shipments = (await vendorService.listVendorShipments(
+    { order_id: order.id },
+    { order: { created_at: "ASC" } }
+  )) as any[]
+  const shipmentIds = shipments.map((s) => s.id)
+  const shipmentItems: any[] = shipmentIds.length
+    ? await vendorService.listVendorShipmentItems({ shipment_id: { $in: shipmentIds } })
+    : []
+  const shipmentEvents = await listShipmentEvents(vendorService, shipmentIds)
+  const itemsByShipment = new Map<string, any[]>()
+  for (const row of shipmentItems) {
+    const rows = itemsByShipment.get(row.shipment_id) ?? []
+    rows.push(row)
+    itemsByShipment.set(row.shipment_id, rows)
+  }
+  const eventsByShipment = groupShipmentEvents(shipmentEvents)
+  const lineTitle = new Map<string, string>(
+    (order.items ?? []).map((item: any) => [item.id, item.title ?? item.id])
+  )
   const { data: vendors } = await query.graph({
     entity: "vendor",
     fields: ["id", "company_name"],
@@ -51,8 +71,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const vendorName = new Map((vendors as any[]).map((v) => [v.id, v.company_name]))
 
   // Phase 3 snapshot: destination, charge/display currency, FX and landed breakdown.
-  const orderExtension = req.scope.resolve("order_extension") as any
   const [finance] = await orderExtension.listOrderFinances({ order_id: order.id })
+  const shipmentExceptions = (await orderExtension.listShipmentExceptions({
+    order_id: order.id,
+  })) as any[]
   const num = (v: unknown) =>
     typeof v === "number" ? v : v && typeof v === "object" && "value" in (v as any) ? Number((v as any).value) : Number(v ?? 0)
 
@@ -70,12 +92,37 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         total: lineTotal(item),
       })),
       shipments: shipments.map((s: any) => ({
+        id: s.id,
         vendor_name: vendorName.get(s.vendor_id) ?? "Seller",
         carrier: s.carrier,
         tracking_number: s.tracking_number,
         tracking_url: s.tracking_url,
         status: s.status,
+        items: (itemsByShipment.get(s.id) ?? []).map((row) => ({
+          title: lineTitle.get(row.order_line_item_id) ?? row.order_line_item_id,
+          quantity: row.quantity,
+        })),
+        events: (eventsByShipment.get(s.id) ?? []).map((event) => ({
+          id: event.id,
+          status: event.status,
+          location: event.location,
+          note: event.note,
+          source: event.source,
+          created_at: event.created_at,
+        })),
       })),
+      exceptions: shipmentExceptions
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .map((row) => ({
+          id: row.id,
+          shipment_id: row.shipment_id ?? null,
+          kind: row.kind,
+          status: row.status,
+          note: row.note,
+          resolution: row.resolution ?? null,
+          resolved_at: row.resolved_at ?? null,
+          created_at: row.created_at,
+        })),
       finance: finance
         ? {
             charge_currency: finance.currency_code,

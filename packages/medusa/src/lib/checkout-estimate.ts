@@ -331,7 +331,14 @@ export async function resolveCheckoutEstimate(
     const available = countryRow
       ? isProductAvailable(productAvail, countryCode) && !destinationBlocked
       : false
-    const restrictionReason = row?.restriction_reason ?? destinationBlocked ?? null
+    const verificationReason =
+      row && row.verification_status && row.verification_status !== "verified"
+        ? row.verification_status === "rejected"
+          ? "This product is not approved for this destination."
+          : "This product is awaiting destination compliance verification."
+        : null
+    const restrictionReason =
+      row?.restriction_reason ?? verificationReason ?? destinationBlocked ?? null
 
     const picked = resolvePrice({
       retailPriceInr: retail,

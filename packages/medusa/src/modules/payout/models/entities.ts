@@ -35,6 +35,9 @@ export const PayoutLedger = model.define("payout_ledger", {
   net_amount: model.bigNumber(),
   payout_id: model.text(),
   status: model.text().default("pending"),
+  currency_code: model.text().default("inr"),
+  business_model: model.text().default("marketplace"),
+  refund_id: model.text().nullable(),
 })
 
 export const TDSRecord = model.define("tds_record", {
@@ -66,4 +69,15 @@ export const Reconciliation = model.define("reconciliation", {
   discrepancies: model.json().nullable(),
   resolved_at: model.dateTime().nullable(),
   resolved_by: model.text().nullable(),
+})
+
+export const SettlementAdjustment = model.define("settlement_adjustment", {
+  id: model.id({ prefix: "sadj" }).primaryKey(),
+  vendor_id: model.text(),
+  payout_id: model.text().nullable(),
+  order_id: model.text().nullable(),
+  refund_id: model.text().nullable(),
+  amount: model.bigNumber(),
+  reason: model.text(),
+  created_by: model.text().nullable(),
 })

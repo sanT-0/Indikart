@@ -185,7 +185,8 @@ export default async function seed({ container }: { container: any }) {
       if (!business) {
         await buyerService.createBusinessProfiles({
           customer_id: customer.id,
-          verified: false,
+          // Demo accounts start verified so business pricing/RFQ paths are testable.
+          verified: true,
           ...extra.business,
         })
       }
@@ -674,6 +675,45 @@ export default async function seed({ container }: { container: any }) {
         moq: 1,
         is_exportable: true,
         negotiated_pricing_allowed: true,
+      })
+    }
+  }
+
+  // Phase 4 demo path selection: 100 packets for a business buyer gets the
+  // business tier; above 1,000 packets the line is routed to RFQ.
+  const demoRfqProduct = (allProducts as any[]).find((p) => p.handle === "kashmiri-saffron")
+  if (demoRfqProduct) {
+    const [demoExt] = await catalogService.listProductExtensions({ product_id: demoRfqProduct.id })
+    if (demoExt && (demoExt.unit_code !== "packet" || demoExt.rfq_required_above !== 1000)) {
+      await catalogService.updateProductExtensions({
+        id: demoExt.id,
+        unit_code: "packet",
+        rfq_required_above: 1000,
+      })
+    }
+    const [demoTier] = await pricingService.listProductPriceRules({
+      product_id: demoRfqProduct.id,
+      kind: "tier",
+      buyer_type: "business",
+      min_qty: 100,
+    })
+    if (!demoTier) {
+      const unitPrice = 85000
+      await pricingService.createProductPriceRules({
+        product_id: demoRfqProduct.id,
+        variant_id: null,
+        vendor_id: null,
+        kind: "tier",
+        buyer_type: "business",
+        min_qty: 100,
+        max_qty: null,
+        unit_price: unitPrice,
+        raw_unit_price: { value: String(unitPrice), precision: 20 },
+        currency_code: "inr",
+        status: "approved",
+        created_by: "seed",
+        reviewed_by: "seed",
+        reviewed_at: new Date(),
       })
     }
   }

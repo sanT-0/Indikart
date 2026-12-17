@@ -448,7 +448,7 @@ export async function createQuotationVersion(
   await queueNotification(scope, {
     template: "rfq.ops_quotation_submitted",
     recipient_type: "admin",
-    recipient_email: process.env.RFQ_ADMIN_EMAIL || "ops@indikartz.test",
+    recipient_email: process.env.RFQ_ADMIN_EMAIL || process.env.SUPPORT_EMAIL || "indikartzsupport@gmail.com",
     subject: `Quotation v${nextVersion} submitted for ${rfq.number}`,
     payload: {
       rfq_id: rfq.id,
@@ -890,7 +890,7 @@ export async function acceptQuotationToOrder(
   await queueNotification(scope, {
     template: "rfq.converted_ops",
     recipient_type: "admin",
-    recipient_email: process.env.RFQ_ADMIN_EMAIL || "ops@indikartz.test",
+    recipient_email: process.env.RFQ_ADMIN_EMAIL || process.env.SUPPORT_EMAIL || "indikartzsupport@gmail.com",
     subject: `${rfq.number} converted to order #${order.display_id}`,
     payload: { rfq_id: rfq.id, rfq_number: rfq.number, order_id: order.id },
     entity_id: rfq.id,

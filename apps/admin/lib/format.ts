@@ -8,3 +8,13 @@ export function money(amount: number | string, currency = 'inr'): string {
 export function date(value: string): string {
   return formatDate(value, 'en-IN')
 }
+
+export function dateTime(value: string): string {
+  return formatDate(value, 'en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}

@@ -4,9 +4,12 @@ export type AdminRole = (typeof ADMIN_ROLES)[number]
 export type AdminArea =
   | 'overview'
   | 'orders'
+  | 'export-ops'
   | 'rfqs'
   | 'products'
   | 'catalogue'
+  | 'compliance'
+  | 'shipping'
   | 'pricing'
   | 'vendors'
   | 'buyers'
@@ -19,8 +22,8 @@ export type AdminArea =
 
 // Mirrors the backend route guards in packages/medusa/src/api/admin/*.
 export const ROLE_AREAS: Record<AdminRole, AdminArea[]> = {
-  admin: ['overview', 'orders', 'rfqs', 'products', 'catalogue', 'pricing', 'vendors', 'buyers', 'suppliers', 'payouts', 'content', 'reports', 'settings', 'audit'],
-  ops: ['overview', 'orders', 'rfqs', 'products', 'catalogue', 'pricing', 'vendors', 'buyers', 'suppliers', 'content'],
+  admin: ['overview', 'orders', 'export-ops', 'rfqs', 'products', 'catalogue', 'compliance', 'shipping', 'pricing', 'vendors', 'buyers', 'suppliers', 'payouts', 'content', 'reports', 'settings', 'audit'],
+  ops: ['overview', 'orders', 'export-ops', 'rfqs', 'products', 'catalogue', 'compliance', 'shipping', 'pricing', 'vendors', 'buyers', 'suppliers', 'content'],
   finance: ['overview', 'orders', 'rfqs', 'payouts', 'reports'],
   support: ['overview', 'orders', 'rfqs', 'vendors', 'buyers', 'suppliers'],
 }

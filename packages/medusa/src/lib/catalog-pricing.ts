@@ -96,15 +96,21 @@ export function isRuleActive(
   return true
 }
 
-/** A product is available unless a country row explicitly marks it unavailable. */
+/** A product is available unless a country row marks it unavailable or unverified. */
 export function isProductAvailable(
-  availability: { country_code: string; is_available: boolean }[],
+  availability: {
+    country_code: string
+    is_available: boolean
+    verification_status?: string | null
+  }[],
   countryCode: string | null | undefined
 ): boolean {
   if (!countryCode) return true
   const code = countryCode.toUpperCase()
   const row = availability.find((item) => item.country_code.toUpperCase() === code)
-  return row ? row.is_available !== false : true
+  if (!row) return true
+  if (row.verification_status && row.verification_status !== "verified") return false
+  return row.is_available !== false
 }
 
 export function normalizeSlug(value: unknown): string {

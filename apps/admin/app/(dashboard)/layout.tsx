@@ -5,9 +5,12 @@ import { can, type AdminArea } from '@/lib/rbac'
 const NAV: { href: string; label: string; icon: string; area: AdminArea }[] = [
   { href: '/', label: 'Overview', icon: '📊', area: 'overview' },
   { href: '/orders', label: 'Orders', icon: '📦', area: 'orders' },
+  { href: '/export-ops', label: 'Export ops', icon: '🚢', area: 'export-ops' },
   { href: '/rfqs', label: 'RFQs', icon: '📝', area: 'rfqs' },
   { href: '/products', label: 'Products', icon: '🏷️', area: 'products' },
   { href: '/catalogue', label: 'Catalogue', icon: '🗂️', area: 'catalogue' },
+  { href: '/compliance', label: 'Compliance', icon: '🛡️', area: 'compliance' },
+  { href: '/shipping', label: 'Shipping', icon: '🚚', area: 'shipping' },
   { href: '/pricing', label: 'Pricing', icon: '🏷️', area: 'pricing' },
   { href: '/vendors', label: 'Vendors', icon: '👥', area: 'vendors' },
   { href: '/buyers', label: 'Buyers', icon: '🧑‍💼', area: 'buyers' },

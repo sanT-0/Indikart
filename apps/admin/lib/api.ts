@@ -16,12 +16,24 @@ export type AdminOrder = {
   email: string
   items: { title: string; quantity: number; total: number }[]
   shipments: {
+    id?: string
     vendor_name: string
     carrier: string
     tracking_number: string
     tracking_url: string | null
     status: string
     shipped_at: string | null
+    delivered_at?: string | null
+    responsibility?: string
+    items?: { order_line_item_id: string; title: string; quantity: number }[]
+    events?: {
+      id: string
+      status: string
+      location: string | null
+      note: string | null
+      source: string
+      created_at: string
+    }[]
   }[]
 }
 
@@ -141,6 +153,74 @@ export type AdminOrderFinance = {
   display_totals: Record<string, number> | null
 }
 
+export type AdminExportOperation = {
+  id: string | null
+  order_id: string
+  status: 'awaiting' | 'docs_approved' | 'dispatched' | 'delivered'
+  checklist: {
+    commercial_invoice: boolean
+    packing_list: boolean
+    certificate_of_origin: boolean
+    kyc_verified: boolean
+  }
+  shipping_instructions: string | null
+  customs_status: 'pending' | 'cleared' | 'held'
+  approved_by: string | null
+  approved_at: string | null
+  dispatched_at: string | null
+  delivered_at: string | null
+  updated_by: string | null
+  updated_at: string | null
+}
+
+export type AdminShipmentException = {
+  id: string
+  order_id: string
+  shipment_id: string | null
+  kind: 'delayed' | 'damaged' | 'lost' | 'customs_hold'
+  status: 'open' | 'resolved'
+  note: string
+  resolution: string | null
+  reported_by: string | null
+  resolved_by: string | null
+  resolved_at: string | null
+  created_at: string
+}
+
+export type AdminExportOpsOrder = {
+  order_id: string
+  display_id: number
+  order_status: string
+  created_at: string
+  email: string
+  currency_code: string
+  total: number
+  destination_city: string | null
+  destination_country: string | null
+  business_model: string
+  operation: AdminExportOperation
+  shipments: {
+    id: string
+    carrier: string
+    tracking_number: string
+    status: string
+  }[]
+  exceptions: AdminShipmentException[]
+}
+
+export type AdminExportOpsData = {
+  orders: AdminExportOpsOrder[]
+  count: number
+  counts: {
+    total: number
+    awaiting: number
+    docs_approved: number
+    dispatched: number
+    delivered: number
+    open_exceptions: number
+  }
+}
+
 export type AdminOrderDetail = {
   order: Omit<AdminOrder, 'items'> & {
     item_total: number
@@ -168,6 +248,137 @@ export type AdminOrderDetail = {
   }
   finance: AdminOrderFinance | null
   line_extensions: Record<string, any>[]
+  business_model: {
+    id: string
+    model: 'marketplace' | 'merchant_exporter'
+    status: 'assigned' | 'locked'
+    assigned_by: string | null
+    assigned_at: string | null
+    locked_by: string | null
+    locked_at: string | null
+    previous_model: string | null
+    change_reason: string | null
+  } | null
+  model_history: {
+    id: string
+    from_model: string | null
+    to_model: string
+    reason: string
+    changed_by: string
+    changed_email: string | null
+    changed_at: string
+  }[]
+  merchant_finance: {
+    revenue: number
+    supplier_cost: number
+    shipping_expense: number
+    handling_expense: number
+    other_expenses: number
+    refunds: number
+    adjustments: number
+    gross_margin: number
+    margin_pct: number
+    computed_at: string | null
+  } | null
+  marketplace_ledger: {
+    id: string
+    vendor_name: string | null
+    line_item_id: string
+    sale_amount: number
+    commission_amount: number
+    tds_amount: number
+    net_amount: number
+    payout_id: string | null
+    payout_status: string | null
+    status: string
+    business_model: string
+    currency_code: string
+    refund_id: string | null
+  }[]
+  vendor_acceptances: {
+    id: string
+    vendor_name: string | null
+    status: string
+    accepted_at: string | null
+    rejected_reason: string | null
+  }[]
+  supplier_purchase_orders: {
+    id: string
+    number: string
+    supplier_id: string
+    supplier_name: string | null
+    status: string
+    subtotal: number
+    shipping_cost: number
+    tax_total: number
+    total: number
+    expected_delivery_date: string | null
+    payment_terms: string | null
+    notes: string | null
+    created_at: string
+    items: {
+      id: string
+      description: string
+      quantity: number
+      unit_code: string
+      unit_cost: number
+      line_total: number
+      received_qty: number
+    }[]
+    documents: {
+      id: string
+      kind: string
+      original_name: string
+      mime_type: string
+      size_bytes: number
+      uploaded_by: string | null
+      created_at: string
+    }[]
+    receipts: {
+      id: string
+      received_at: string
+      received_by: string | null
+      quality_status: string
+      notes: string | null
+    }[]
+  }[]
+  expenses: {
+    id: string
+    kind: string
+    amount: number
+    description: string | null
+    incurred_at: string | null
+    created_at: string
+  }[]
+  refunds: {
+    id: string
+    amount: number
+    currency_code: string
+    reason: string
+    kind: string
+    status: string
+    restock: boolean
+    notes: string | null
+    approved_by: string | null
+    processed_at: string | null
+    created_at: string
+    items: { id: string; order_line_item_id: string; quantity: number; amount: number }[]
+  }[]
+  suppliers: { id: string; company_name: string; email: string }[]
+  vendors: { id: string; company_name: string; gstin: string; commission_rate: number }[]
+  settlement_adjustments: {
+    id: string
+    vendor_id: string
+    vendor_name: string | null
+    payout_id: string | null
+    refund_id: string | null
+    amount: number
+    reason: string
+    created_by: string | null
+    created_at: string
+  }[]
+  export_operation: AdminExportOperation
+  shipment_exceptions: AdminShipmentException[]
   status_history: {
     id: string
     scope: string
@@ -453,6 +664,98 @@ export async function saveAdminCatalogue(
   return { ok: true }
 }
 
+export type AdminShippingRule = {
+  id: string
+  country_code: string
+  is_allowed: boolean
+  shipping_fee: number
+  handling_fee: number
+  duty_pct: number
+  tax_pct: number
+  min_days: number | null
+  max_days: number | null
+  blocked_reason: string | null
+  updated_by: string | null
+  updated_at: string
+}
+
+export type AdminShippingData = {
+  rules: AdminShippingRule[]
+  countries: {
+    code: string
+    name: string
+    is_active: boolean
+    is_export_destination: boolean
+    currency_code: string
+  }[]
+}
+
+export async function getAdminShippingRules(token: string): Promise<AdminShippingData | null> {
+  const res = await fetch(`${backend}/admin/shipping-rules`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function saveAdminShippingRule(
+  token: string,
+  input: Record<string, unknown>
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/shipping-rules`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save the shipping rule.') }
+  return { ok: true }
+}
+
+export type ShippingProviderTestResult = {
+  provider: string
+  country_code: string
+  weight_kg: number
+  rates: {
+    provider: string
+    service_level: string
+    currency_code: string
+    amount: number
+    estimated_days_min: number
+    estimated_days_max: number
+    mock: boolean
+  }[]
+  label: { label_url: string; mock: boolean }
+  tracking: { status: string; location: string; note: string; at: string; mock: boolean }[]
+}
+
+export async function getShippingProviders(token: string): Promise<{ name: string; configured: boolean }[]> {
+  const res = await fetch(`${backend}/admin/shipping/provider-test`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return []
+  const body = await res.json().catch(() => ({}))
+  return Array.isArray(body.providers) ? body.providers : []
+}
+
+export async function testShippingProvider(
+  token: string,
+  input: { provider: string; country_code: string; weight_kg: number; service_level?: string }
+): Promise<{ ok: true; result: ShippingProviderTestResult } | { error: string }> {
+  const res = await fetch(`${backend}/admin/shipping/provider-test`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Provider test failed.') }
+  return { ok: true, result: body }
+}
+
 export type AdminPriceRule = {
   id: string
   product_id: string
@@ -715,4 +1018,340 @@ export function adminOverrideRfq(token: string, id: string, input: Record<string
 
 export function adminExpireRfqs(token: string) {
   return adminRfqPost(token, '/admin/rfqs/expire', {})
+}
+
+async function adminActionPost(
+  token: string,
+  path: string,
+  payload: Record<string, unknown>
+): Promise<{ ok: true; data?: any } | { error: string }> {
+  const res = await fetch(`${backend}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save.') }
+  return { ok: true, data: body }
+}
+
+export function adminAssignOrderModel(token: string, orderId: string, model: string, reason?: string) {
+  return adminActionPost(token, `/admin/orders/${encodeURIComponent(orderId)}/model`, { model, reason })
+}
+
+export function adminLockOrderModel(token: string, orderId: string) {
+  return adminActionPost(token, `/admin/orders/${encodeURIComponent(orderId)}/model/lock`, {})
+}
+
+export function adminCreatePurchaseOrder(token: string, orderId: string, input: Record<string, unknown>) {
+  return adminActionPost(token, `/admin/orders/${encodeURIComponent(orderId)}/purchase-orders`, input)
+}
+
+export function adminUpdatePurchaseOrder(token: string, poId: string, status: string) {
+  return adminActionPost(token, `/admin/purchase-orders/${encodeURIComponent(poId)}`, { status })
+}
+
+export function adminReceivePurchaseOrder(token: string, poId: string, input: Record<string, unknown>) {
+  return adminActionPost(token, `/admin/purchase-orders/${encodeURIComponent(poId)}/receive`, input)
+}
+
+export function adminUploadPoDocument(token: string, poId: string, input: Record<string, unknown>) {
+  return adminActionPost(token, `/admin/purchase-orders/${encodeURIComponent(poId)}/documents`, input)
+}
+
+export function adminRecordExpense(token: string, orderId: string, input: Record<string, unknown>) {
+  return adminActionPost(token, `/admin/orders/${encodeURIComponent(orderId)}/expenses`, input)
+}
+
+export function adminCreateRefund(token: string, input: Record<string, unknown>) {
+  return adminActionPost(token, '/admin/refunds', input)
+}
+
+export function adminUpdateRefund(token: string, refundId: string, input: Record<string, unknown>) {
+  return adminActionPost(token, `/admin/refunds/${encodeURIComponent(refundId)}`, input)
+}
+
+export function adminUpdateShipment(
+  token: string,
+  orderId: string,
+  shipmentId: string,
+  input: Record<string, unknown>
+) {
+  return adminActionPost(
+    token,
+    `/admin/orders/${encodeURIComponent(orderId)}/shipments/${encodeURIComponent(shipmentId)}`,
+    input
+  )
+}
+
+export async function getAdminExportOps(
+  token: string,
+  status?: string
+): Promise<AdminExportOpsData | null> {
+  const qs = new URLSearchParams()
+  if (status) qs.set('status', status)
+  const res = await fetch(`${backend}/admin/export-ops?${qs}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function adminExportOpsAction(
+  token: string,
+  orderId: string,
+  payload: Record<string, unknown>
+): Promise<{ ok: true; data?: any } | { error: string }> {
+  const res = await fetch(`${backend}/admin/export-ops/${encodeURIComponent(orderId)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not update the export operation.') }
+  return { ok: true, data: body }
+}
+
+export async function fetchPoDocument(token: string, poId: string, docId: string): Promise<Response> {
+  return fetch(
+    `${backend}/admin/purchase-orders/${encodeURIComponent(poId)}/documents/${encodeURIComponent(docId)}`,
+    { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' }
+  )
+}
+
+export type AdminReports = {
+  generated_at: string
+  models: { marketplace: number; merchant_exporter: number; unassigned: number }
+  marketplace: {
+    orders: number
+    sales_amount: number
+    commission_total: number
+    tds_total: number
+    ledger_net_total: number
+    settlement_adjustments: number
+    adjusted_net_payable: number
+    refunds_processed_total: number
+    payouts_by_status: Record<
+      string,
+      { count: number; gross: number; commission: number; tds: number; net: number }
+    >
+    ledger: {
+      id: string
+      order_id: string
+      display_id: number | null
+      vendor_id: string
+      vendor_name: string | null
+      sale_amount: number
+      commission_amount: number
+      tds_amount: number
+      net_amount: number
+      payout_id: string | null
+      status: string
+      business_model: string
+      currency_code: string
+    }[]
+    settlement_adjustments_list: {
+      id: string
+      vendor_id: string
+      vendor_name: string | null
+      payout_id: string | null
+      order_id: string | null
+      refund_id: string | null
+      amount: number
+      reason: string
+      created_at: string
+    }[]
+  }
+  merchant_exporter: {
+    orders: number
+    revenue: number
+    supplier_cost: number
+    shipping_expense: number
+    handling_expense: number
+    other_expenses: number
+    refunds: number
+    adjustments: number
+    gross_margin: number
+    margin_pct: number
+    refunds_processed_total: number
+    purchase_orders_by_status: Record<string, number>
+    purchase_orders_total: number
+    orders_detail: {
+      order_id: string
+      display_id: number | null
+      email: string | null
+      currency_code: string
+      revenue: number
+      supplier_cost: number
+      shipping_expense: number
+      handling_expense: number
+      other_expenses: number
+      refunds: number
+      adjustments: number
+      gross_margin: number
+      margin_pct: number
+      computed_at: string | null
+    }[]
+  }
+}
+
+export async function getAdminReports(token: string): Promise<AdminReports | null> {
+  const res = await fetch(`${backend}/admin/reports`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export type AdminVendorApplication = {
+  id: string
+  email: string
+  phone: string | null
+  legal_name: string | null
+  trade_name: string | null
+  pan: string | null
+  gstin: string | null
+  iec: string | null
+  status: string
+  rejection_reason: string | null
+  bank_ready: boolean
+  created_at: string
+  documents: {
+    id: string
+    document_type: string
+    file_name: string
+    file_size: number
+    mime_type: string
+    status: string
+    created_at: string
+    has_content: boolean
+    signed_download_url: string | null
+  }[]
+}
+
+export async function getAdminVendorApplications(
+  token: string
+): Promise<{ applications: AdminVendorApplication[] } | null> {
+  const res = await fetch(`${backend}/admin/vendor-applications`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function setAdminVendorKyc(
+  token: string,
+  vendorId: string,
+  input: { status: string; reason?: string }
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/vendors/${encodeURIComponent(vendorId)}/kyc`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not update vendor KYC.') }
+  return { ok: true }
+}
+
+export async function reviewAdminVendorKycdocument(
+  token: string,
+  applicationId: string,
+  documentId: string,
+  status: 'verified' | 'rejected'
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(
+    `${backend}/admin/vendor-applications/${encodeURIComponent(applicationId)}/documents/${encodeURIComponent(documentId)}`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status }),
+      cache: 'no-store',
+    }
+  )
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not review the document.') }
+  return { ok: true }
+}
+
+export type AdminComplianceProduct = {
+  id: string
+  title: string
+  handle: string
+  status: string
+  thumbnail: string | null
+  vendor: { id: string; company_name: string } | null
+  export_compliance: {
+    id: string
+    is_exportable: boolean
+    hs_code: string | null
+    origin_country: string | null
+    requires_license: boolean
+    license_type: string | null
+    license_number: string | null
+    license_expiry: string | null
+    restricted_countries: string[] | null
+    verified_by: string | null
+    verified_at: string | null
+  } | null
+  domestic_compliance: { hsn_code: string | null; gst_rate: number | null; is_domestic: boolean } | null
+  availability: {
+    id: string
+    country_code: string
+    country_name: string
+    is_available: boolean
+    restriction_reason: string | null
+    lead_days: number | null
+    verification_status: string
+    verified_by: string | null
+    verified_at: string | null
+    updated_by: string | null
+  }[]
+  pending_countries: number
+  documents: {
+    id: string
+    kind: string
+    file_name: string
+    mime_type: string
+    size_bytes: number
+    uploaded_by: string | null
+    created_at: string
+    has_content: boolean
+    signed_download_url: string | null
+  }[]
+}
+
+export type AdminComplianceData = {
+  products: AdminComplianceProduct[]
+  countries: { code: string; name: string }[]
+}
+
+export async function getAdminCompliance(token: string): Promise<AdminComplianceData | null> {
+  const res = await fetch(`${backend}/admin/compliance`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function saveAdminCompliance(
+  token: string,
+  payload: Record<string, unknown>
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/compliance`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not save compliance.') }
+  return { ok: true }
 }

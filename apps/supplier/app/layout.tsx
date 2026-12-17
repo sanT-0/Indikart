@@ -3,10 +3,10 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: {
-    default: 'Indikartzz Supplier',
-    template: '%s · Indikartzz Supplier',
+    default: 'Indikartz Supplier',
+    template: '%s · Indikartz Supplier',
   },
-  description: 'Manage your Indikartzz purchase orders and dispatch updates.',
+  description: 'Manage your Indikartz purchase orders and dispatch updates.',
   robots: { index: false, follow: false },
 }
 

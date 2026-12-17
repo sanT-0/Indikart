@@ -1,15 +1,23 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { requireAdminRole, writeAudit } from "../../../../lib/admin"
+import {
+  marketplaceSplit,
+  numVal,
+  processedRefundRatio,
+  raw as rawBig,
+} from "../../../../lib/business-models"
+import { deliveredLineIds } from "../../../../lib/shipment-rules"
 
 // TDS u/s 194-O: e-commerce operator withholds 1% of gross sales.
 const TDS_RATE = 1
 
-const raw = (n: number) => ({ value: String(Math.round(n)), precision: 20 })
+const raw = (n: number) => rawBig(n)
 
-// Settle every delivered vendor shipment that has no ledger row yet: split each
-// vendor line item into commission + TDS + net, then group by vendor into one
-// pending vendor_payout per run. Idempotent — reruns only pick up new orders.
+// Settle every fully delivered vendor line item not yet in the ledger: split
+// into commission + TDS + net, then group by vendor into one pending
+// vendor_payout per run. Split shipments settle a line only once its full
+// quantity has been delivered. Idempotent — reruns only pick up new lines.
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const actor = await requireAdminRole(req, res, ["admin", "finance"])
   if (!actor) return
@@ -17,6 +25,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const payoutService = req.scope.resolve("payout") as any
   const vendorService = req.scope.resolve("vendor") as any
+  const ext = req.scope.resolve("order_extension") as any
 
   const shipments = await vendorService.listVendorShipments(
     { status: "delivered" },
@@ -28,74 +37,105 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const ledger = await payoutService.listPayoutLedgers({}, { take: 10000 })
-  const settled = new Set(ledger.map((row: any) => `${row.order_id}:${row.vendor_id}`))
+  const settledLineIds = new Set(ledger.map((row: any) => row.line_item_id))
 
-  // product → vendor map, so each shipment can find its own line items.
-  const { data: products } = await query.graph({
-    entity: "product",
-    fields: ["id", "vendor.id"],
-  })
+  const orderIds = [...new Set(shipments.map((s: any) => s.order_id))] as string[]
+  const [models, finances, shipmentItems, ordersResult, products] = await Promise.all([
+    ext.listOrderBusinessModels({ order_id: { $in: orderIds } }),
+    ext.listOrderFinances({ order_id: { $in: orderIds } }),
+    vendorService.listVendorShipmentItems({ shipment_id: { $in: shipments.map((s: any) => s.id) } }),
+    query.graph({
+      entity: "order",
+      fields: ["id", "total", "items.id", "items.product_id", "items.quantity", "items.unit_price"],
+      filters: { id: { $in: orderIds } },
+    }),
+    query.graph({ entity: "product", fields: ["id", "vendor.id"] }),
+  ])
+  const modelByOrder = new Map<string, string>((models as any[]).map((m) => [m.order_id, m.model]))
+  const financeByOrder = new Map<string, any>((finances as any[]).map((f) => [f.order_id, f]))
+  const itemsByShipment = new Map<string, any[]>()
+  for (const row of shipmentItems as any[]) {
+    const rows = itemsByShipment.get(row.shipment_id) ?? []
+    rows.push(row)
+    itemsByShipment.set(row.shipment_id, rows)
+  }
+  const orderById = new Map<string, any>(((ordersResult as any).data ?? []).map((o: any) => [o.id, o]))
+
+  // product → vendor map, so each delivery can find its own line items.
   const vendorOfProduct = new Map<string, string>()
-  for (const product of products as any[]) {
+  for (const product of products.data as any[]) {
     if (product.vendor?.id) vendorOfProduct.set(product.id, product.vendor.id)
   }
 
   const now = new Date()
   const newLedgerRows: any[] = []
-  const productIdsByVendor = new Map<string, string[]>()
   const commissionRates = new Map<string, number>()
+  const refundRatios = new Map<string, number>()
 
-  for (const shipment of shipments) {
-    if (settled.has(`${shipment.order_id}:${shipment.vendor_id}`)) continue
+  for (const order of orderById.values()) {
+    // Merchant-exporter orders are settled through supplier POs + margin, not commission.
+    if (modelByOrder.get(order.id) === "merchant_exporter") continue
+    const finance = financeByOrder.get(order.id)
+    const orderTotal = numVal(finance?.grand_total) || Number(order.total ?? 0)
+    const orderShipments = shipments.filter((s: any) => s.order_id === order.id)
+    const vendorIds = [...new Set(orderShipments.map((s: any) => s.vendor_id))] as string[]
 
-    if (!commissionRates.has(shipment.vendor_id)) {
-      const vendor = await vendorService.retrieveVendor(shipment.vendor_id)
-      commissionRates.set(shipment.vendor_id, Number(vendor.commission_rate ?? 0))
-    }
+    for (const vendorId of vendorIds) {
+      const vendorLines = (order.items ?? []).filter(
+        (item: any) => vendorOfProduct.get(item.product_id) === vendorId
+      )
+      if (!vendorLines.length) continue
+      const delivered = new Set(
+        deliveredLineIds(
+          vendorLines,
+          orderShipments.filter((s: any) => s.vendor_id === vendorId),
+          itemsByShipment
+        )
+      )
+      const lines = vendorLines.filter(
+        (item: any) => delivered.has(item.id) && !settledLineIds.has(item.id)
+      )
+      if (!lines.length) continue
 
-    let productIds = productIdsByVendor.get(shipment.vendor_id)
-    if (!productIds) {
-      const { data: vendorProducts } = await query.graph({
-        entity: "product",
-        fields: ["id"],
-        filters: { vendor: { id: shipment.vendor_id } },
-      })
-      productIds = (vendorProducts as any[]).map((p) => p.id)
-      productIdsByVendor.set(shipment.vendor_id, productIds)
-    }
+      let commissionRate = commissionRates.get(vendorId)
+      if (commissionRate === undefined) {
+        const vendor = await vendorService.retrieveVendor(vendorId)
+        commissionRate = Number(vendor.commission_rate ?? 0)
+        commissionRates.set(vendorId, commissionRate)
+      }
 
-    const { data: orders } = await query.graph({
-      entity: "order",
-      fields: ["id", "items.id", "items.product_id", "items.quantity", "items.unit_price"],
-      filters: { id: shipment.order_id },
-    })
-    const order = (orders as any[])[0]
-    if (!order) continue
+      let refundRatio = refundRatios.get(order.id)
+      if (refundRatio === undefined) {
+        refundRatio = await processedRefundRatio(req.scope, order.id, orderTotal)
+        refundRatios.set(order.id, refundRatio)
+      }
+      if (refundRatio >= 1) continue
 
-    const commissionRate = commissionRates.get(shipment.vendor_id) ?? 0
-
-    for (const item of order.items ?? []) {
-      if (!productIds.includes(item.product_id)) continue
-      // Line-item totals aren't returned by query.graph on orders, so the
-      // commission basis is unit_price × quantity.
-      const sale = Math.round(Number(item.unit_price ?? 0) * Number(item.quantity ?? 0))
-      if (sale <= 0) continue
-      const commission = Math.round((sale * commissionRate) / 100)
-      const tds = Math.round((sale * TDS_RATE) / 100)
-      newLedgerRows.push({
-        vendor_id: shipment.vendor_id,
-        order_id: shipment.order_id,
-        line_item_id: item.id,
-        sale_amount: sale,
-        commission_amount: commission,
-        tds_amount: tds,
-        net_amount: sale - commission - tds,
-        payout_id: "",
-        raw_sale_amount: raw(sale),
-        raw_commission_amount: raw(commission),
-        raw_tds_amount: raw(tds),
-        raw_net_amount: raw(sale - commission - tds),
-      })
+      for (const item of lines) {
+        // Line-item totals aren't returned by query.graph on orders, so the
+        // commission basis is unit_price × quantity, reduced for processed refunds.
+        const gross = Math.round(Number(item.unit_price ?? 0) * Number(item.quantity ?? 0))
+        const sale = Math.round(gross * (1 - refundRatio))
+        if (sale <= 0) continue
+        const split = marketplaceSplit(sale, commissionRate, TDS_RATE)
+        newLedgerRows.push({
+          vendor_id: vendorId,
+          order_id: order.id,
+          line_item_id: item.id,
+          sale_amount: split.sale,
+          commission_amount: split.commission,
+          tds_amount: split.tds,
+          net_amount: split.net,
+          payout_id: "",
+          status: "pending",
+          currency_code: finance?.currency_code ?? "inr",
+          business_model: "marketplace",
+          raw_sale_amount: raw(split.sale),
+          raw_commission_amount: raw(split.commission),
+          raw_tds_amount: raw(split.tds),
+          raw_net_amount: raw(split.net),
+        })
+      }
     }
   }
 

@@ -349,7 +349,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   await queueNotification(req.scope, {
     template: "rfq.submitted_ops",
     recipient_type: "admin",
-    recipient_email: process.env.RFQ_ADMIN_EMAIL || "ops@indikartz.test",
+    recipient_email: process.env.RFQ_ADMIN_EMAIL || process.env.SUPPORT_EMAIL || "indikartzsupport@gmail.com",
     subject: `New RFQ ${rfq.number} · ${countryCode}`,
     payload: {
       rfq_id: rfq.id,

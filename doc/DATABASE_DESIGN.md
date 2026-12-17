@@ -92,10 +92,13 @@ Addresses: reuse Medusa core customer address records where available; add `buye
 | is_exportable | boolean default true | overrides/aligns with export-compliance row |
 
 ### `product_country_availability`
-`id` pk, `product_id` fk, `country_code` char(2) fk country(code), `is_available` bool, `restriction_reason` text null, `lead_days` int null, `min_price_override` null?, `updated_by` text null, timestamps. Unique `(product_id, country_code)`.
+`id` pk, `product_id` fk, `country_code` char(2) fk country(code), `is_available` bool, `restriction_reason` text null, `lead_days` int null, `min_price_override` null?, `updated_by` text null, `verification_status` text default 'unverified' ('pending' | 'verified' | 'rejected'), `verified_by` text, `verified_at` timestamptz, timestamps. Unique `(product_id, country_code)`. Compliance admin sets `verification_status` and `verified_by/verified_at` on product export compliance approval; `is_available` can be `false` with `restriction_reason` without running through full compliance verification. Checkout estimate checks `verification_status = 'verified'` before allowing checkout; else returns pending/rejection message.
 
 ### `product_document`
-`id` pk, `product_id` fk, `vendor_id` fk vendor null, `kind` (certificate / lab_report / fssai / ayush / export_license / other), `file_key` text, `file_name`, `mime_type`, `size_bytes` int, `is_private` bool default true, `uploaded_by` text, `created_at`.
+`id` pk, `product_id` fk, `vendor_id` fk vendor null, `kind` (certificate / lab_report / fssai / ayush / export_license / other), `file_key` text, `file_name`, `mime_type`, `size_bytes` int, `is_private` bool default true, `uploaded_by` text, `content_base64` text null, `uploaded_at` timestamptz, `updated_at` timestamptz. Private documents stored as base64 text in Postgres (max 5 MB, MIME allowlist PDF/JPEG/PNG/WebP) via `POST /vendor/products` with `documents[]` array. Signed URLs via `GET /private-documents/:scope/:id` with HMAC-SHA256 signature (scope, id, exp, sig) and 7-day TTL cap. Scopes: `product-document`, `kyc-document`, `po-document`, `rfq-attachment`.
+
+### `vendor_kyc_document`
+`id` pk, `application_id` fk vendor_application(null), `user_id` text, `document_type` (gst_certificate / pan_card / cancelled_cheque / signatory_id / debt_obligation / financial_statements / other), `status` default 'pending' ('pending' | 'verified' | 'rejected'), `file_url` text null, `file_name`, `mime_type`, `size_bytes` int, `content_base64` text null, `uploaded_by` text, `uploaded_at` timestamptz, `updated_at` timestamptz. Legacy rows with `file_url` like `https://example.com`, `/static/` or empty bytes migrated to `private://vendor-kyc-document/<id>` scheme. Vendor `POST /vendor/applications/kyc` accepts only `content_base64` (rejects external `file_url`); base64 content must be one of allowed MIME types (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`) and under 5 MB. Admin `GET/POST /admin/vendor-applications` returns doc metadata with `download_url` (signed) or `has_content`; admin `GET /private-documents/kyc-document/:id` serves bytes with `no-store` and `x-content-type-options: nosniff`. Vendor `GET /vendor/me/documents/:docId` supports vendor bearer auth. Added by Migration 20261217130000.
 
 ---
 
@@ -166,30 +169,44 @@ Keys: `tiers_enabled`, `tier_max_count`, `min_tier_qty`, `max_discount_pct`, `ne
 ### `merchant_order_finance` (1:1; only merchant_exporter orders)
 `order_id` unique fk, `currency_code`, `revenue` bigint, `supplier_cost` bigint default 0, `shipping_expense` bigint default 0, `handling_expense` bigint default 0, `other_expenses` bigint default 0, `refunds` bigint default 0, `adjustments` bigint default 0, `gross_margin` bigint, `margin_pct` numeric(8,4), `computed_at`, `snapshot` jsonb. Recomputed by service from `order_finance`, `supplier_purchase_order`, `order_expense`, `refund`; never derived from marketplace commission.
 
+### `vendor_order_acceptance` (vendor module)
+`id` pk (`voacc_`), `order_id` fk, `vendor_id` fk, `status` (`pending` \| `accepted` \| `rejected`), `accepted_at` null, `rejected_reason` text null. One row per order + vendor; vendors accept or reject new orders before fulfilment.
+
 ### `order_document`
 `id` pk, `order_id` fk, `kind` (`gst_invoice` \| `commercial_invoice` \| `packing_list` \| `coo` \| `shipping_bill` \| `brc_firc` \| `customs_declaration` \| `other`), `status` (`draft` \| `generated` \| `approved` \| `submitted` \| `final` \| `rejected`), `number` text null, `file_key` text null (regenerated on demand if null), `generated_by` text null, `reviewed_by` text null, `reviewed_at` null, `metadata` jsonb null, timestamps. Works with existing `commercial_invoice` / `packing_list` tables (their IDs referenced in `metadata` or file_key).
+
+---
+
+### `export_operation`
+`id` pk (`expo_`), `order_id` unique fk, `status` (`awaiting` \| `docs_approved` \| `dispatched` \| `delivered`), `checklist` jsonb (`commercial_invoice`, `packing_list`, `certificate_of_origin`, `kyc_verified` booleans), `shipping_instructions` text null, `customs_status` (`pending` \| `cleared` \| `held`), `approved_by`/`approved_at`, `dispatched_at`, `delivered_at`, `updated_by`, timestamps. Stage changes append `order_status_history` scope `export` and audit rows.
+
+### `shipment_exception`
+`id` pk (`shex_`), `order_id` fk, `shipment_id` text null, `kind` (`delayed` \| `damaged` \| `lost` \| `customs_hold`), `status` (`open` \| `resolved`), `note` text, `resolution` text null, `reported_by`, `resolved_by`, `resolved_at`, timestamps. Open exceptions block export dispatch/delivery until resolved.
 
 ---
 
 ## 6. RFQ and quotation
 
 ### `rfq`
-`id` pk (prefix `rfq_`), `number` text unique (e.g. `RFQ/2026-27/000001`), `customer_id` text null fk customer, `guest_email` text null, `buyer_type` text (`individual` \| `business`), `business_profile_id` text null, `contact_name` text, `status` (`submitted` \| `in_review` \| `quoted` \| `negotiating` \| `accepted` \| `rejected` \| `expired` \| `converted` \| `cancelled`), `destination_country` char(2), `postal_code` text null, `preferred_delivery_date` date null, `packaging_requirements` text null, `notes` text null, `currency_code` char(3) null, `assigned_vendor_id` text null fk vendor, `assigned_user_id` text null fk user, `converted_order_id` text null fk order(id), `expires_at` timestamptz null, timestamps.
+`id` pk (prefix `rfq_`), `number` text unique (`RFQ-2026-0001`), `customer_id` text null, `contact_email`, `contact_name`, `company_name`, `contact_phone`, `buyer_type` (`individual` | `business`), `destination_country`, `destination_postal_code`, `destination_city`, `shipping_address` json null, `incoterms` text null, `target_currency`, `fx_rate_to_inr` numeric, `status` (`submitted` | `in_review` | `quoted` | `negotiating` | `accepted` | `rejected` | `expired` | `converted` | `cancelled`), `source`, `path_reason`, `assigned_vendor_id`, `assigned_user_id`, `notes`, `converted_order_id`, `converted_at`, `metadata` json null, timestamps.
 
 ### `rfq_item`
-`id` pk, `rfq_id` fk, `product_id` fk null, `variant_id` fk null, `title` text (denormalised), `quantity` numeric(16,3), `unit_code` text, `target_unit_price` bigint null, `notes` text null.
+`id` pk (prefix `rfqi_`), `rfq_id`, `product_id`, `variant_id` null, `vendor_id` null, `title`, `handle`, `quantity` numeric, `unit_code`, `retail_price`, `line_reason`, `notes`, timestamps.
 
 ### `rfq_attachment`
-`id` pk, `rfq_id` fk, `file_key` text (private storage), `original_name`, `mime_type`, `size_bytes`, `uploaded_by` text null, `created_at`.
+`id` pk (prefix `rfqa_`), `rfq_id`, `uploaded_by_type`, `uploaded_by_id`, `file_name`, `mime_type`, `byte_size`, `content_base64` (private; max 3 files, 5 MB each; never exposed publicly), timestamps.
 
 ### `quotation`
-`id` pk (`quo_`), `rfq_id` fk, `version` int, `status` (`draft` \| `sent` \| `revised` \| `accepted` \| `rejected` \| `expired` \| `superseded`), `currency_code` char(3), `incoterms` text null, `delivery_estimate_days` int null, `delivery_estimate_text` text null, `valid_until` date, `subtotal` bigint, `shipping_estimate` bigint default 0, `handling_estimate` bigint default 0, `tax_estimate` bigint default 0, `duty_estimate` bigint default 0, `total` bigint, `terms` text null, `notes` text null, `created_by_type` text (`vendor` \| `user`), `created_by_id` text, `sent_at` timestamptz null, `accepted_at` / `rejected_at` timestamptz null, `accepted_by` text null, `supersedes_id` text null fk quotation, `converted_order_id` text null, timestamps. Unique `(rfq_id, version)`.
+`id` pk (prefix `quot_`), `rfq_id`, `vendor_id` null, `version` int (unique per RFQ), `status` (`submitted` | `accepted` | `rejected` | `superseded` | `expired` | `withdrawn`), `created_by_type` (`vendor` | `admin`), `created_by_id`, `created_by_email`, `currency_code`, `display_currency`, `fx_rate_to_inr`, `subtotal_inr`, `shipping_inr`, `handling_inr`, `duty_inr`, `tax_inr`, `total_inr`, `incoterms`, `delivery_min_days`, `delivery_max_days`, `delivery_text`, `valid_until`, `notes`, `terms`, `accepted_at`, `rejected_at`, `rejection_reason`, `converted_order_id`, timestamps.
 
 ### `quotation_item`
-`id` pk, `quotation_id` fk, `rfq_item_id` fk null, `product_id` null, `variant_id` null, `description` text, `quantity` numeric(16,3), `unit_code` text, `unit_price` bigint, `line_total` bigint.
+`id` pk (prefix `quoti_`), `quotation_id`, `rfq_id`, `rfq_item_id`, `product_id`, `variant_id`, `title`, `quantity`, `unit_price`, `line_total`, `lead_time_days`, `notes`, timestamps.
 
 ### `quotation_event`
-`id` pk, `quotation_id` fk, `type` (`created` \| `sent` \| `revised` \| `accepted` \| `rejected` \| `expired`), `actor_type` (`vendor` \| `user` \| `customer` \| `system`), `actor_id` text, `note` text null, `created_at`.
+`id` pk (prefix `qevt_`), `rfq_id`, `quotation_id` null, `event`, `actor_type`, `actor_id`, `actor_email`, `note`, `data` json, timestamps.
+
+### `notification_outbox`
+`id` pk (prefix `notif_`), `channel`, `template`, `recipient_type`, `recipient_id`, `recipient_email`, `subject`, `payload` json, `status` (`queued` | `sent` | `failed` | `skipped`), `entity_type`, `entity_id`, `sent_at`, `error`, timestamps.
 
 ---
 
@@ -208,7 +225,7 @@ Keys: `tiers_enabled`, `tier_max_count`, `min_tier_qty`, `max_discount_pct`, `ne
 `id` pk, `purchase_order_id` fk, `product_id` null, `variant_id` null, `description` text, `quantity` numeric(16,3), `unit_code` text, `unit_cost` bigint, `line_total` bigint, `received_qty` numeric(16,3) default 0.
 
 ### `supplier_po_document`
-`id` pk, `purchase_order_id` fk, `kind` (`quote` \| `invoice` \| `packing_list` \| `qc_report` \| `other`), `file_key` text (private), `original_name`, `mime_type`, `size_bytes`, `uploaded_by`, `created_at`.
+`id` pk, `purchase_order_id` fk, `kind` (`quote` \| `invoice` \| `packing_list` \| `qc_report` \| `other`), `file_key` text null (private object storage when configured), `original_name`, `mime_type`, `size_bytes`, `uploaded_by`, `content_base64` text null (private inline copy when no object storage; max 5 MB, MIME allowlist, streamed only through authenticated admin/supplier proxies), `created_at`.
 
 ### `goods_receipt`
 `id` pk, `purchase_order_id` fk, `received_at` timestamptz, `received_by` text, `quality_status` (`pending` \| `passed` \| `partial` \| `failed`), `notes` text null, `created_at`.
@@ -228,6 +245,9 @@ Additive columns on `shipment`: `responsibility` (`vendor_managed` \| `indikartz
 ### `shipment_event`
 `id` pk, `shipment_id` fk, `status` text, `location` text null, `note` text null, `source` (`manual` \| `provider_webhook`), `created_at`. (May coexist with existing `tracking_event`; consolidate during phase 6 — prefer existing `tracking_event` if it already stores status/location/time and just add `source`.)
 
+### `vendor_shipment` / `vendor_shipment_item` / `vendor_shipment_event` (vendor module, implemented)
+`vendor_shipment`: `id` (`vship_`), `order_id`, `vendor_id`, `carrier`, `tracking_number`, `tracking_url` null, `status` (`packed` \| `shipped` \| `delivered` \| `returned`), `responsibility` (`vendor_managed` \| `indikartz_managed` \| `combined`, default `vendor_managed`), `shipped_at` null, `delivered_at` null, timestamps. Multiple rows per order + vendor are allowed. `vendor_shipment_item`: `id` (`vshipi_`), `shipment_id`, `order_line_item_id`, `quantity` double precision, timestamps; indexes on `shipment_id` and `order_line_item_id`. A shipment with no item rows is a legacy whole-order shipment and covers all vendor lines for payout settlement. `vendor_shipment_event`: `id` (`vshev_`), `shipment_id`, `status` (`packed` \| `shipped` \| `in_transit` \| `out_for_delivery` \| `delivered` \| `exception` \| `returned`), `location` null, `note` null, `source` (`manual` \| `provider_webhook`), timestamps; index on `shipment_id`. Events are append-only and created automatically on shipped/delivered changes or manually via vendor/admin routes.
+
 ### `country_shipping_rule`
 `id` pk, `country_code` char(2) fk, `vendor_id` null, `product_id` null, `business_model` text null (`marketplace` \| `merchant_exporter`), `is_allowed` bool default true, `handling_fee` bigint default 0, `min_days` int null, `max_days` int null, `blocked_reason` text null, `updated_by`, timestamps.
 
@@ -235,12 +255,11 @@ Additive columns on `shipment`: `responsibility` (`vendor_managed` \| `indikartz
 
 ## 9. Refunds and marketplace settlement extensions
 
-### `refund`
-`id` pk (`ref_`), `order_id` fk, `business_model` text, `amount` bigint, `currency_code` char(3), `reason` text, `kind` (`full` \| `partial`), `status` (`requested` \| `approved` \| `rejected` \| `processing` \| `processed` \| `failed`), `requested_by_type` (`customer` \| `vendor` \| `user`), `requested_by_id` text, `approved_by` text null, `approved_at` null, `provider` text null, `provider_refund_ref` text null, `processed_at` null, `restock` bool default false, `notes` text null, timestamps.
-`refund_item`: `id`, `refund_id` fk, `order_line_item_id` fk, `quantity` numeric(16,3), `amount` bigint.
+### `order_refund` / `order_refund_item` (order_extension)
+Medusa's payment module already owns `refund`, so the Phase 5 order workflow uses these tables. `order_refund`: `id` pk (`oref_`), `order_id` fk, `business_model` text, `amount` bigint, `currency_code` char(3), `reason` text, `kind` (`full` \| `partial`), `status` (`requested` \| `approved` \| `rejected` \| `processing` \| `processed` \| `failed`), `requested_by_type` (`customer` \| `vendor` \| `user`), `requested_by_id` text, `approved_by` text null, `approved_at` null, `provider` text null, `provider_refund_ref` text null, `processed_at` null, `restock` bool default false, `notes` text null, timestamps. `order_refund_item`: `id` (`orli_`), `refund_id` fk, `order_line_item_id` fk, `quantity` numeric(16,3), `amount` bigint.
 
 ### Marketplace ledger
-Existing `payout_ledger` per vendor line already holds commission + TDS + net; extend additively: `order_id` (if absent), `currency_code`, `status` (`pending` \| `settled` \| `reversed`), `refund_id` null. Add `settlement_adjustment` (`id`, `vendor_id`, `payout_id` null, `amount` bigint signed, `reason`, `created_by`, `created_at`) for refunds/reversals.
+`payout_ledger` per vendor line holds commission + TDS + net plus Phase 5 `business_model`, `currency_code`, `refund_id`, `status` (`pending` \| `settled` \| `reversed`). Processing a refund scales unsettled rows down in place; rows already in a payout keep their amounts and add a negative `settlement_adjustment` (`id`, `vendor_id`, `payout_id` null, `order_id`, `refund_id`, `amount` bigint signed, `reason`, `created_by`, `created_at`) clawback for the next settlement.
 
 ## 10. Countries and currencies
 

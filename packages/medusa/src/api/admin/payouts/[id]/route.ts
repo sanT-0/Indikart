@@ -23,6 +23,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       completed_at: status === "completed" ? new Date() : null,
       failure_reason: status === "failed" ? "Marked failed by operator" : null,
     })
+    if (status === "completed") {
+      const rows = await payoutService.listPayoutLedgers({ payout_id: id })
+      if (rows.length) {
+        await payoutService.updatePayoutLedgers(rows.map((row: any) => ({ id: row.id, status: "settled" })))
+      }
+    }
     await writeAudit(req, actor, {
       action: `payout.${status}`,
       entity: "vendor_payout",

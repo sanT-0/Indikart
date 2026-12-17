@@ -96,31 +96,31 @@ Money: integer minor units (paise) + ISO currency; never floats. Exchange rate s
 State machine:
 
 ```
-rfq: submitted → in_review → quoted → negotiating → accepted | rejected | expired | converted
-quotation: draft → sent → revised → accepted | rejected | expired
+rfq: submitted → in_review → quoted → negotiating → accepted | rejected | expired | converted | cancelled
+quotation: submitted → accepted | rejected | superseded | expired | withdrawn
 ```
 
-- RFQ captures: buyer (guest email or account), items (product/variant, qty, unit), destination country + postcode, packaging/product requirements, preferred delivery date, notes, attachments (private storage).
-- Routing: vendor-owned products → vendor; admin/ops can also handle any RFQ. Admin decides marketplace vs merchant-exporter context later at model assignment.
-- Quotations: one or more per RFQ, each with validity date, delivery estimate, unit prices, currency, incoterms/terms, shipping estimate, notes; revisions preserved (new version, old rows kept).
-- Buyer accepts → server validates quote still valid → converts into an order with terms frozen (prices, currency, quantities, incoterms, validity) → same downstream model assignment.
-- Audit rows for send/revise/accept/reject.
+- Stored in the `rfq` module (`rfq`, `rfq_item`, `rfq_attachment`, `quotation`, `quotation_item`, `quotation_event`, `notification_outbox`). Revisions are new `quotation` rows with global `version = max(version)+1`; the same vendor's prior submitted quote is marked `superseded`.
+- RFQ captures: buyer account or contact details, items (product/variant, qty, unit), destination country/city/postcode, shipping address, incoterms, notes, private attachments (DB-stored, authenticated proxies only).
+- Routing: vendor-owned products → vendor; admin/ops can assign a vendor/operator, quote on behalf, override status or expire. Admin decides marketplace vs merchant-exporter context later at model assignment.
+- Quotations freeze money in INR using `rfq.fx_rate_to_inr` and carry validity, delivery estimates, item prices, incoterms, shipping/handling/duty/tax, notes/terms. Outbox rows are queued for email events (delivery in Phase 7).
+- Buyer accepts → server validates quote still submitted and unexpired → converts into an order with frozen terms (`metadata.indikartz_rfq`) and order snapshots → same downstream model assignment.
+- Audit rows for assign, quote/revise, accept, reject, override, expiry.
 
 ### 4.4 Business models
 
-`order.business_model`: `unassigned | marketplace | merchant_exporter`.
-Set/confirmed by admin (or ops if granted) before the order leaves the model-assignment stage; locked after approval. Changing a locked model requires reason, actor, timestamp, audit row and re-validation of financial/compliance responsibilities.
+Implemented in the `order_extension` module: `order_business_model` (1:1 per order, `marketplace | merchant_exporter`, `assigned | locked`) + `order_model_history` + audit rows (`order.model.assign/change/lock`). Admin routes: `GET/POST /admin/orders/:id/model`, `POST /admin/orders/:id/model/lock`; changing a locked model requires a reason, writes history + audit, and revalidates. The admin order detail page shows the model, history, per-model financials, POs, expenses, refunds and acceptances.
 
 **Marketplace / facilitator**
-- Order seller = vendor(s). Vendor notified, accepts, fulfils, reports shipment.
-- Commission computed per vendor line (existing commission rate logic) + TDS/settlement rules → `payout_ledger` / `vendor_payout`.
-- Customer invoice uses vendor/Indikartz marketplace terms (seller details as configured).
-- Refund reverses commission/payable.
+- Vendor acceptance: `vendor_order_acceptance` (`pending → accepted | rejected` + reason) per order/vendor; vendors accept or reject in the vendor portal before shipping (`POST /vendor/orders/:id/acceptance`).
+- Commission computed per vendor line on delivery in `POST /admin/payouts/run` → `payout_ledger` (commission = vendor rate, TDS 1% u/s 194-O, net) grouped into `vendor_payout`; ledger rows carry `business_model` + `currency_code`. Merchant-exporter orders are skipped.
+- Invoice seller is the vendor when the order is single-vendor (name, address, GSTIN/PAN/IEC from the vendor record), else Indikartz as facilitator.
+- Refunds: `order_refund`/`order_refund_item` request → approve → process. Processing scales active `payout_ledger` rows down (status `reversed` when fully refunded); rows already grouped into a payout keep their amounts and a negative `settlement_adjustment` clawback nets against the next settlement.
 
 **Merchant exporter**
-- Order seller = Indikartz. Indikartz buys from a supplier (existing vendor or external supplier record): `supplier_purchase_order` + items (cost, qty, currency, terms) → supplier confirms → supplier invoice/upload → goods receipt/QC optional → purchase cost recorded.
-- Indikartz invoices international customer with Indikartz GSTIN/IEC seller details; export docs generated from validated order data (existing PDF engine extended).
-- Ledger: revenue (order total), supplier cost, freight, handling, other expenses, refunds → gross margin. Separate tables/module (`profit` or fields on new `merchant_order_finance`) — never reuse commission ledger.
+- Order seller = Indikartz on invoices (`sellerFromEnv`); Indikartz buys via `supplier_purchase_order` (`draft → sent → confirmed | rejected | cancelled`, `confirmed → ready → dispatched`, `dispatched → received` only via goods receipt). Suppliers confirm/reject/mark ready/dispatch and upload invoice/QC documents in the supplier portal; admins send, cancel and record goods receipts with QC notes.
+- Goods receipt posts a `supplier_cost` `order_expense` (synced to PO totals) and recomputes `merchant_order_finance` (revenue − supplier cost − freight/handling/other − refunds → `gross_margin`, `margin_pct`). Marketplace commission is never applied to these orders.
+- Manual expenses can be added per order (`POST /admin/orders/:id/expenses`); refunds reduce revenue in the margin recompute.
 
 ### 4.5 Shipping
 
@@ -128,6 +128,21 @@ Set/confirmed by admin (or ops if granted) before the order leaves the model-ass
 - Shipment records (`shipment` module tables already exist; extend): multiple shipments per order (replace single-row-per-order-vendor assumption with a shipment table keyed by order + optional vendor + sequence), items per shipment, provider, tracking number, tracking events, status: `pending → dispatched → in_transit → delivered / exception / lost / damaged`.
 - Shipping config: destination country, vendor/product restrictions, weight/dimension rules, business-model rules; estimated delivery days. Never mark exportable based on vendor preference alone — eligibility requires product compliance + admin-verified country availability.
 - Provider adapter interface (`getRates`, `createLabel`, `track`, `webhook`) with fake/manual driver default; Shiprocket/ClickPost when credentials exist.
+- Implemented (multi-shipment slice, 2026-12-17): `vendor_shipment` header + `vendor_shipment_item` rows. Vendors create split shipments with per-line quantities via `POST /vendor/orders/:id/shipment` (remaining quantity enforced; omitting `items` keeps legacy whole-order upsert; `shipment_id` updates/delivers one shipment). `/vendor/me` exposes remaining quantities and all shipments with items; buyer tracking, admin order detail and vendor/storefront/admin pages show each shipment. Payout run settles a line only when delivered shipments cover its full quantity, deduped by line item, with whole-order fallback for legacy rows with no items.
+- Implemented (responsibility + tracking events, 2026-12-17): `vendor_shipment.responsibility` (`vendor_managed | indikartz_managed | combined`, default vendor-managed) and append-only `vendor_shipment_event` (`status`, `location`, `note`, `source manual | provider_webhook`). Shipment create/status changes auto-record events; vendors can append manual updates via `POST /vendor/orders/:id/shipment` (`event`), and admins can set responsibility or append/deliver via `POST /admin/orders/:id/shipments/:shipmentId` (audited `order.shipment.update`). Buyer tracking, vendor `/orders`, and admin order detail show the timeline; admin order detail assigns responsibility and adds events.
+- Implemented (shipping config admin + live PDP estimate, 2026-12-17): admin `/shipping` page + `/api/shipping` proxy edit per-country rules via audited `GET/POST /admin/shipping-rules` (RBAC `shipping` for admin/ops; allowed/blocked, paise fees, duty/tax %, clearable days, reason). Storefront `PdpShippingEstimator` calls the real `/store/checkout/estimate` endpoint through `/api/checkout/estimate` and shows live display-currency subtotal, shipping, handling, duty estimate, tax, landed total, days and blocked/MOQ messages.
+- Implemented (export ops workspace + shipment exceptions, 2026-12-17): `export_operation` (one per order: stage `awaiting → docs_approved → dispatched → delivered`, checklist, shipping instructions, customs status, approval/dispatch/delivery stamps) and `shipment_exception` (optional shipment, kind `delayed | damaged | lost | customs_hold`, open/resolved with note + resolution). Audited admin/ops APIs `GET /admin/export-ops` and `POST /admin/export-ops/:orderId` enforce step-by-step transitions, complete checklist before approval, and no open exceptions before dispatch/delivery. Admin `/export-ops` queue (RBAC `export-ops`, `/api/export-ops` proxy) links to existing pdfkit documents; admin order detail, vendor `/orders`, and storefront tracking display exceptions.
+- Implemented (provider adapters, 2026-12-17): `src/lib/shipment-providers.ts` driver registry — `manual` is the default configured driver returning deterministic mocks (weight-scaled paise rates, domestic vs export legs, service-level factors, mock label + 3-event tracking, all flagged `mock: true`); `shiprocket`/`clickpost` stubs throw `ProviderNotConfiguredError` until owner credentials exist. Audited `GET/POST /admin/shipping/provider-test` (admin/ops) runs a driver end to end; admin `/shipping` has a provider test form with result banners.
+- Implemented (supplier/vendor dispatch feed, 2026-12-17): `updateSupplierPoStatus` (shared by supplier portal and admin PO routes) feeds an `in_transit` `vendor_shipment_event` (source `provider_webhook`, note `Supplier PO <number> dispatched`) onto every shipment for the order plus an `order_status_history` row (scope `shipment`) when a PO moves to `dispatched`; buyer tracking and admin order detail render it without UI changes. Vendor shipment create/status updates already feed the same timeline (responsibility + tracking events slice).
+
+### 4.5.1 Compliance verification and document storage
+
+- Compliance records: Country/product eligibility requires admin verification before checkout. `product_country_availability.verification_status` ('pending' | 'verified' | 'rejected') and `product_export_compliance.verified_by/verified_at` are set by admin via audited actions (`verify_product`, `set_country`, `update_compliance`). Checkout estimate gates on `verification_status = 'verified'`, returning pending/rejected messages when unverified. Legacy rows grandfathered as `verified` on migration.
+- Private document storage: All compliance-sensitive docs (vendor KYC, product certificates, RFQ attachments, PO docs) stored inline in Postgres as `base64` (`content_base64` text column, max 5 MB, MIME allowlist PDF/JPEG/PNG/WebP). No external URLs in DB; older `/static` `vendor_kyc_document` rows rewritten to `private://vendor-kyc-document/<id>` scheme during migration.
+- Signed links: `/private-documents/:scope/:id` routes serve documents via HMAC-SHA256 signed tokens (scope, id, exp, sig) with 7-day TTL cap, `no-store` cache control and `x-content-type-options: nosniff` security headers. Tokens generated by `packages/medusa/src/lib/private-docs.ts`; verified in `verifyPrivateDocToken` with timing-safe HMAC. Public access without session or publishable API key (store route behavior; auth middleware does not require PUBLISHABLE_KEY_HEADER).
+- Vendor KYC upload: `POST /vendor/applications/kyc` accepts only `content_base64` (rejects arbitrary `file_url`, HTML documents, duplicates per document type). Validates MIME/type and size, stores to `vendor_kyc_document.content_base64`, updates application status on 4 valid docs (`kyc_upload` → `compliance_check`). Returns signed `download_url` via `GET /vendor/applications/me/documents/:docId` (vendor bearer) and admin list `/admin/vendor-applications` showing doc metadata + `has_content` + signed URL. Admin `GET /admin/vendor-applications/:id/documents/:docId` streams bytes; admin `POST` to the same endpoint marks `verified` or `rejected` (audited action).
+- Vendor product docs: Vendor can attach multiple base64 private documents to a product via `POST /vendor/products` (`documents[]`) or per-product `POST /vendor/products/:id/documents` (one doc per call, 10-doc cap, ownership enforced via vendor-scoped product query), stored with `file_key = private://product-document`. `/vendor/me` returns each product's doc metadata. Admin `GET /admin/compliance/documents/:docId` and store `GET /store/private-documents/product-document/:id` serve via signed tokens; vendor `GET /vendor/products/:id/documents/:docId` allows owner-only download using bearer token. Vendor app `/products` page has a Compliance docs column (file → base64 → `/api/products/documents` proxy for upload and download).
+- Admin RBAC: Compliant access is gated in `compliance` RBAC area (`admin`/`ops` roles), linked vendor KYC actions (`POST /admin/vendors/:id/kyc` audited, `GET /admin/vendor-applications` + `/admin/vendor-applications/:id/documents/:docId`). Admin app adds `/compliance` page (product/compliance reviews, country allow/block/add, private doc downloads) and `/vendors` page (vendor KYC verify/reject, application doc review). Vendor `POST /vendor/applications/me/documents/:docId` restricted to applicant only (other vendors get 404).
 
 ### 4.6 Countries, currencies, tax/duty display
 
@@ -178,7 +193,7 @@ Business logic lives in `packages/medusa/src/lib/*` and module services, not in 
 ## 6. Storefront/buyer experience
 
 - Header: country/currency selector (destination) + locale switcher + account menu.
-- PDP: shows retail/wholesale/tier table as applicable; MOQ; destination availability message; RFQ button when required or requested; shipping estimator from backend (replace static component).
+- PDP: shows retail/wholesale/tier table as applicable; MOQ; destination availability message; RFQ button when required or requested; shipping estimator from backend (`PdpShippingEstimator` calls `POST /store/checkout/estimate` via `/api/checkout/estimate`).
 - Cart/checkout: validates destination, MOQ, tier price, shipping estimate; guest checkout allowed; business buyers see negotiated/wholesale price where eligible; blocked destination shows explicit reason with no order/payment created.
 - `/account`: overview, profile, addresses, business info (when business), orders, order detail + invoice download, RFQs, quotations, shipment tracking, reviews, support.
 - Static pages: About, How it works, Export & shipping info, Contact, FAQ, Privacy, Terms, Returns/Refunds. Brand name Indikartz throughout.

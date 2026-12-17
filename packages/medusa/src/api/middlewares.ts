@@ -73,11 +73,34 @@ export default defineMiddlewares({
       middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
     },
     {
+      matcher: "/supplier/purchase-orders/{*splat}",
+      bodyParser: { sizeLimit: "8mb" },
+      middlewares: [authenticate("supplier", ["bearer", "session"])],
+    },
+    {
       matcher: "/supplier/{*splat}",
       middlewares: [authenticate("supplier", ["bearer", "session"])],
     },
-    { matcher: "/vendor/products", middlewares: [authenticate("vendor", ["bearer", "session"])] },
-    { matcher: "/vendor/products/{*splat}", middlewares: [authenticate("vendor", ["bearer", "session"])] },
+    {
+      matcher: "/admin/purchase-orders/{*splat}",
+      bodyParser: { sizeLimit: "8mb" },
+    },
+    {
+      matcher: "/vendor/products",
+      bodyParser: { sizeLimit: "8mb" },
+      middlewares: [authenticate("vendor", ["bearer", "session"])],
+    },
+    {
+      matcher: "/vendor/products/{*splat}",
+      // Base64 compliance document uploads exceed the default 100 KB JSON limit.
+      bodyParser: { sizeLimit: "8mb" },
+      middlewares: [authenticate("vendor", ["bearer", "session"])],
+    },
+    {
+      // Base64 compliance document uploads exceed the default 100 KB JSON limit.
+      matcher: "/vendor/applications/kyc",
+      bodyParser: { sizeLimit: "8mb" },
+    },
     { matcher: "/vendor/price-rules", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     { matcher: "/vendor/catalogue", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     {

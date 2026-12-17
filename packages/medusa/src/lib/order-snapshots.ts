@@ -1,6 +1,7 @@
 // Writes the immutable Phase 3 order snapshots: order_finance, order_line_extension,
 // and the initial order_status_history row. Idempotent per order.
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ensureOrderBusinessModel } from "./business-models"
 
 const raw = (n: number) => ({ value: String(Math.round(n)), precision: 20 })
 const num = (v: unknown): number => {
@@ -115,9 +116,12 @@ export async function captureOrderSnapshots(
     captured_at: nowIso,
   }
 
+  const initialModel = meta?.business_model === "merchant_exporter" ? "merchant_exporter" : "marketplace"
+  const initialSeller = initialModel === "merchant_exporter" ? "indikartz" : "vendor"
+
   await ext.createOrderFinances({
     order_id: order.id,
-    business_model: meta?.business_model ?? "marketplace",
+    business_model: initialModel,
     currency_code: orderCurrency,
     display_currency_code: displayCode,
     base_currency: "INR",
@@ -138,8 +142,8 @@ export async function captureOrderSnapshots(
     raw_platform_fee: raw(0),
     grand_total: total,
     raw_grand_total: raw(total),
-    seller_type: "vendor",
-    settlement_responsibility: "vendor",
+    seller_type: initialSeller,
+    settlement_responsibility: initialSeller,
     snapshot,
   })
 
@@ -208,6 +212,12 @@ export async function captureOrderSnapshots(
       changed_by: order.customer_id ? "customer" : "guest",
     },
   ])
+
+  try {
+    await ensureOrderBusinessModel(container, order.id)
+  } catch {
+    // Model assignment can also be created lazily from the admin order page.
+  }
 
   return { skipped: false }
 }

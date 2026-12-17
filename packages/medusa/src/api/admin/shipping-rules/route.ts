@@ -19,7 +19,8 @@ const pct = (value: unknown, fallback: number): number => {
   return n
 }
 const days = (value: unknown, fallback: number | null): number | null => {
-  if (value === undefined || value === null || value === "") return fallback
+  if (value === undefined) return fallback
+  if (value === null || value === "") return null
   const n = Number(value)
   if (!Number.isInteger(n) || n < 0) throw new RangeError("Days must be a whole number of zero or more.")
   return n

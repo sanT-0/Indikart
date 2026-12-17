@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
+import { COMPLIANCE_DOC_MIME, PRIVATE_DOC_MAX_BYTES } from "../../../../lib/private-docs"
 
 const ALLOWED_TYPES = [
   "gst_certificate",
@@ -9,8 +9,8 @@ const ALLOWED_TYPES = [
   "signatory_id",
 ] as const
 
-type DocumentType = (typeof ALLOWED_TYPES)[number]
-
+// Upload contract for KYC documents. There is no public upload URL: clients post
+// the base64 document directly to /vendor/applications/kyc with their bearer token.
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const authIdentityId = await getVendorAuthIdentityId(req)
   if (!authIdentityId) {
@@ -28,33 +28,24 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     return
   }
 
-  const { document_type, file_name, file_size, mime_type } = req.body as {
-    document_type: string
-    file_name: string
-    file_size: number
-    mime_type: string
+  const { document_type, file_size } = (req.body ?? {}) as {
+    document_type?: string
+    file_size?: number
   }
-
-  if (!ALLOWED_TYPES.includes(document_type as DocumentType)) {
+  if (!ALLOWED_TYPES.includes(document_type as (typeof ALLOWED_TYPES)[number])) {
     res.status(400).json({ message: "Invalid document type." })
     return
   }
-
-  if (file_size > 5 * 1024 * 1024) {
-    res.status(400).json({ message: "File size must be under 5MB." })
+  if (Number(file_size ?? 0) > PRIVATE_DOC_MAX_BYTES) {
+    res.status(400).json({ message: "File size must be under 5 MB." })
     return
   }
 
-  // In production, generate a presigned URL for R2/S3 upload
-  // For now, return a mock upload URL
-  const uploadUrl = `/api/vendor/applications/${application.id}/kyc-upload`
-  const uploadId = `vkycd_${Date.now()}`
-
   res.json({
-    upload_id: uploadId,
-    upload_url: uploadUrl,
+    upload_url: "/vendor/applications/kyc",
     method: "POST",
-    headers: { "content-type": mime_type },
-    expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+    content_type: "application/json",
+    max_bytes: PRIVATE_DOC_MAX_BYTES,
+    allowed_mime: COMPLIANCE_DOC_MIME,
   })
 }

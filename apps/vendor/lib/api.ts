@@ -4,6 +4,15 @@ const backend = (
   'http://localhost:9000'
 ).replace(/\/$/, '')
 
+export type VendorProductDocument = {
+  id: string
+  kind: string
+  file_name: string
+  mime_type: string
+  size_bytes: number
+  created_at: string
+}
+
 export type VendorProduct = {
   id: string
   title: string
@@ -13,15 +22,36 @@ export type VendorProduct = {
   moderation_note: string | null
   price_inr: number
   price_usd: number
+  documents: VendorProductDocument[]
 }
 
 export type VendorShipment = {
+  id: string
   carrier: string
   tracking_number: string
   tracking_url: string | null
   status: string
+  responsibility: string
   shipped_at: string | null
   delivered_at: string | null
+  items: { order_line_item_id: string; title: string; quantity: number }[]
+  events: {
+    id: string
+    status: string
+    location: string | null
+    note: string | null
+    source: string
+    created_at: string
+  }[]
+  exceptions?: {
+    id: string
+    kind: string
+    status: string
+    note: string
+    resolution: string | null
+    created_at: string
+    resolved_at: string | null
+  }[]
 }
 
 export type VendorOrder = {
@@ -31,8 +61,13 @@ export type VendorOrder = {
   created_at: string
   currency_code: string
   total: number
-  items: { title: string; quantity: number; total: number }[]
-  shipment: VendorShipment | null
+  acceptance: {
+    status: string
+    accepted_at: string | null
+    rejected_reason: string | null
+  } | null
+  items: { id: string; title: string; quantity: number; total: number; remaining_quantity: number }[]
+  shipments: VendorShipment[]
 }
 
 export type VendorPayout = {
@@ -233,6 +268,9 @@ export async function shipVendorOrder(
     tracking_number: string
     tracking_url?: string
     status?: 'shipped' | 'delivered'
+    shipment_id?: string
+    items?: { order_line_item_id: string; quantity: number }[]
+    event?: { status: string; location?: string; note?: string }
   }
 ): Promise<{ ok: true } | { error: string }> {
   const res = await fetch(`${backend}/vendor/orders/${encodeURIComponent(orderId)}/shipment`, {
@@ -377,4 +415,51 @@ export async function createVendorQuotation(
   const body = await res.json().catch(() => ({}))
   if (!res.ok) return { error: String(body.message ?? 'Could not send the quotation.') }
   return { quotation: body.quotation }
+}
+
+export async function respondVendorAcceptance(
+  token: string,
+  orderId: string,
+  status: 'accepted' | 'rejected',
+  reason?: string
+): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/orders/${encodeURIComponent(orderId)}/acceptance`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status, reason }),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not update the order acceptance.') }
+  return { ok: true }
+}
+
+export async function uploadVendorProductDocument(
+  token: string,
+  productId: string,
+  input: { file_name: string; mime_type: string; content_base64: string; kind?: string }
+): Promise<{ document: VendorProductDocument } | { error: string }> {
+  const res = await fetch(
+    `${backend}/vendor/products/${encodeURIComponent(productId)}/documents`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify(input),
+      cache: 'no-store',
+    }
+  )
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not upload the document.') }
+  return { document: body.document }
+}
+
+export async function fetchVendorProductDocument(
+  token: string,
+  productId: string,
+  docId: string
+): Promise<Response> {
+  return fetch(
+    `${backend}/vendor/products/${encodeURIComponent(productId)}/documents/${encodeURIComponent(docId)}`,
+    { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' }
+  )
 }

@@ -45,6 +45,9 @@ export const ProductCountryAvailability = model.define("product_country_availabi
   restriction_reason: model.text().nullable(),
   lead_days: model.number().nullable(),
   updated_by: model.text().nullable(),
+  verification_status: model.text().default("pending"),
+  verified_by: model.text().nullable(),
+  verified_at: model.dateTime().nullable(),
 })
 
 export const ProductDocument = model.define("product_document", {
@@ -58,4 +61,6 @@ export const ProductDocument = model.define("product_document", {
   size_bytes: model.number().default(0),
   is_private: model.boolean().default(true),
   uploaded_by: model.text().nullable(),
+  // Private inline copy when object storage (R2) is not configured.
+  content_base64: model.text().nullable(),
 })

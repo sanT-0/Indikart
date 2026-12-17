@@ -5,6 +5,7 @@ import {
   createProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { cleanText } from "../../../lib/account-rules"
+import { parsePrivateDocument } from "../../../lib/private-docs"
 import {
   normalizeUnitCode,
   validatePriceTier,
@@ -57,10 +58,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     price_tiers?: unknown[]
     documents?: {
       kind?: string
-      file_key?: string
       file_name?: string
       mime_type?: string
-      size_bytes?: number
+      content_base64?: string
     }[]
   }
 
@@ -154,6 +154,25 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         return
       }
       tiers.push(parsed.value)
+    }
+  }
+
+  const parsedDocs: { kind: string; row: { file_name: string; mime_type: string; size_bytes: number; content_base64: string } }[] = []
+  if (body.documents !== undefined) {
+    if (!Array.isArray(body.documents) || body.documents.length > 10) {
+      res.status(400).json({ message: "At most 10 compliance documents can be attached." })
+      return
+    }
+    for (const doc of body.documents) {
+      const parsed = parsePrivateDocument(doc)
+      if (!parsed.ok) {
+        res.status(400).json({ message: parsed.error })
+        return
+      }
+      parsedDocs.push({
+        kind: cleanText(doc?.kind, 40) ?? "other",
+        row: parsed.row,
+      })
     }
   }
 
@@ -377,23 +396,19 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     }
   }
 
-  if (Array.isArray(body.documents)) {
-    for (const doc of body.documents.slice(0, 10)) {
-      const fileKey = cleanText(doc?.file_key, 400)
-      const fileName = cleanText(doc?.file_name, 200)
-      if (!fileKey || !fileName) continue
-      await catalogService.createProductDocuments({
-        product_id: productId,
-        vendor_id: vendorId,
-        kind: cleanText(doc.kind, 40) ?? "other",
-        file_key: fileKey,
-        file_name: fileName,
-        mime_type: cleanText(doc.mime_type, 100) ?? "application/octet-stream",
-        size_bytes: Number.isFinite(Number(doc.size_bytes)) ? Math.max(0, Math.round(Number(doc.size_bytes))) : 0,
-        is_private: true,
-        uploaded_by: vendorId,
-      })
-    }
+  for (const doc of parsedDocs) {
+    await catalogService.createProductDocuments({
+      product_id: productId,
+      vendor_id: vendorId,
+      kind: doc.kind,
+      file_key: "private://product-document",
+      file_name: doc.row.file_name,
+      mime_type: doc.row.mime_type,
+      size_bytes: doc.row.size_bytes,
+      content_base64: doc.row.content_base64,
+      is_private: true,
+      uploaded_by: vendorId,
+    })
   }
 
   if (tiers.length) {

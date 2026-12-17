@@ -205,6 +205,9 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
           )}
 
           <PdpShippingEstimator
+            productId={product.id}
+            variantId={product.variantId}
+            moq={product.moq}
             priceInr={product.priceInr}
             priceUsd={product.priceUsd}
             exportable={product.exportable}
