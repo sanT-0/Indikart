@@ -714,6 +714,108 @@ export async function saveAdminShippingRule(
   return { ok: true }
 }
 
+export type AdminPayment = {
+  id: string
+  order_id: string
+  order_display_id: number | string | null
+  order_total: number | null
+  buyer_email: string | null
+  provider: string
+  provider_reference: string | null
+  amount: number
+  currency_code: string
+  status: string
+  failure_reason: string | null
+  captured_at: string | null
+  created_at: string
+  reconciled: boolean | null
+}
+
+export async function getAdminPayments(
+  token: string,
+  status?: string
+): Promise<{ payments: AdminPayment[]; recent_webhook_events: any[] } | null> {
+  const url = new URL(`${backend}/admin/payments`)
+  if (status) url.searchParams.set('status', status)
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function retryPayment(token: string, id: string): Promise<{ ok: true } | { error: string }> {
+  const res = await fetch(`${backend}/admin/payments/${encodeURIComponent(id)}/retry`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Retry failed.') }
+  return { ok: true }
+}
+
+export type AdminNotification = {
+  id: string
+  channel: string
+  template: string
+  recipient_type: string
+  recipient_email: string
+  subject: string
+  status: 'queued' | 'sent' | 'failed' | 'skipped'
+  entity_type: string | null
+  entity_id: string | null
+  sent_at: string | null
+  error: string | null
+  created_at: string
+}
+
+export async function getAdminNotifications(
+  token: string,
+  status?: string
+): Promise<{ notifications: AdminNotification[]; count: number; counts: Record<string, number> } | null> {
+  const url = new URL(`${backend}/admin/notifications`)
+  if (status) url.searchParams.set('status', status)
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export type DispatchResult = {
+  dispatched: number
+  sent: number
+  failed: number
+  mailer: string
+  errors: { id: string; error: string }[]
+}
+
+export async function dispatchNotifications(token: string): Promise<{ ok: true; result: DispatchResult } | { error: string }> {
+  const res = await fetch(`${backend}/admin/notifications`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({}),
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Dispatch failed.') }
+  return { ok: true, result: body }
+}
+
+export async function retryNotification(token: string, id: string): Promise<{ ok: true; result: DispatchResult } | { error: string }> {
+  const res = await fetch(`${backend}/admin/notifications/${encodeURIComponent(id)}/retry`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Retry failed.') }
+  return { ok: true, result: body }
+}
+
 export type ShippingProviderTestResult = {
   provider: string
   country_code: string

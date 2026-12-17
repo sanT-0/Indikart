@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { parseShipmentEvent, parseShipmentItems, shippedQtyByLine } from "../../../../../lib/shipment-rules"
+import { queueOrderNotification } from "../../../../../lib/business-models"
 
 // Vendor marks their share of an order shipped (or delivered) with tracking.
 // With `items`, a new split shipment is created; without, one shipment row per
@@ -71,6 +72,26 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       { order: { created_at: "ASC" } }
     )) as any[]
 
+  // Buyer emails for shipment milestones. queueOutbox dedupes per
+  // template + order, so split shipments still send one email per milestone.
+  const notifyShipmentMilestone = async (status: string) => {
+    const template = status === "delivered" ? "order.delivered" : "order.dispatched"
+    if (status !== "shipped" && status !== "delivered") return
+    if (!order?.email) return
+    await queueOrderNotification(req.scope, {
+      template,
+      recipient_type: "buyer",
+      recipient_email: order.email,
+      subject:
+        status === "delivered"
+          ? `Order #${order.display_id ?? order.id} delivered`
+          : `Order #${order.display_id ?? order.id} shipped`,
+      payload: { order_id: order.id, display_id: order.display_id, carrier, tracking_number: trackingNumber },
+      entity_type: "order",
+      entity_id: orderId,
+    })
+  }
+
   const { data: products } = await query.graph({
     entity: "product",
     fields: ["id"],
@@ -80,7 +101,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 
   const { data: orders } = await query.graph({
     entity: "order",
-    fields: ["id", "items.id", "items.product_id", "items.quantity"],
+    fields: ["id", "display_id", "email", "items.id", "items.product_id", "items.quantity"],
     filters: { id: orderId },
   })
   const order = (orders as any[])[0]
@@ -148,6 +169,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     else if (target.status !== status) {
       await addEvent(target.id, { status, location: null, note: null })
     }
+    await notifyShipmentMilestone(status)
     const events = await eventsFor(target.id)
     res.json({
       shipment: { ...shipment, items: itemsByShipment.get(target.id) ?? [], events },
@@ -183,6 +205,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     )
     if (parsedEvent?.ok) await addEvent(shipment.id, parsedEvent.event)
     else await addEvent(shipment.id, { status, location: null, note: null })
+    await notifyShipmentMilestone(status)
     const events = await eventsFor(shipment.id)
     res.status(201).json({ shipment: { ...shipment, items, events } })
     return
@@ -208,6 +231,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   else if (!target || target.status !== status) {
     await addEvent(shipment.id, { status, location: null, note: null })
   }
+  await notifyShipmentMilestone(status)
   const events = await eventsFor(shipment.id)
 
   res.status(target ? 200 : 201).json({

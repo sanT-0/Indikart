@@ -10,6 +10,8 @@ import {
   OrderRefund,
   OrderRefundItem,
   OrderStatusHistory,
+  PaymentRecord,
+  PaymentWebhookEvent,
   ShipmentException,
 } from "./models"
 
@@ -25,6 +27,8 @@ class OrderExtensionService extends MedusaService({
   OrderRefundItem,
   ExportOperation,
   ShipmentException,
+  PaymentRecord,
+  PaymentWebhookEvent,
 }) {}
 
 export default OrderExtensionService

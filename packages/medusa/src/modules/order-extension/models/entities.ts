@@ -175,3 +175,45 @@ export const ShipmentException = model.define("shipment_exception", {
   resolved_by: model.text().nullable(),
   resolved_at: model.dateTime().nullable(),
 })
+
+// Phase 7 payments: one row per payment attempt against an order. The manual
+// dev provider captures immediately; COD stays pending until delivery; Stripe
+// and Razorpay records move through provider webhooks.
+const PAYMENT_RECORD_STATUSES = [
+  "requires_payment",
+  "pending",
+  "captured",
+  "failed",
+  "refunded",
+  "partially_refunded",
+]
+
+export const PaymentRecord = model.define("payment_record", {
+  id: model.id({ prefix: "pay" }).primaryKey(),
+  order_id: model.text(),
+  provider: model.text(),
+  provider_reference: model.text().nullable(),
+  amount: model.bigNumber(),
+  currency_code: model.text().default("inr"),
+  status: model.enum(PAYMENT_RECORD_STATUSES).default("requires_payment"),
+  client_secret: model.text().nullable(),
+  failure_reason: model.text().nullable(),
+  raw_payload: model.json().nullable(),
+  captured_at: model.dateTime().nullable(),
+})
+
+// Idempotency ledger for provider webhooks: the unique event_id makes duplicate
+// deliveries no-ops (status 'duplicate').
+const WEBHOOK_EVENT_STATUSES = ["processed", "duplicate", "ignored", "failed"]
+
+export const PaymentWebhookEvent = model.define("payment_webhook_event", {
+  id: model.id({ prefix: "pweb" }).primaryKey(),
+  provider: model.text(),
+  event_id: model.text().unique(),
+  type: model.text(),
+  payload: model.json().nullable(),
+  payment_record_id: model.text().nullable(),
+  status: model.enum(WEBHOOK_EVENT_STATUSES).default("processed"),
+  error: model.text().nullable(),
+  processed_at: model.dateTime().nullable(),
+})

@@ -25,6 +25,15 @@ export async function requireArea(area: AdminArea): Promise<AdminMe> {
   return me
 }
 
+// True when the signed-in operator may mutate within an area (mirrors the
+// backend write guards: notifications dispatch/retry is admin+ops only).
+export async function canAct(area: AdminArea): Promise<boolean> {
+  const me = await requireMe()
+  if (!can(me.role, area)) return false
+  if (area === 'notifications') return me.role === 'admin' || me.role === 'ops'
+  return true
+}
+
 export const requireDashboard = cache(async (): Promise<AdminDashboard> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
   if (!token) redirect('/login')

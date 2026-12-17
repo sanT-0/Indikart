@@ -164,7 +164,7 @@ Blocked: none for core; settlement execution via RazorpayX still manual until cr
 
 ## Phase 6 — Export operations, shipping, compliance
 
-Status: 🟡 near-complete — multi-shipment, responsibility/tracking-events, shipping config admin + live PDP estimate, export ops workspace + shipment exceptions, compliance records + private docs with admin verification, and provider adapters + supplier dispatch feed slices complete 2026-12-17; only live carrier credentials remain (owner-side).
+Status: ✅ complete 2026-12-17 — multi-shipment, responsibility/tracking-events, shipping config admin + live PDP estimate, export ops workspace + shipment exceptions, compliance records + private docs with admin verification, and provider adapters + supplier dispatch feed all implemented, tested and live-verified. Live carrier API wiring (real rates/labels/tracking) is the only deferred piece and activates when Shiprocket/ClickPost credentials are provided; the manual driver covers the workflow until then.
 
 - Multi-shipment slice: new `vendor_shipment_item` table + migration (`shipment_id`, `order_line_item_id`, `quantity`) on the existing `vendor_shipment` header (multiple rows per order + vendor already allowed). `POST /vendor/orders/:id/shipment` accepts optional `items[]`, validates vendor ownership and remaining unshipped quantity, and creates a new split shipment per call; omitting `items` keeps the legacy upsert, and `shipment_id` updates/delivers an existing shipment. Pure rules in `src/lib/shipment-rules.ts` (4 tests). Vendor `/orders` allocates quantities per line and lists all shipments; `/vendor/me` returns line IDs, remaining quantities and shipments with items. Buyer `/store/order-status/:id`, admin order detail and the vendor/storefront/admin UIs render every shipment with its items. `POST /admin/payouts/run` settles a vendor line only once delivered shipments cover its full quantity, dedupes by `line_item_id`, and falls back to whole-order coverage for legacy shipments with no item rows. Live verified: order #6 split 2 units across two deliveries (first delivery did not settle; second settled one ledger row), and order #2 through the vendor portal proxy; legacy order #1 still settles.
 - Responsibility + tracking events slice: `vendor_shipment.responsibility` (`vendor_managed | indikartz_managed | combined`) and `vendor_shipment_event` (`status`, `location`, `note`, `source`) with additive migration and 2 more rule tests (36 total). Shipment create/status changes auto-record events; vendor `POST /vendor/orders/:id/shipment` appends manual `event` updates; audited `POST /admin/orders/:id/shipments/:shipmentId` (`order.shipment.update`) sets responsibility and/or appends an event (delivered event delivers the shipment). Vendor `/orders`, storefront tracking and admin `/orders/[id]` render timelines; admin has the responsibility/event form and vendor has a tracking-update form. Live verified: order #3 auto `shipped` → vendor `in_transit` → admin `out_for_delivery` + `combined` → admin portal form `indikartz_managed` + `delivered` across all APIs/UIs; order #2 manual `in_transit` then vendor `delivered` event via portal proxy; invalid status 400.
@@ -193,14 +193,16 @@ Blocked: live carrier rates/labels/tracking require Shiprocket/ClickPost credent
 
 ## Phase 7 — Payments, email, notifications
 
+Status: 🟡 part 1 complete 2026-12-17 — email dispatcher + templates + admin notifications page, payment provider adapter layer (manual/COD configured; Stripe/Razorpay stubs), signed webhook pipeline with idempotency ledger, payment records + admin reconciliation/retry, provider refund wiring, and event emails for order/dispatch/delivery/refund/KYC/product/registration all implemented and live-verified. Live Stripe/Razorpay SDK calls activate with owner test keys.
+
 Goal: real payment confirmation via webhooks, refunds through provider, transactional email via Resend.
 
 Tasks:
-1. Stripe payment provider (international cards) + Razorpay provider (India) + COD flow; webhook routes with signature verification and idempotency; payment records on order; failure/retry/reconciliation views in admin finance.
-2. Currency charging decision wired (charge in selected currency where provider allows, else documented INR charge with display).
-3. Refunds processed through provider; statuses updated from webhooks.
-4. Resend mailer adapter + `notification_outbox` dispatcher + templates for all spec events; dev log driver; signed secure links for private docs.
-5. Admin notifications/settings pages (replace placeholder content/settings where relevant).
+1. 🟡 Stripe payment provider (international cards) + Razorpay provider (India) + COD flow; webhook routes with signature verification and idempotency; payment records on order; failure/retry/reconciliation views in admin finance. → Adapter layer + `POST /webhooks/payments/:provider` (real HMAC signature verification, unique-event-id idempotency with failed-event reprocessing), `payment_record` + `payment_webhook_event` tables, order-placed subscriber record creation, admin `/payments` (reconciliation + retry) done. Stripe/Razorpay `createIntent`/`refund` bodies are stubs pending keys; webhook routes fully testable now via signed fixtures (verified live).
+2. ✅ Currency charging decision wired: `resolveChargeCurrency` documents + enforces INR charging with display currency preserved (pure, tested).
+3. 🟡 Refunds processed through provider; statuses updated from webhooks. → Refund process route calls the provider refund driver (manual recorded locally; unconfigured providers fall back with `provider_warning`); `refund.processed` webhook events confirm matching `order_refund` rows and mark payment records refunded. End-to-end with real keys pending.
+4. ✅ Resend mailer adapter + `notification_outbox` dispatcher + templates for all spec events; dev log driver; signed secure links for private docs (Phase 6). → `mailer.ts` (log default, Resend with key), `email-templates.ts` registry, `notification-dispatcher.ts`, */15 job, event wiring for registration/welcome, order confirmed, dispatched, delivered, refund, payment confirmed/failed, vendor KYC, product approved; admin `/notifications` page with dispatch + retry.
+5. 🟡 Admin notifications/settings pages. → `/notifications` done; `/payments` done; settings page integration-status panel still placeholder.
 
 Acceptance:
 - Test-mode Stripe and Razorpay payments complete, webhook confirms order, duplicate webhook ignored; refund works; failed payment can retry.
@@ -242,8 +244,8 @@ Blocked / owner decisions:
 | 3 | Pricing resolution, country/currency checkout, snapshots | ✅ | Phase 2 |
 | 4 | RFQ + quotations | ✅ | Phase 3 |
 | 5 | Dual business models, supplier POs, ledgers, refunds | ✅ | Phase 4 |
-| 6 | Export ops, shipping, multi-shipment, exceptions | 🟡 | Phase 5 |
-| 7 | Stripe/Razorpay + webhooks, Resend emails | ⬜ | Phase 5/6 + keys |
+| 6 | Export ops, shipping, multi-shipment, exceptions | ✅ | Phase 5 |
+| 7 | Stripe/Razorpay + webhooks, Resend emails | 🟡 | Phase 5/6 + keys |
 | 8 | Reports, dashboards, hardening, tests, launch | ⬜ | Phases 1–7 |
 
 In progress: Phase 6 — multi-shipment, responsibility/tracking events, shipping config admin + live PDP estimate, and export ops + shipment exceptions done; next: provider adapters, compliance records/private docs, supplier/vendor dispatch feed.

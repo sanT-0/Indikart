@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { requireAdminRole, writeAudit } from "../../../../../lib/admin"
 import { cleanText } from "../../../../../lib/account-rules"
+import { queueOrderNotification } from "../../../../../lib/business-models"
 
 const KYC_STATUSES = ["pending", "verified", "rejected", "expired"] as const
 
@@ -33,5 +34,24 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     entity_id: vendor.id,
     details: { before: vendor.kyc_status, after: status, reason: reason ?? null },
   })
+
+  // Vendor KYC decision email (Phase 7 outbox).
+  const loginEmail = (vendor.metadata as any)?.login_email
+  if (loginEmail && (status === "verified" || status === "rejected")) {
+    await queueOrderNotification(req.scope, {
+      template: status === "verified" ? "vendor.kyc_verified" : "vendor.kyc_rejected",
+      recipient_type: "vendor",
+      recipient_id: vendor.id,
+      recipient_email: loginEmail,
+      subject:
+        status === "verified"
+          ? "Your Indikartz KYC review passed"
+          : "Your Indikartz KYC review needs attention",
+      payload: { vendor_id: vendor.id, company_name: vendor.company_name, status, reason },
+      entity_type: "vendor",
+      entity_id: vendor.id,
+    })
+  }
+
   res.json({ ok: true, vendor: { id: saved.id, kyc_status: saved.kyc_status } })
 }

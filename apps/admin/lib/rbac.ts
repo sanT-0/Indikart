@@ -15,6 +15,8 @@ export type AdminArea =
   | 'buyers'
   | 'suppliers'
   | 'payouts'
+  | 'payments'
+  | 'notifications'
   | 'content'
   | 'reports'
   | 'settings'
@@ -22,10 +24,10 @@ export type AdminArea =
 
 // Mirrors the backend route guards in packages/medusa/src/api/admin/*.
 export const ROLE_AREAS: Record<AdminRole, AdminArea[]> = {
-  admin: ['overview', 'orders', 'export-ops', 'rfqs', 'products', 'catalogue', 'compliance', 'shipping', 'pricing', 'vendors', 'buyers', 'suppliers', 'payouts', 'content', 'reports', 'settings', 'audit'],
-  ops: ['overview', 'orders', 'export-ops', 'rfqs', 'products', 'catalogue', 'compliance', 'shipping', 'pricing', 'vendors', 'buyers', 'suppliers', 'content'],
-  finance: ['overview', 'orders', 'rfqs', 'payouts', 'reports'],
-  support: ['overview', 'orders', 'rfqs', 'vendors', 'buyers', 'suppliers'],
+  admin: ['overview', 'orders', 'export-ops', 'rfqs', 'products', 'catalogue', 'compliance', 'shipping', 'pricing', 'vendors', 'buyers', 'suppliers', 'payouts', 'payments', 'notifications', 'content', 'reports', 'settings', 'audit'],
+  ops: ['overview', 'orders', 'export-ops', 'rfqs', 'products', 'catalogue', 'compliance', 'shipping', 'pricing', 'vendors', 'buyers', 'suppliers', 'content', 'notifications'],
+  finance: ['overview', 'orders', 'rfqs', 'payouts', 'payments', 'reports'],
+  support: ['overview', 'orders', 'rfqs', 'vendors', 'buyers', 'suppliers', 'notifications'],
 }
 
 export function can(role: AdminRole, area: AdminArea): boolean {

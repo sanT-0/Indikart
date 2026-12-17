@@ -1,13 +1,16 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { requireAdminRole } from "../../../../../lib/admin"
 import { cleanText } from "../../../../../lib/account-rules"
 import {
   bigFields,
   numVal,
+  queueOrderNotification,
   recomputeMerchantFinance,
   writeModelAudit,
   writeOrderStatus,
 } from "../../../../../lib/business-models"
+import { getPaymentProvider } from "../../../../../lib/payment-providers"
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const actor = await requireAdminRole(req, res, ["admin", "finance"])
@@ -29,10 +32,38 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const now = new Date()
-  const provider = cleanText(body.provider, 80) ?? "manual"
-  const providerRef = cleanText(body.provider_refund_ref, 200)
   const amount = numVal(refund.amount)
   const adjustments: any[] = []
+
+  // Provider refund (Phase 7): explicit finance entry wins; otherwise try the
+  // order's payment provider driver. Unconfigured providers (Stripe/Razorpay
+  // without keys) fall back to a manual record with a warning.
+  let provider = cleanText(body.provider, 80)
+  let providerRef = cleanText(body.provider_refund_ref, 200)
+  let providerWarning: string | null = null
+  if (!provider) {
+    const records = (await ext.listPaymentRecords(
+      { order_id: refund.order_id },
+      { order: { created_at: "DESC" }, take: 1 }
+    )) as any[]
+    const record = records[0]
+    const providerName = record?.provider ?? "manual"
+    try {
+      const driver = getPaymentProvider(providerName)
+      const result = await driver.refund({
+        provider: providerName,
+        provider_reference: record?.provider_reference ?? "",
+        amount,
+        currency_code: refund.currency_code,
+        reason: refund.reason,
+      })
+      provider = result.provider
+      providerRef = result.provider_refund_ref
+    } catch (err: any) {
+      provider = "manual"
+      providerWarning = String(err?.message ?? err)
+    }
+  }
 
   if (refund.business_model === "marketplace") {
     const ledger = (await payoutService.listPayoutLedgers({ order_id: refund.order_id })) as any[]
@@ -87,6 +118,30 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     note: `${refund.kind} refund ${amount} processed via ${provider}`,
     changed_by: actor.email,
   })
+
+  // Buyer refund email (Phase 7 outbox); deduped per order + template.
+  try {
+    const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({
+      entity: "order",
+      fields: ["id", "display_id", "email"],
+      filters: { id: refund.order_id },
+    })
+    const order = (data as any[])[0]
+    if (order?.email) {
+      await queueOrderNotification(req.scope, {
+        template: "order.refund_processed",
+        recipient_type: "buyer",
+        recipient_email: order.email,
+        subject: `Refund processed for order #${order.display_id ?? order.id}`,
+        payload: { order_id: order.id, display_id: order.display_id, amount, currency_code: refund.currency_code, reason: refund.reason },
+        entity_type: "order",
+        entity_id: refund.order_id,
+      })
+    }
+  } catch {
+    // Email queuing must never block refund processing.
+  }
   await writeModelAudit(req.scope, actor, {
     action: "refund.process",
     order_id: refund.order_id,
@@ -96,12 +151,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       business_model: refund.business_model,
       provider,
       provider_refund_ref: providerRef,
+      provider_warning: providerWarning,
       settlement_adjustments: adjustments.length,
     },
   })
 
   res.json({
     refund: { ...updated, amount: numVal(updated.amount) },
+    provider_warning: providerWarning,
     settlement_adjustments: adjustments,
     merchant_finance: merchantFinance
       ? {

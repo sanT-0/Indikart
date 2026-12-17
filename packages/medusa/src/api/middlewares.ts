@@ -113,5 +113,11 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: "8mb" },
       middlewares: [authenticate("vendor", ["bearer", "session"])],
     },
+    {
+      // Payment provider webhooks are public; the route verifies the provider
+      // signature itself. preserveRawBody keeps req.rawBody for HMAC checks.
+      matcher: "/webhooks/payments/{*splat}",
+      bodyParser: { preserveRawBody: true, sizeLimit: "1mb" },
+    },
   ],
 })
