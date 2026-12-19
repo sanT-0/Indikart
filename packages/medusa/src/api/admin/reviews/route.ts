@@ -1,7 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { requireAdminRole } from "../../../lib/admin"
-import { reviewAggregate } from "../../../lib/reviews"
 
 // Review moderation queue: pending first, then newest. Status filter optional.
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

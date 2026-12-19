@@ -550,3 +550,30 @@ export async function replyVendorTicket(
   if (!res.ok) return { error: String(json.message ?? 'Reply failed.') }
   return { ok: true }
 }
+
+
+// ---------------------------------------------------------------------------
+// Phase 8: vendor notifications centre
+// ---------------------------------------------------------------------------
+
+export type VendorNotification = {
+  id: string
+  template: string
+  subject: string
+  status: string
+  sent_at: string | null
+  error: string | null
+  created_at: string
+}
+
+export async function fetchVendorNotifications(
+  token: string
+): Promise<{ notifications: VendorNotification[] } | { error: string }> {
+  const res = await fetch(`${backend}/vendor/notifications`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not load notifications.') }
+  return { notifications: body.notifications ?? [] }
+}

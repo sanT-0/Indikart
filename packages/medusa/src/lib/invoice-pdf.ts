@@ -1,5 +1,5 @@
 import PDFDocument from "pdfkit"
-import type { DocItem, OrderDoc } from "./order-documents"
+import type { OrderDoc } from "./order-documents"
 
 const PAGE = { width: 595.28, height: 841.89, margin: 40, bottom: 800 }
 const CONTENT_WIDTH = PAGE.width - PAGE.margin * 2

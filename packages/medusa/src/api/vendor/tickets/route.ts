@@ -1,5 +1,4 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createTicketForRequester, listTicketsForRequester, parseTicketInput } from "../../../lib/support-tickets"
 
 // Vendor support tickets. Vendor auth comes from the /vendor/{*splat} matcher.

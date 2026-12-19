@@ -32,6 +32,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
           >
             Purchase orders
           </Link>
+          <Link
+            href="/notifications"
+            className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            Notifications
+          </Link>
         </nav>
 
         <form action="/api/logout" method="post" className="hidden p-3 lg:block">

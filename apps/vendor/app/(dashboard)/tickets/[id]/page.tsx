@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Badge } from '@indikart/ui'
 import { getVendorToken, requireDashboard } from '@/lib/session'
 import { dateTime } from '@/lib/format'
-import { fetchVendorTicket, replyVendorTicket } from '@/lib/api'
+import { fetchVendorTicket } from '@/lib/api'
 
 const SENDER_LABEL: Record<string, string> = {
   vendor: 'You',

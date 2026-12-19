@@ -7,7 +7,7 @@ export async function POST(req: Request) {
   const email = String(form.get('email') ?? '').trim()
   const password = String(form.get('password') ?? '')
 
-  let token: string | null = null
+  let token: string | null
   try {
     token = email && password ? await loginVendor(email, password) : null
   } catch {

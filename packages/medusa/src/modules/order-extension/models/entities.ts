@@ -202,14 +202,14 @@ export const PaymentRecord = model.define("payment_record", {
   captured_at: model.dateTime().nullable(),
 })
 
-// Idempotency ledger for provider webhooks: the unique event_id makes duplicate
-// deliveries no-ops (status 'duplicate').
+// Idempotency ledger for provider webhooks: the unique (provider, event_id)
+// index makes duplicate deliveries no-ops (status 'duplicate').
 const WEBHOOK_EVENT_STATUSES = ["processed", "duplicate", "ignored", "failed"]
 
 export const PaymentWebhookEvent = model.define("payment_webhook_event", {
   id: model.id({ prefix: "pweb" }).primaryKey(),
   provider: model.text(),
-  event_id: model.text().unique(),
+  event_id: model.text(),
   type: model.text(),
   payload: model.json().nullable(),
   payment_record_id: model.text().nullable(),

@@ -23,7 +23,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const supplierService = req.scope.resolve("supplier") as any
   const vendorService = req.scope.resolve("vendor") as any
 
-  const [models, ledger, adjustments, payouts, merchantRows, purchaseOrders, refunds, vendors, suppliers] =
+  const [models, ledger, adjustments, payouts, merchantRows, purchaseOrders, refunds, vendors] =
     await Promise.all([
       ext.listOrderBusinessModels({}, { take: 5000 }),
       payoutService.listPayoutLedgers({}, { take: 10000 }),
@@ -33,7 +33,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       supplierService.listSupplierPurchaseOrders({}, { take: 5000 }),
       ext.listOrderRefunds({}, { take: 5000 }),
       vendorService.listVendors({}, { take: 1000 }),
-      supplierService.listSuppliers({}, { take: 1000 }),
     ])
   const { data: orders } = await query.graph({
     entity: "order",
@@ -41,7 +40,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   })
   const orderById = new Map((orders as any[]).map((o) => [o.id, o]))
   const vendorName = new Map((vendors as any[]).map((v) => [v.id, v.company_name]))
-  const supplierName = new Map((suppliers as any[]).map((s) => [s.id, s.company_name]))
 
   const modelCounts = { marketplace: 0, merchant_exporter: 0, unassigned: 0 }
   for (const row of models as any[]) {

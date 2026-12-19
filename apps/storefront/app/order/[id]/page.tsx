@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Badge, Button, Input, Label } from '@indikart/ui'
 import { formatCurrency, formatDate } from '@indikart/ui/utils'
+import { OrderPayButton } from '@/components/order-pay-button'
 import { fetchOrderStatus } from '@/lib/order'
 import { getLocale, getT } from '@/lib/i18n/server'
 
@@ -111,6 +112,15 @@ export default async function OrderTrackingPage({
                   locale
                 )}
               </p>
+            )}
+            {order.payable && email && (
+              <OrderPayButton
+                orderId={order.id}
+                email={email}
+                displayId={order.display_id}
+                total={order.total}
+                provider={order.payable_provider ?? null}
+              />
             )}
             <a
               href={`/api/order-documents?id=${order.id}&email=${encodeURIComponent(email ?? '')}`}

@@ -127,6 +127,10 @@ export default defineMiddlewares({
       matcher: "/vendor/tickets",
       middlewares: [authenticate("vendor", ["bearer", "session"])],
     },
+    {
+      matcher: "/vendor/notifications",
+      middlewares: [authenticate("vendor", ["bearer", "session"])],
+    },
     { matcher: "/vendor/price-rules", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     { matcher: "/vendor/catalogue", middlewares: [authenticate("vendor", ["bearer", "session"])] },
     {

@@ -1,5 +1,7 @@
 // English is the source of truth for the dictionary shape. Every other locale
 // must satisfy `Dict`. Machine-drafted locales are marked in index.ts.
+import { enPages } from './pages/en'
+
 export const en = {
   nav: {
     home: 'Home',
@@ -212,42 +214,9 @@ export const en = {
   common: {
     language: 'Language',
   },
-  // Static content pages (Phase 8). Titles/intros are translated; long-form
-  // body copy is English-first at launch (known limitation, tracked in docs).
-  pages: {
-    about: {
-      title: 'About Indikartz',
-      intro: 'India\u2019s verified exporters and artisans, connected to buyers worldwide — with honest landed-cost pricing.',
-    },
-    howItWorks: {
-      title: 'How it works',
-      intro: 'From browse to delivery: what buyers, sellers and the trade desk actually do.',
-    },
-    exportShipping: {
-      title: 'Export & shipping',
-      intro: 'Destinations, landed-cost estimates, export documentation, tracking and exceptions.',
-    },
-    contact: {
-      title: 'Contact',
-      intro: 'A human reads every message. Orders, bulk requirements, business accounts and vendor onboarding.',
-    },
-    faq: {
-      title: 'FAQ',
-      intro: 'Quick answers on orders, pricing, shipping, customs, payments and accounts.',
-    },
-    privacy: {
-      title: 'Privacy policy',
-      intro: 'What we collect, why we use it, who sees it and your rights.',
-    },
-    terms: {
-      title: 'Terms of service',
-      intro: 'The rules for using Indikartz as a buyer, seller or supplier.',
-    },
-    returns: {
-      title: 'Returns & refunds',
-      intro: 'Eligibility, how to request a refund, amounts and timelines.',
-    },
-  },
+  // Static content pages (Phase 8). Titles, intros and full body copy live in
+  // ./pages/<locale>.ts so every locale ships the same page structure.
+  pages: enPages,
 }
 
 export type Dict = typeof en

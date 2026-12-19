@@ -125,7 +125,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   let widthMm: number | null
   let heightMm: number | null
   let rfqAbove: number | null
-  let tiers: PriceTierInput[] = []
+  const tiers: PriceTierInput[] = []
   try {
     moq = intField(body.moq ?? 1, "MOQ", 1, false) as number
     maxQty = intField(body.max_qty_per_order, "Max quantity per order", moq, true)

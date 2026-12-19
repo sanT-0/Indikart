@@ -1,16 +1,31 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { createHash } from "node:crypto"
 import {
   normalizeWebhookEvent,
   verifyRazorpaySignature,
   verifyStripeSignature,
 } from "../../../../lib/payment-providers"
-import { queueOrderNotification, writeOrderStatus } from "../../../../lib/business-models"
+import {
+  notifyOrderPaid,
+  numVal,
+  paymentStatusAfterRefunds,
+  queueOrderNotification,
+  queueRefundProcessedNotification,
+  settleProcessedRefund,
+  writeOrderStatus,
+} from "../../../../lib/business-models"
+
+const EVENT_RECLAIM_SQL = `update payment_webhook_event
+   set status = 'processed', error = null, processed_at = null, updated_at = now()
+ where id = ? and status = 'failed' and deleted_at is null
+ returning id`
 
 // Public payment provider webhook endpoint. Security = provider signature over
-// the raw body (verified below); idempotency = unique payment_webhook_event row
-// per provider event id. Secrets come from STRIPE_WEBHOOK_SECRET /
-// RAZORPAY_WEBHOOK_SECRET; without them the provider answers 503.
+// the raw body (verified below); idempotency = unique (provider, event_id) row
+// in payment_webhook_event. The event row is claimed before side effects so
+// concurrent duplicate deliveries are no-ops; a thrown error flips the claim to
+// `failed` so provider retries can reclaim and reprocess it.
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const provider = String(req.params.provider ?? "").trim().toLowerCase()
   if (provider !== "stripe" && provider !== "razorpay") {
@@ -50,162 +65,278 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const ext = req.scope.resolve("order_extension") as any
-  const event = normalizeWebhookEvent(provider, payload)
+  const knex = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION) as any
+  const razorpayEventId =
+    provider === "razorpay" ? String(req.headers["x-razorpay-event-id"] ?? "").trim() || undefined : undefined
+  const event = normalizeWebhookEvent(provider, payload, { event_id: razorpayEventId })
+  const eventId = event.event_id || createHash("sha256").update(raw).digest("hex")
 
-  // Idempotency: a successfully processed/ignored event id is a no-op
-  // duplicate. Failed events stay reprocessable so provider retries work.
-  const existing = (await ext.listPaymentWebhookEvents({ provider, event_id: event.event_id })) as any[]
-  const existingRow = existing[0] ?? null
-  if (existingRow && existingRow.status !== "failed") {
-    res.status(200).json({ ok: true, duplicate: true, event_id: event.event_id })
-    return
+  // Claim the event before any side effect. Duplicate or in-flight deliveries
+  // that cannot claim the row are acknowledged with 200.
+  let claimRowId: string | null = null
+  try {
+    const created = await ext.createPaymentWebhookEvents({
+      provider,
+      event_id: eventId,
+      type: event.raw_type ?? event.type,
+      payload: payload as any,
+      status: "processed",
+      error: null,
+      processed_at: null,
+    })
+    claimRowId = created?.id ?? null
+  } catch (err: any) {
+    const existingRows = ((await ext
+      .listPaymentWebhookEvents({ provider, event_id: eventId })
+      .catch(() => [])) as any[]) ?? []
+    const existing = existingRows[0] ?? null
+    if (!existing) throw err
+    if (existing.status !== "failed") {
+      res.status(200).json({ ok: true, duplicate: true, event_id: eventId })
+      return
+    }
+    // Atomic conditional reclaim: only one concurrent retry can flip failed → processed.
+    const reclaimed = await knex.raw(EVENT_RECLAIM_SQL, [existing.id])
+    if (!(reclaimed.rows?.length ?? 0)) {
+      res.status(200).json({ ok: true, duplicate: true, event_id: eventId })
+      return
+    }
+    claimRowId = existing.id
   }
 
-  const recordEvent = async (status: string, error?: string | null, paymentRecordId?: string | null) => {
-    if (existingRow) {
-      await ext.updatePaymentWebhookEvents({
-        id: existingRow.id,
+  const completeEvent = async (
+    status: string,
+    paymentRecordId?: string | null,
+    error?: string | null
+  ) => {
+    if (!claimRowId) return
+    await ext
+      .updatePaymentWebhookEvents({
+        id: claimRowId,
         status,
         error: error ?? null,
         payment_record_id: paymentRecordId ?? null,
         processed_at: new Date(),
       })
-      return
-    }
-    await ext.createPaymentWebhookEvents({
-      provider,
-      event_id: event.event_id || `fallback_${Date.now()}`,
-      type: event.type,
-      payload: payload as any,
-      payment_record_id: paymentRecordId ?? null,
-      status,
-      error: error ?? null,
-      processed_at: new Date(),
-    })
+      .catch(() => null)
   }
 
   if (event.type === "ignored") {
-    await recordEvent("ignored")
+    await completeEvent("ignored")
     res.status(200).json({ ok: true, ignored: true })
     return
   }
 
   try {
-    // Locate the payment record for this provider reference.
-    const records = event.provider_reference
-      ? ((await ext.listPaymentRecords({
-          provider,
-          provider_reference: event.provider_reference,
-        })) as any[])
-      : []
-    const record = records[0] ?? null
+    // Locate the payment record for this provider reference. Refund events
+    // carry the refund id as provider_reference and the original payment id as
+    // payment_reference (`payment_intent` on Stripe refunds). Razorpay payment
+    // events carry the Razorpay order id in payment_reference (the reference
+    // stored before capture) and the payment id in provider_reference.
+    const lookupRefs = Array.from(
+      new Set([event.payment_reference, event.provider_reference].filter((ref): ref is string => Boolean(ref)))
+    )
+    let record: any = null
+    for (const lookupRef of lookupRefs) {
+      const records = ((await ext.listPaymentRecords({ provider, provider_reference: lookupRef })) as any[]) ?? []
+      if (records.length) {
+        record = records[0]
+        break
+      }
+    }
 
     if (event.type === "payment.captured") {
-      if (record) {
+      if (!record) {
+        // Webhook-first flow: no local record yet (e.g. session created on the
+        // provider side). Store what we know; ops can reconcile from /payments.
+        await completeEvent("processed", null)
+        res.status(200).json({ ok: true, matched: false, reason: "no_payment_record" })
+        return
+      }
+      const alreadySettled = ["captured", "partially_refunded", "refunded"].includes(String(record.status ?? ""))
+      if (!alreadySettled) {
         await ext.updatePaymentRecords({
           id: record.id,
           status: "captured",
           captured_at: new Date(),
           failure_reason: null,
-          raw_payload: payload as any,
-        })
-      } else {
-        // Webhook-first flow: no local record yet (e.g. session created on the
-        // provider side). Store what we know; ops can reconcile from /payments.
-        await recordEvent("processed", null, null)
-        res.status(200).json({ ok: true, matched: false, reason: "no_payment_record" })
-        return
-      }
-      const order = await orderOfRecord(req.scope, record.order_id)
-      await writeOrderStatus(req.scope, {
-        order_id: record.order_id,
-        scope: "payment",
-        status: "payment_captured",
-        note: `${provider} payment captured (${event.event_id})`,
-        changed_by: "webhook",
-      })
-      if (order?.email) {
-        await queueOrderNotification(req.scope, {
-          template: "payment.confirmed",
-          recipient_type: "buyer",
-          recipient_email: order.email,
-          subject: `Payment confirmed for order #${order.display_id ?? order.id}`,
-          payload: { order_id: record.order_id, display_id: order.display_id, provider },
-          entity_type: "order",
-          entity_id: record.order_id,
-        })
-      }
-      await recordEvent("processed", null, record.id)
-      res.status(200).json({ ok: true, matched: true, payment_record_id: record.id })
-      return
-    }
-
-    if (event.type === "payment.failed") {
-      if (record) {
-        await ext.updatePaymentRecords({
-          id: record.id,
-          status: "failed",
-          failure_reason: `Webhook ${event.event_id}: payment failed`,
+          provider_reference: event.provider_reference ?? record.provider_reference,
           raw_payload: payload as any,
         })
         const order = await orderOfRecord(req.scope, record.order_id)
         await writeOrderStatus(req.scope, {
           order_id: record.order_id,
           scope: "payment",
-          status: "payment_failed",
-          note: `${provider} payment failed (${event.event_id})`,
+          status: "payment_captured",
+          note: `${provider} payment captured (${eventId})`,
           changed_by: "webhook",
         })
         if (order?.email) {
           await queueOrderNotification(req.scope, {
-            template: "payment.failed",
+            template: "payment.confirmed",
             recipient_type: "buyer",
             recipient_email: order.email,
-            subject: `Payment could not be completed for order #${order.display_id ?? order.id}`,
+            subject: `Payment confirmed for order #${order.display_id ?? order.id}`,
             payload: { order_id: record.order_id, display_id: order.display_id, provider },
             entity_type: "order",
             entity_id: record.order_id,
           })
         }
+        // Stripe checkout orders defer order confirmation + vendor notifications
+        // until the payment actually captures.
+        await notifyOrderPaid(req.scope, record.order_id)
       }
-      await recordEvent("processed", null, record?.id ?? null)
+      await completeEvent("processed", record.id)
+      res.status(200).json({ ok: true, matched: true, payment_record_id: record.id })
+      return
+    }
+
+    if (event.type === "payment.failed") {
+      if (record) {
+        const alreadyPaid = ["captured", "partially_refunded", "refunded"].includes(String(record.status ?? ""))
+        if (!alreadyPaid) {
+          await ext.updatePaymentRecords({
+            id: record.id,
+            status: "failed",
+            failure_reason: `Webhook ${eventId}: payment failed`,
+            raw_payload: payload as any,
+          })
+          const order = await orderOfRecord(req.scope, record.order_id)
+          await writeOrderStatus(req.scope, {
+            order_id: record.order_id,
+            scope: "payment",
+            status: "payment_failed",
+            note: `${provider} payment failed (${eventId})`,
+            changed_by: "webhook",
+          })
+          if (order?.email) {
+            await queueOrderNotification(req.scope, {
+              template: "payment.failed",
+              recipient_type: "buyer",
+              recipient_email: order.email,
+              subject: `Payment could not be completed for order #${order.display_id ?? order.id}`,
+              payload: { order_id: record.order_id, display_id: order.display_id, provider },
+              entity_type: "order",
+              entity_id: record.order_id,
+            })
+          }
+        }
+      }
+      await completeEvent("processed", record?.id ?? null)
       res.status(200).json({ ok: true, matched: Boolean(record) })
       return
     }
 
-    if (event.type === "refund.processed") {
-      // Confirm the matching Phase 5 refund row when the provider ref matches.
-      const refunds = ((await ext.listOrderRefunds({})) as any[]).filter(
-        (refund) => refund.provider_refund_ref && refund.provider_refund_ref === event.provider_reference
-      )
-      for (const refund of refunds) {
-        if (refund.status !== "processed") {
-          await ext.updateOrderRefunds({ id: refund.id, status: "processed", processed_at: new Date() })
+    if (event.type === "refund.pending" || event.type === "refund.failed" || event.type === "refund.processed") {
+      // Query by provider_refund_ref directly (indexed) instead of loading the
+      // whole refunds table.
+      const refundRef = event.provider_reference
+      const refundRows = refundRef
+        ? ((await ext.listOrderRefunds({ provider_refund_ref: refundRef })) as any[])
+        : []
+
+      if (event.type === "refund.pending") {
+        for (const refund of refundRows) {
+          if (!["processed", "failed", "processing"].includes(String(refund.status ?? ""))) {
+            await ext.updateOrderRefunds({
+              id: refund.id,
+              status: "processing",
+              provider,
+              provider_refund_ref: refundRef,
+            })
+          }
+        }
+        await completeEvent("processed", record?.id ?? null)
+        res.status(200).json({ ok: true, refund_status: "pending", refunds_updated: refundRows.length })
+        return
+      }
+
+      if (event.type === "refund.failed") {
+        let failedCount = 0
+        for (const refund of refundRows) {
+          if (refund.status === "processed" || refund.status === "failed") continue
+          await ext.updateOrderRefunds({
+            id: refund.id,
+            status: "failed",
+            provider,
+            provider_refund_ref: refundRef,
+          })
+          failedCount += 1
+          await writeOrderStatus(req.scope, {
+            order_id: refund.order_id,
+            scope: "payment",
+            status: "refund_failed",
+            note: `${provider} refund failed (${eventId})`,
+            changed_by: "webhook",
+          })
+        }
+        await completeEvent("processed", record?.id ?? null)
+        res.status(200).json({ ok: true, refund_status: "failed", refunds_updated: failedCount })
+        return
+      }
+
+      // refund.processed: confirm matching refund rows, then settle ledger/email
+      // only for rows that were not already processed (e.g. admin manual path).
+      const processedRows: any[] = []
+      for (const refund of refundRows) {
+        const wasProcessed = refund.status === "processed"
+        const updated = wasProcessed
+          ? refund
+          : await ext.updateOrderRefunds({
+              id: refund.id,
+              status: "processed",
+              processed_at: new Date(),
+              provider,
+              provider_refund_ref: refundRef,
+            })
+        processedRows.push(updated)
+        if (!wasProcessed) {
+          await settleProcessedRefund(req.scope, updated)
+          await writeOrderStatus(req.scope, {
+            order_id: updated.order_id,
+            scope: "payment",
+            status: "refund_processed",
+            note: `${updated.kind ?? "partial"} refund ${numVal(updated.amount)} processed via ${provider}`,
+            changed_by: "webhook",
+          })
+          await queueRefundProcessedNotification(req.scope, updated)
         }
       }
+
       if (record) {
-        await ext.updatePaymentRecords({
-          id: record.id,
-          status: record.status === "refunded" ? "refunded" : "partially_refunded",
-          raw_payload: payload as any,
-        })
+        const orderRefunds = ((await ext.listOrderRefunds({ order_id: record.order_id })) as any[]) ?? []
+        const localProcessedTotal = orderRefunds
+          .filter((row) => row.status === "processed")
+          .reduce((sum, row) => sum + numVal(row.amount), 0)
+        // External refunds without a local order_refund row still count via event amount.
+        const externalAmount = refundRows.length ? 0 : Math.max(0, Number(event.amount ?? 0))
+        const refundedTotal = localProcessedTotal + externalAmount
+        const nextStatus = paymentStatusAfterRefunds(numVal(record.amount), refundedTotal, record.status)
+        if (record.status !== nextStatus) {
+          await ext.updatePaymentRecords({ id: record.id, status: nextStatus })
+        }
       }
-      await recordEvent("processed", null, record?.id ?? null)
-      res.status(200).json({ ok: true, refunds_confirmed: refunds.length })
+      await completeEvent("processed", record?.id ?? null)
+      res.status(200).json({ ok: true, refunds_confirmed: processedRows.length })
       return
     }
 
-    await recordEvent("ignored")
+    await completeEvent("ignored")
     res.status(200).json({ ok: true, ignored: true })
   } catch (err: any) {
-    // Record the failure so the event is auditable; providers retry on 5xx.
+    // Flip the claimed row to failed so provider retries can reclaim it.
     const message = String(err?.message ?? err).slice(0, 500)
     const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER) as any
-    logger.error(`[payment-webhook] ${provider} ${event.event_id}: ${message}`)
-    try {
-      await recordEvent("failed", message)
-    } catch {
-      // never throw from the error path
+    logger.error(`[payment-webhook] ${provider} ${eventId}: ${message}`)
+    if (claimRowId) {
+      await knex
+        .raw(
+          `update payment_webhook_event
+              set status = 'failed', error = ?, processed_at = now(), updated_at = now()
+            where id = ? and deleted_at is null`,
+          [message, claimRowId]
+        )
+        .catch(() => null)
     }
     if (!res.headersSent) {
       res.status(500).json({ message: "Webhook processing failed." })

@@ -10,7 +10,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   if (!(await requireAdminRole(req, res, ADMIN_ROLES))) return
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const vendorService = req.scope.resolve("vendor") as any
   const payoutService = req.scope.resolve("payout") as any
 
   // Stats

@@ -15,7 +15,9 @@ function Msg({ error }: { error?: string }) {
   let text = error
   try {
     text = decodeURIComponent(error)
-  } catch {}
+  } catch {
+    // Keep the raw message when it is not URI-encoded.
+  }
   return (
     <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
       {text}

@@ -27,6 +27,7 @@ export function parsePrivateDocument(input: unknown) {
   const fileName = String(body.file_name ?? "")
     .trim()
     .replace(/[\\/]/g, "_")
+    // eslint-disable-next-line no-control-regex -- stripping control characters from file names is intentional
     .replace(/[\u0000-\u001f]/g, "")
     .slice(0, 200)
   if (!fileName) return { ok: false as const, error: "Document file name is required." }

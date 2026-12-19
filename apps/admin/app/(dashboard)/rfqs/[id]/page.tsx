@@ -30,6 +30,13 @@ function inputDate(iso?: string | null): string {
   return d.toISOString().slice(0, 16)
 }
 
+// Quote validity default: 14 days from now, computed server-side per request.
+function defaultValidUntilValue(iso?: string | null): string {
+  const value = inputDate(iso)
+  if (value) return value
+  return new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 16)
+}
+
 function statusVariant(status: string): 'success' | 'warning' | 'error' | 'secondary' {
   if (status === 'converted' || status === 'accepted') return 'success'
   if (status === 'expired' || status === 'rejected' || status === 'cancelled') return 'error'
@@ -76,8 +83,7 @@ export default async function AdminRfqDetailPage({
   const quoteItems = new Map((latest?.items ?? []).map((item) => [item.rfq_item_id ?? '', item]))
   const address = rfq.shipping_address ?? {}
   const canQuote = ['submitted', 'in_review', 'quoted', 'negotiating'].includes(rfq.status)
-  const defaultValidUntil =
-    inputDate(latest?.valid_until) || new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 16)
+  const defaultValidUntil = defaultValidUntilValue(latest?.valid_until)
   const rupees = (minor: number | string | null | undefined) =>
     Math.max(0, Math.round(Number(minor ?? 0))) / 100
   const savedMessage =

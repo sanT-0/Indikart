@@ -39,6 +39,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const ledger = await payoutService.listPayoutLedgers({}, { take: 10000 })
   const settledLineIds = new Set(ledger.map((row: any) => row.line_item_id))
 
+  // Clawbacks from refunds on already-paid ledger rows are carried into the
+  // vendor's next payout cycle, oldest first.
+  const adjustments = (await payoutService.listSettlementAdjustments({}, { take: 10000 })) as any[]
+  const openAdjustmentsByVendor = new Map<string, any[]>()
+  for (const row of adjustments) {
+    if (row.applied_payout_id) continue
+    const rows = openAdjustmentsByVendor.get(row.vendor_id) ?? []
+    rows.push(row)
+    openAdjustmentsByVendor.set(row.vendor_id, rows)
+  }
+
   const orderIds = [...new Set(shipments.map((s: any) => s.order_id))] as string[]
   const [models, finances, shipmentItems, ordersResult, products] = await Promise.all([
     ext.listOrderBusinessModels({ order_id: { $in: orderIds } }),
@@ -157,21 +168,29 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const payouts = []
   for (const [vendorId, rows] of byVendor) {
     const sum = (pick: (row: any) => number) => rows.reduce((acc, row) => acc + pick(row), 0)
+    const pendingAdjustments = openAdjustmentsByVendor.get(vendorId) ?? []
+    const adjustmentTotal = pendingAdjustments.reduce((acc, row) => acc + numVal(row.amount), 0)
+    const payoutNet = sum((row) => row.net_amount) + adjustmentTotal
     const payout = await payoutService.createVendorPayouts({
       vendor_id: vendorId,
       gross_amount: sum((row) => row.sale_amount),
       commission_amount: sum((row) => row.commission_amount),
       tds_amount: sum((row) => row.tds_amount),
-      net_amount: sum((row) => row.net_amount),
+      net_amount: payoutNet,
       period_start: now,
       period_end: now,
       status: "pending",
       raw_gross_amount: raw(sum((row) => row.sale_amount)),
-      raw_net_amount: raw(sum((row) => row.net_amount)),
+      raw_net_amount: raw(payoutNet),
     })
     await payoutService.updatePayoutLedgers(
       rows.map((row) => ({ id: row.id, payout_id: payout.id }))
     )
+    if (pendingAdjustments.length) {
+      await payoutService.updateSettlementAdjustments(
+        pendingAdjustments.map((row) => ({ id: row.id, applied_payout_id: payout.id }))
+      )
+    }
     payouts.push(payout)
   }
 

@@ -94,7 +94,7 @@ export async function queueNotification(
     entity_id?: string | null
   }
 ): Promise<void> {
-  const email = cleanText(input.recipient_email, 320)
+  const email = cleanText(input.recipient_email, 320)?.toLowerCase()
   if (!email || !email.includes("@")) return
   const rfqService = scope.resolve("rfq") as any
   await rfqService.createNotificationOutboxes({

@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Badge } from '@indikart/ui'
 import { getAccount, getBuyerToken, storeFetch } from '@/lib/auth'
 import { formatDate } from '@indikart/ui/utils'

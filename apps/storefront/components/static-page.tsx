@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-// Shared shell for the static content pages (About, FAQ, legal, …). Body
-// copy is English-first at launch; page titles come from the i18n dictionary.
+// Shared shell for the static content pages (About, FAQ, legal, …). Page copy
+// comes from the i18n dictionary (lib/i18n/pages/<locale>.ts).
 export function StaticPage({
   title,
   intro,

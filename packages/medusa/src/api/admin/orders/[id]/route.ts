@@ -115,7 +115,6 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       ])
     : [[], [], []]
 
-  const refundIds = new Set((refunds as any[]).map((r) => r.id))
   const supplierName = new Map((suppliers as any[]).map((s) => [s.id, s.company_name]))
   const vendorName = new Map((vendors as any[]).map((v) => [v.id, v.company_name]))
   const payoutById = new Map((payouts as any[]).map((p) => [p.id, p]))

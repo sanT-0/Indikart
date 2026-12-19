@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { resolveBuyerType, resolveCheckoutEstimate } from "../../../lib/checkout-estimate"
 import {
   addEvent,
@@ -151,7 +151,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const extensions = await catalog.listProductExtensions({ product_id: { $in: productIds } })
   const extByProduct = new Map((extensions as any[]).map((e) => [e.product_id, e]))
 
-  let estimate: any = null
+  let estimate: any
   try {
     estimate = await resolveCheckoutEstimate(req.scope, {
       items: items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity })),

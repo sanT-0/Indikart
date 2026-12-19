@@ -75,6 +75,7 @@ export const SettlementAdjustment = model.define("settlement_adjustment", {
   id: model.id({ prefix: "sadj" }).primaryKey(),
   vendor_id: model.text(),
   payout_id: model.text().nullable(),
+  applied_payout_id: model.text().nullable(),
   order_id: model.text().nullable(),
   refund_id: model.text().nullable(),
   amount: model.bigNumber(),

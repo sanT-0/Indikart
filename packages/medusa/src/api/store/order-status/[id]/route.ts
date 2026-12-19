@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { orderPayableProvider } from "../../../../lib/business-models"
 import { groupShipmentEvents, listShipmentEvents } from "../../../../lib/shipment-events"
 
 // query.graph on orders returns unit_price/quantity but not line totals.
@@ -23,6 +24,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       "id",
       "display_id",
       "status",
+      "metadata",
       "created_at",
       "currency_code",
       "total",
@@ -72,6 +74,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
   // Phase 3 snapshot: destination, charge/display currency, FX and landed breakdown.
   const [finance] = await orderExtension.listOrderFinances({ order_id: order.id })
+  const paymentRecords = (await orderExtension.listPaymentRecords({ order_id: order.id })) as any[]
+  const payableProvider = orderPayableProvider(order.metadata, paymentRecords)
   const shipmentExceptions = (await orderExtension.listShipmentExceptions({
     order_id: order.id,
   })) as any[]
@@ -86,6 +90,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       created_at: order.created_at,
       currency_code: order.currency_code,
       total: order.total,
+      payable: payableProvider !== null,
+      payable_provider: payableProvider,
       items: (order.items ?? []).map((item: any) => ({
         title: item.title,
         quantity: item.quantity,

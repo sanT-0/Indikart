@@ -11,7 +11,7 @@ export async function POST(
     return NextResponse.json({ message: 'Sign in as a buyer.' }, { status: 401 })
   }
   const { id } = await params
-  let body: unknown = {}
+  let body: unknown
   try {
     body = await req.json()
   } catch {

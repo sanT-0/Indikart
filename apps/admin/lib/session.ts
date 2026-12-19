@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getAdminDashboard, getAdminMe, type AdminDashboard, type AdminMe } from './api'
-import { can, type AdminArea, type AdminRole } from './rbac'
+import { can, type AdminArea } from './rbac'
 
 export const SESSION_COOKIE = 'indikart_admin_token'
 

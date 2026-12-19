@@ -17,11 +17,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     filters,
     { take: limit, order: { created_at: "DESC" } }
   )
-  const all = (await rfqService.listNotificationOutboxes({})) as any[]
-  const counts = all.reduce<Record<string, number>>((acc, row) => {
-    acc[row.status] = (acc[row.status] ?? 0) + 1
-    return acc
-  }, {})
+  const statuses = ["queued", "sent", "failed", "skipped"]
+  const pairs = await Promise.all(
+    statuses.map(async (value) => {
+      const [, total] = await rfqService.listAndCountNotificationOutboxes({ status: value }, { take: 1 })
+      return [value, total] as const
+    })
+  )
+  const counts = Object.fromEntries(pairs.filter(([, total]) => total > 0))
   res.json({ notifications: rows, count, counts })
 }
 

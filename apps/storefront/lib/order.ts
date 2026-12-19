@@ -24,6 +24,8 @@ export type OrderStatus = {
   created_at: string
   currency_code: string
   total: number
+  payable?: boolean
+  payable_provider?: 'stripe' | 'razorpay' | null
   items: { title: string; quantity: number; total: number }[]
   shipments: OrderShipment[]
   exceptions?: {

@@ -1,7 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { captureOrderSnapshots } from "../lib/order-snapshots"
-import { bigFields, queueOrderNotification } from "../lib/business-models"
+import { bigFields, isAwaitingStripePayment, queueOrderNotification } from "../lib/business-models"
 
 // Captures immutable finance/FX/line/status snapshots whenever an order is placed,
 // and queues the buyer's order-confirmation email (Phase 7 outbox).
@@ -21,7 +21,7 @@ export default async function orderPlacedHandler({
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
     const { data } = await query.graph({
       entity: "order",
-      fields: ["id", "display_id", "email", "currency_code", "total"],
+      fields: ["id", "display_id", "email", "currency_code", "total", "metadata"],
       filters: { id: orderId },
     })
     const order = (data as any[])[0]
@@ -43,12 +43,17 @@ export default async function orderPlacedHandler({
           filters: { id: collectionIds },
         })
         const ext = container.resolve("order_extension") as any
+        const isCheckoutPayment = (row: any) =>
+          (row.provider === "stripe" && row.raw_payload?.source === "checkout_stripe") ||
+          (row.provider === "razorpay" && row.raw_payload?.source === "checkout_razorpay")
+        const orderRecords = (await ext.listPaymentRecords({ order_id: orderId })) as any[]
+        const checkoutRecord = orderRecords.find(isCheckoutPayment)
         for (const collection of collections as any[]) {
           for (const payment of (collection.payments ?? []) as any[]) {
-            const existing = await ext.listPaymentRecords({
-              order_id: orderId,
-              provider_reference: String(payment.id),
-            })
+            if (checkoutRecord) continue
+            const existing = orderRecords.filter(
+              (row) => row.order_id === orderId && row.provider_reference === String(payment.id)
+            )
             if (existing.length) continue
             const providerId = String(payment.provider_id ?? "manual")
             // Medusa's built-in dev provider is pp_system_default; everything
@@ -64,7 +69,7 @@ export default async function orderPlacedHandler({
               : provider === "manual" || provider === "cod"
                 ? "pending"
                 : "requires_payment"
-            await ext.createPaymentRecords({
+            const created = await ext.createPaymentRecords({
               order_id: orderId,
               provider,
               provider_reference: String(payment.id),
@@ -74,26 +79,39 @@ export default async function orderPlacedHandler({
               captured_at: payment.captured_at ?? null,
               raw_payload: { source: "order.placed", payment_id: payment.id } as any,
             })
+            // Closing race with /store/checkout/stripe or /store/checkout/razorpay:
+            // if the paid-checkout record appeared while we created this
+            // placeholder, drop ours.
+            const after = (await ext.listPaymentRecords({ order_id: orderId })) as any[]
+            const checkoutRecordAfter = after.find(isCheckoutPayment)
+            if (checkoutRecordAfter && created?.id && created.id !== checkoutRecordAfter.id) {
+              await ext.deletePaymentRecords([created.id])
+            }
           }
         }
       }
     }
 
     if (order?.email) {
-      await queueOrderNotification(container, {
-        template: "order.confirmed",
-        recipient_type: "buyer",
-        recipient_email: order.email,
-        subject: `Order #${order.display_id ?? order.id} confirmed`,
-        payload: {
-          order_id: order.id,
-          display_id: order.display_id,
-          currency_code: order.currency_code,
-          total: order.total,
-        },
-        entity_type: "order",
-        entity_id: orderId,
-      })
+      // Prepaid checkout orders (Stripe/Razorpay) are confirmed only when the
+      // provider capture is recorded.
+      const awaitingPayment = await isAwaitingStripePayment(container, orderId, order.metadata)
+      if (!awaitingPayment) {
+        await queueOrderNotification(container, {
+          template: "order.confirmed",
+          recipient_type: "buyer",
+          recipient_email: order.email,
+          subject: `Order #${order.display_id ?? order.id} confirmed`,
+          payload: {
+            order_id: order.id,
+            display_id: order.display_id,
+            currency_code: order.currency_code,
+            total: order.total,
+          },
+          entity_type: "order",
+          entity_id: orderId,
+        })
+      }
     }
   } catch (error: any) {
     const logger = container.resolve(ContainerRegistrationKeys.LOGGER)

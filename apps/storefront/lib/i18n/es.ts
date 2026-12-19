@@ -1,4 +1,5 @@
 import type { Dict } from './en'
+import { esPages } from './pages/es'
 
 // Spanish — draft translation, review before launch.
 export const es: Dict = {
@@ -213,38 +214,5 @@ export const es: Dict = {
   common: {
     language: 'Idioma',
   },
-  pages: {
-    about: {
-      title: 'Acerca de Indikartz',
-      intro: 'Exportadores y artesanos verificados de la India, conectados con compradores de todo el mundo — con estimaciones honestas de costos de llegada.',
-    },
-    howItWorks: {
-      title: 'Cómo funciona',
-      intro: 'De la navegación a la entrega: lo que realmente hacen compradores, vendedores y el equipo comercial.',
-    },
-    exportShipping: {
-      title: 'Exportación y envío',
-      intro: 'Destinos, estimaciones de costos de llegada, documentación de exportación, seguimiento y excepciones.',
-    },
-    contact: {
-      title: 'Contacto',
-      intro: 'Un humano lee cada mensaje. Pedidos, necesidades al por mayor, cuentas empresariales y registro de vendedores.',
-    },
-    faq: {
-      title: 'Preguntas frecuentes',
-      intro: 'Respuestas rápidas sobre pedidos, precios, envío, aduanas, pagos y cuentas.',
-    },
-    privacy: {
-      title: 'Política de privacidad',
-      intro: 'Qué recopilamos, por qué lo usamos, quién lo ve y sus derechos.',
-    },
-    terms: {
-      title: 'Términos de servicio',
-      intro: 'Las reglas para usar Indikartz como comprador, vendedor o proveedor.',
-    },
-    returns: {
-      title: 'Devoluciones y reembolsos',
-      intro: 'Elegibilidad, cómo solicitar un reembolso, montos y plazos.',
-    },
-  },
+  pages: esPages,
 }

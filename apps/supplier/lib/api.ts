@@ -144,3 +144,26 @@ export async function fetchSupplierPoDocument(
     { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' }
   )
 }
+
+
+export type SupplierNotification = {
+  id: string
+  template: string
+  subject: string
+  status: string
+  sent_at: string | null
+  error: string | null
+  created_at: string
+}
+
+export async function fetchSupplierNotifications(
+  token: string
+): Promise<{ notifications: SupplierNotification[] } | { error: string }> {
+  const res = await fetch(`${backend}/supplier/notifications`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: String(body.message ?? 'Could not load notifications.') }
+  return { notifications: body.notifications ?? [] }
+}

@@ -6,12 +6,20 @@ import {
   canPoTransition,
   fiscalYearLabel,
   formatPoNumber,
+  isAwaitingStripePayment,
+  isOrderPayableByStripe,
+  isStripeCheckoutOrder,
   marketplaceSplit,
   merchantMargin,
+  orderPayableProvider,
   parsePoSequence,
+  paymentStatusAfterRefunds,
+  queueOrderNotification,
   reduceLedgerRow,
   refundKindFor,
   refundRatio,
+  selectRefundPaymentRecord,
+  syncPaymentRefundStatus,
   validateModelChange,
 } from "./business-models.ts"
 import { parsePoDocument, parsePoItems, poTotals } from "./purchase-orders-rules.ts"
@@ -233,4 +241,220 @@ test("line-item refunds only reduce the refunded line", async () => {
   assert.equal(updates.length, 1)
   assert.equal(updates[0].id, "ledger-li1")
   assert.equal(updates[0].net_amount, 43500)
+})
+
+test("payment status accumulates refunds and never downgrades refunded", () => {
+  assert.equal(paymentStatusAfterRefunds(1000, 500), "partially_refunded")
+  assert.equal(paymentStatusAfterRefunds(1000, 1000), "refunded")
+  assert.equal(paymentStatusAfterRefunds(1000, 1200), "refunded")
+  assert.equal(paymentStatusAfterRefunds(1000, 100, "refunded"), "refunded")
+})
+
+test("refund record selection prefers captured payments over newer pending rows", () => {
+  const captured = {
+    id: "pr_captured",
+    provider: "stripe",
+    status: "captured",
+    created_at: "2026-12-17T10:00:00.000Z",
+  }
+  const newerPending = {
+    id: "pr_pending",
+    provider: "manual",
+    status: "pending",
+    created_at: "2026-12-18T10:00:00.000Z",
+  }
+  assert.deepEqual(selectRefundPaymentRecord([newerPending, captured]), {
+    record: captured,
+    blocked: false,
+  })
+  assert.deepEqual(selectRefundPaymentRecord([newerPending]), {
+    record: newerPending,
+    blocked: false,
+  })
+  const stripePending = { id: "pr_s", provider: "stripe", status: "requires_payment" }
+  assert.deepEqual(selectRefundPaymentRecord([stripePending]), { record: null, blocked: true })
+  const manualPending = { id: "pr_m", provider: "manual", status: "pending" }
+  assert.deepEqual(selectRefundPaymentRecord([stripePending, manualPending]), {
+    record: null,
+    blocked: true,
+  })
+  assert.deepEqual(selectRefundPaymentRecord([manualPending]), {
+    record: manualPending,
+    blocked: false,
+  })
+  assert.deepEqual(selectRefundPaymentRecord([]), { record: null, blocked: false })
+})
+
+test("stripe checkout markers defer vendor work until capture", async () => {
+  assert.equal(isStripeCheckoutOrder({ payment_method: "STRIPE" }), true)
+  assert.equal(isStripeCheckoutOrder({ payment_method: "manual" }), false)
+  assert.equal(isOrderPayableByStripe({ payment_method: "stripe" }, []), true)
+  assert.equal(
+    isOrderPayableByStripe({ payment_method: "stripe" }, [{ status: "captured" }]),
+    false
+  )
+  assert.equal(
+    isOrderPayableByStripe({}, [{ provider: "stripe", status: "requires_payment" }]),
+    true
+  )
+  assert.equal(isOrderPayableByStripe({ payment_method: "manual" }, []), false)
+
+  const scopeFor = (records: any[], metadata?: any) => ({
+    resolve(key: string) {
+      if (key === "order_extension") return { listPaymentRecords: async () => records }
+      if (key === ContainerRegistrationKeys.QUERY) {
+        return { graph: async () => ({ data: metadata ? [{ id: "o1", metadata }] : [] }) }
+      }
+      throw new Error(`Unexpected service ${key}`)
+    },
+  })
+  assert.equal(
+    await isAwaitingStripePayment(scopeFor([], { payment_method: "stripe" }), "o1"),
+    true
+  )
+  assert.equal(
+    await isAwaitingStripePayment(scopeFor([{ provider: "manual", status: "pending" }]), "o1", {
+      payment_method: "stripe",
+    }),
+    true
+  )
+  assert.equal(
+    await isAwaitingStripePayment(scopeFor([{ provider: "stripe", status: "captured" }]), "o1", {
+      payment_method: "stripe",
+    }),
+    false
+  )
+  assert.equal(
+    await isAwaitingStripePayment(scopeFor([], { payment_method: "manual" }), "o1"),
+    false
+  )
+})
+
+test("syncPaymentRefundStatus updates the captured record from processed refunds", async () => {
+  const records = [
+    { id: "pr_failed", order_id: "o1", status: "failed", amount: { value: "100000" }, created_at: "2026-12-01" },
+    { id: "pr_paid", order_id: "o1", status: "captured", amount: { value: "100000" }, captured_at: "2026-12-02", created_at: "2026-12-01" },
+  ]
+  const refunds = [
+    { id: "r1", order_id: "o1", status: "processed", amount: { value: "20000" } },
+    { id: "r2", order_id: "o1", status: "processing", amount: { value: "30000" } },
+  ]
+  const updates: any[] = []
+  const scope = {
+    resolve(key: string) {
+      if (key !== "order_extension") throw new Error(`Unexpected service ${key}`)
+      return {
+        listPaymentRecords: async (filter: any) =>
+          records.filter((record) => !filter?.order_id || record.order_id === filter.order_id),
+        listOrderRefunds: async (filter: any) =>
+          refunds.filter((refund) => !filter?.order_id || refund.order_id === filter.order_id),
+        updatePaymentRecords: async (data: any) => {
+          updates.push(data)
+          const row = records.find((record) => record.id === data.id)
+          if (row) Object.assign(row, data)
+          return row
+        },
+      }
+    },
+  }
+
+  assert.equal(await syncPaymentRefundStatus(scope, "o1"), "partially_refunded")
+  assert.deepEqual(updates.map((u) => [u.id, u.status]), [["pr_paid", "partially_refunded"]])
+
+  refunds.push({ id: "r3", order_id: "o1", status: "processed", amount: { value: "80000" } })
+  assert.equal(await syncPaymentRefundStatus(scope, "o1"), "refunded")
+  assert.equal(updates.length, 2)
+  assert.equal(updates[1].status, "refunded")
+
+  // No captured record for the order -> no write.
+  assert.equal(await syncPaymentRefundStatus(scope, "o_empty"), null)
+})
+
+test("razorpay checkout markers defer confirmation and expose the payable provider", async () => {
+  assert.equal(isOrderPayableByStripe({ payment_method: "razorpay" }, []), false)
+  assert.equal(orderPayableProvider({ payment_method: "razorpay" }, []), "razorpay")
+  assert.equal(
+    orderPayableProvider({ payment_method: "razorpay" }, [
+      { provider: "razorpay", status: "captured" },
+    ]),
+    null
+  )
+  assert.equal(
+    orderPayableProvider({}, [{ provider: "razorpay", status: "requires_payment" }]),
+    "razorpay"
+  )
+  assert.equal(orderPayableProvider({ payment_method: "manual" }, []), null)
+
+  const scopeFor = (records: any[]) => ({
+    resolve(key: string) {
+      if (key === "order_extension") return { listPaymentRecords: async () => records }
+      throw new Error(`Unexpected service ${key}`)
+    },
+  })
+  assert.equal(
+    await isAwaitingStripePayment(scopeFor([]), "o1", { payment_method: "razorpay" }),
+    true
+  )
+  assert.equal(
+    await isAwaitingStripePayment(
+      scopeFor([{ provider: "razorpay", status: "requires_payment" }]),
+      "o1",
+      {}
+    ),
+    true
+  )
+  assert.equal(
+    await isAwaitingStripePayment(
+      scopeFor([{ provider: "razorpay", status: "captured" }]),
+      "o1",
+      { payment_method: "razorpay" }
+    ),
+    false
+  )
+})
+
+test("outbox queues lowercase emails and dedupes existing queued rows", async () => {
+  const created: any[] = []
+  const scope = {
+    resolve(key: string) {
+      assert.equal(key, "rfq")
+      return {
+        listNotificationOutboxes: async () => [],
+        createNotificationOutboxes: async (row: any) => {
+          created.push(row)
+          return row
+        },
+      }
+    },
+  }
+  await queueOrderNotification(scope, {
+    template: "order.confirmed",
+    recipient_type: "buyer",
+    recipient_email: " Buyer@Example.COM ",
+    subject: "Order confirmed",
+    entity_type: "order",
+    entity_id: "o1",
+  })
+  assert.equal(created.length, 1)
+  assert.equal(created[0].recipient_email, "buyer@example.com")
+
+  const dedupedScope = {
+    resolve(key: string) {
+      if (key !== "rfq") throw new Error("Unexpected")
+      return {
+        listNotificationOutboxes: async () => [{ status: "queued" }],
+        createNotificationOutboxes: async () => {
+          throw new Error("must not create duplicate")
+        },
+      }
+    },
+  }
+  await queueOrderNotification(dedupedScope, {
+    template: "order.confirmed",
+    recipient_type: "buyer",
+    recipient_email: "Buyer@Example.COM",
+    subject: "Order confirmed",
+    entity_type: "order",
+    entity_id: "o1",
+  })
 })

@@ -1,5 +1,4 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
 
 // Step 3: Submit business details

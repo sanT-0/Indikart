@@ -31,7 +31,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   // If an order id was given, it must belong to this buyer.
-  let orderId = parsed.input.order_id
+  const orderId = parsed.input.order_id
   if (orderId) {
     const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
     const { data } = await query.graph({

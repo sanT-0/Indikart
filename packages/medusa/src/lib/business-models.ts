@@ -142,7 +142,12 @@ export function reduceLedgerRow(
 // Applies a processed refund to marketplace ledger rows (updates unsettled
 // rows, records clawback adjustments for rows already in a payout) or
 // recomputes merchant-exporter margin.
-export async function applyProcessedRefund(scope: any, refund: any, actorId?: string | null) {
+export async function applyProcessedRefund(
+  scope: any,
+  refund: any,
+  actorId?: string | null,
+  adjustmentRows?: any[]
+) {
   const ext = scope.resolve("order_extension") as any
 
   if (refund.business_model === "merchant_exporter") {
@@ -231,7 +236,7 @@ export async function applyProcessedRefund(scope: any, refund: any, actorId?: st
       // Already grouped into a payout: record a clawback for the next settlement.
       const clawback = numVal(row.net_amount) - next.net_amount
       if (clawback > 0) {
-        await payoutService.createSettlementAdjustments({
+        const adjustment = await payoutService.createSettlementAdjustments({
           vendor_id: row.vendor_id,
           payout_id: row.payout_id,
           order_id: refund.order_id,
@@ -240,6 +245,7 @@ export async function applyProcessedRefund(scope: any, refund: any, actorId?: st
           reason: `Refund ${refund.id} on order ${refund.order_id}`,
           created_by: actorId ?? "system",
         })
+        adjustmentRows?.push({ ...adjustment, amount: numVal(adjustment.amount) })
         adjustments++
       }
       await payoutService.updatePayoutLedgers({
@@ -306,7 +312,7 @@ async function queueOutbox(scope: any, input: {
   entity_type?: string | null
   entity_id?: string | null
 }) {
-  const email = String(input.recipient_email ?? "").trim()
+  const email = String(input.recipient_email ?? "").trim().toLowerCase()
   if (!email || !email.includes("@")) return
   const rfqService = scope.resolve("rfq") as any
   const existing = await rfqService.listNotificationOutboxes({
@@ -330,7 +336,140 @@ async function queueOutbox(scope: any, input: {
   })
 }
 
+export function paymentStatusAfterRefunds(
+  paymentAmount: number,
+  refundedTotal: number,
+  currentStatus?: string | null
+): "refunded" | "partially_refunded" {
+  if (currentStatus === "refunded") return "refunded"
+  return paymentAmount > 0 && refundedTotal >= paymentAmount ? "refunded" : "partially_refunded"
+}
+
+// Refund processing must target a captured payment, never a newer pending/failed
+// retry row. Legacy orders with no records at all and manual dev orders keep
+// the manual fallback.
+export function selectRefundPaymentRecord(records: any[]): { record: any | null; blocked: boolean } {
+  const sorted = [...(Array.isArray(records) ? records : [])].sort(
+    (a, b) => new Date(b?.created_at ?? 0).getTime() - new Date(a?.created_at ?? 0).getTime()
+  )
+  const captured = sorted.find((row) => ["captured", "partially_refunded"].includes(String(row?.status ?? "")))
+  if (captured) return { record: captured, blocked: false }
+  // Any real provider intent that is still pending/failed blocks the manual
+  // fallback so local ledger reversals cannot substitute for a provider refund.
+  if (sorted.some((row) => row?.provider && row.provider !== "manual")) {
+    return { record: null, blocked: true }
+  }
+  const manual = sorted.find((row) => row?.provider === "manual")
+  if (manual) return { record: manual, blocked: false }
+  return { record: null, blocked: false }
+}
+
+export function isStripeCheckoutOrder(orderMetadata: unknown): boolean {
+  const metadata = (orderMetadata ?? {}) as Record<string, unknown>
+  return String(metadata.payment_method ?? "").trim().toLowerCase() === "stripe"
+}
+
+// Prepaid online checkout orders (Stripe or Razorpay) defer order confirmation
+// and vendor work until the provider capture is recorded.
+export function isOnlineCheckoutOrder(orderMetadata: unknown): boolean {
+  const metadata = (orderMetadata ?? {}) as Record<string, unknown>
+  const method = String(metadata.payment_method ?? "").trim().toLowerCase()
+  return method === "stripe" || method === "razorpay"
+}
+
+export function orderPayableProvider(
+  orderMetadata: unknown,
+  records: any[]
+): "stripe" | "razorpay" | null {
+  const list = Array.isArray(records) ? records : []
+  if (
+    list.some((row) =>
+      ["captured", "partially_refunded", "refunded"].includes(String(row?.status ?? ""))
+    )
+  ) {
+    return null
+  }
+  for (const provider of ["stripe", "razorpay"] as const) {
+    if (
+      list.some(
+        (row) =>
+          row?.provider === provider &&
+          ["requires_payment", "pending", "failed"].includes(String(row?.status ?? ""))
+      )
+    ) {
+      return provider
+    }
+  }
+  const metadata = (orderMetadata ?? {}) as Record<string, unknown>
+  const method = String(metadata.payment_method ?? "").trim().toLowerCase()
+  return method === "stripe" || method === "razorpay" ? method : null
+}
+
+export function isOrderPayableByStripe(orderMetadata: unknown, records: any[]): boolean {
+  return orderPayableProvider(orderMetadata, records) === "stripe"
+}
+
+export async function isAwaitingStripePayment(
+  scope: any,
+  orderId: string,
+  knownMetadata?: unknown
+): Promise<boolean> {
+  try {
+    let metadata = knownMetadata
+    if (metadata === undefined) {
+      const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+      const { data } = await query.graph({
+        entity: "order",
+        fields: ["id", "metadata"],
+        filters: { id: orderId },
+      })
+      metadata = (data as any[])?.[0]?.metadata
+    }
+    const ext = scope.resolve("order_extension") as any
+    const records = ((await ext.listPaymentRecords({ order_id: orderId })) as any[]) ?? []
+    const paid = records.some(
+      (row) =>
+        (row.provider === "stripe" || row.provider === "razorpay") &&
+        ["captured", "partially_refunded", "refunded"].includes(String(row.status ?? ""))
+    )
+    if (paid) return false
+    const onlineIntent = records.some((row) => row.provider === "stripe" || row.provider === "razorpay")
+    return isOnlineCheckoutOrder(metadata) || onlineIntent
+  } catch {
+    return false
+  }
+}
+
+export async function notifyOrderPaid(scope: any, orderId: string): Promise<void> {
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "order",
+    fields: ["id", "display_id", "email", "currency_code", "total"],
+    filters: { id: orderId },
+  })
+  const order = (data as any[])?.[0]
+  if (!order) return
+  if (order.email) {
+    await queueOrderNotification(scope, {
+      template: "order.confirmed",
+      recipient_type: "buyer",
+      recipient_email: order.email,
+      subject: `Order #${order.display_id ?? order.id} confirmed`,
+      payload: {
+        order_id: order.id,
+        display_id: order.display_id,
+        currency_code: order.currency_code,
+        total: order.total,
+      },
+      entity_type: "order",
+      entity_id: orderId,
+    })
+  }
+  await ensureOrderBusinessModel(scope, orderId)
+}
+
 async function notifyVendors(scope: any, orderId: string, displayId: number | null) {
+  if (await isAwaitingStripePayment(scope, orderId)) return
   const vendorService = scope.resolve("vendor") as any
   const vendors = await vendorService.listVendors({}, { take: 500 })
   const byId = new Map<string, any>((vendors as any[]).map((v) => [v.id, v]))
@@ -496,6 +635,86 @@ export async function syncSupplierCostExpense(scope: any, po: any): Promise<void
   const [finance] = await ext.listOrderFinances({ order_id: po.order_id })
   if (finance?.business_model === "merchant_exporter") {
     await recomputeMerchantFinance(scope, po.order_id)
+  }
+}
+
+// Keeps the captured payment record's refund status in step with locally
+// processed refunds (admin refund route and provider webhook both settle here).
+// Swallows errors: the provider refund already happened, and the finance
+// reconciliation report surfaces any status drift for follow-up.
+export async function syncPaymentRefundStatus(scope: any, orderId: string): Promise<string | null> {
+  try {
+    const ext = scope.resolve("order_extension") as any
+    const records = ((await ext.listPaymentRecords({ order_id: orderId })) as any[]) ?? []
+    const target = records
+      .filter((row) => ["captured", "partially_refunded", "refunded"].includes(String(row?.status ?? "")))
+      .sort(
+        (a, b) =>
+          new Date(b?.captured_at ?? b?.created_at ?? 0).getTime() -
+          new Date(a?.captured_at ?? a?.created_at ?? 0).getTime()
+      )[0]
+    if (!target) return null
+    const refunds = ((await ext.listOrderRefunds({ order_id: orderId })) as any[]) ?? []
+    const processed = refunds
+      .filter((r) => r.status === "processed")
+      .reduce((sum, r) => sum + numVal(r.amount), 0)
+    if (processed <= 0) return String(target.status)
+    const next = paymentStatusAfterRefunds(numVal(target.amount), processed, target.status)
+    if (next !== target.status) {
+      await ext.updatePaymentRecords({ id: target.id, status: next })
+    }
+    return next
+  } catch {
+    return null
+  }
+}
+
+// Ledger/settlement side effects for a refund the provider confirmed as
+// processed. Shared by the admin process route and provider webhooks (pending
+// refunds finalize asynchronously).
+export async function settleProcessedRefund(
+  scope: any,
+  refund: any
+): Promise<{ adjustments: any[]; merchantFinance: any | null }> {
+  if (refund.business_model === "merchant_exporter") {
+    const merchantFinance = await recomputeMerchantFinance(scope, refund.order_id)
+    await syncPaymentRefundStatus(scope, refund.order_id)
+    return { adjustments: [], merchantFinance }
+  }
+  const adjustments: any[] = []
+  await applyProcessedRefund(scope, refund, refund.approved_by ?? "system", adjustments)
+  await syncPaymentRefundStatus(scope, refund.order_id)
+  return { adjustments, merchantFinance: null }
+}
+
+export async function queueRefundProcessedNotification(scope: any, refund: any): Promise<void> {
+  try {
+    const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({
+      entity: "order",
+      fields: ["id", "display_id", "email"],
+      filters: { id: refund.order_id },
+    })
+    const order = (data as any[])[0]
+    if (order?.email) {
+      await queueOrderNotification(scope, {
+        template: "order.refund_processed",
+        recipient_type: "buyer",
+        recipient_email: order.email,
+        subject: `Refund processed for order #${order.display_id ?? order.id}`,
+        payload: {
+          order_id: order.id,
+          display_id: order.display_id,
+          amount: numVal(refund.amount),
+          currency_code: refund.currency_code,
+          reason: refund.reason,
+        },
+        entity_type: "order",
+        entity_id: refund.order_id,
+      })
+    }
+  } catch {
+    // Email queuing must never block refund processing.
   }
 }
 

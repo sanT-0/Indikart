@@ -6,6 +6,7 @@ import {
   isLocale,
   isRtl,
   translate,
+  type Dict,
   type Locale,
   type Translator,
 } from './index'
@@ -18,12 +19,18 @@ export async function getLocale(): Promise<Locale> {
   return isLocale(locale) ? locale : DEFAULT_LOCALE
 }
 
-export async function getT(): Promise<{ locale: Locale; rtl: boolean; t: Translator }> {
+export async function getT(): Promise<{
+  locale: Locale
+  rtl: boolean
+  t: Translator
+  dict: Dict
+}> {
   const locale = await getLocale()
   const dict = getDict(locale)
   return {
     locale,
     rtl: isRtl(locale),
     t: (key, params) => translate(dict, key, params),
+    dict,
   }
 }

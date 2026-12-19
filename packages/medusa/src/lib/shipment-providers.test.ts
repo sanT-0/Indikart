@@ -9,7 +9,7 @@ import {
 
 test("manual driver quotes deterministic INR rates that scale with weight", async () => {
   const driver = getShipmentProvider("manual")
-  const [one, two] = await driver.getRates({ country_code: "IN", weight_kg: 1 })
+  const [one] = await driver.getRates({ country_code: "IN", weight_kg: 1 })
   const [, heavier] = await driver.getRates({ country_code: "IN", weight_kg: 3 })
   assert.equal(one.provider, "manual")
   assert.equal(one.currency_code, "inr")

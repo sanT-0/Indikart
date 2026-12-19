@@ -1,14 +1,7 @@
 import { Button } from '@indikart/ui'
 import Link from 'next/link'
 import { getVendorToken, requireDashboard } from '@/lib/session'
-import { dateTime } from '@/lib/format'
-import { fetchVendorTickets, createVendorTicket } from '@/lib/api'
-
-const STATUS_VARIANT: Record<string, 'success' | 'error' | 'secondary' | 'warning'> = {
-  open: 'warning',
-  answered: 'secondary',
-  closed: 'success',
-}
+import { fetchVendorTickets } from '@/lib/api'
 
 export const metadata = { title: 'Support tickets' }
 
@@ -17,7 +10,7 @@ export default async function TicketsPage({
 }: {
   searchParams: Promise<{ created?: string; error?: string }>
 }) {
-  const { vendor } = await requireDashboard()
+  await requireDashboard()
   const token = await getVendorToken()
   const { created, error } = await searchParams
   const result = token ? await fetchVendorTickets(token) : { error: 'Not signed in.' }

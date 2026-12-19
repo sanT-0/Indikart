@@ -2,6 +2,11 @@
 
 > **Dual Gateway Strategy:** Stripe (Global buyers) + Razorpay (India buyers + Vendor payouts)
 
+> **Implementation note (2026-12-19):** both gateways now have live drivers
+> behind env keys — see `doc/API_DOCUMENTATION.md` (checkout routes, webhook
+> providers) and `doc/ENVIRONMENT.md`. RazorpayX payout execution remains manual.
+> This document is the original conceptual design spec.
+
 ---
 
 ## Gateway Architecture
@@ -519,6 +524,8 @@ Buyer Notified (Email/SMS)
 ---
 
 ## Reconciliation & Accounting
+
+Implementation note: the in-app reconciliation is `GET /admin/reconciliation` (rendered on admin `/reports`). It cross-checks payment records, refunds, payout ledgers and clawback adjustments, and lists pending adjustments and unmatched processed webhooks. External provider settlement/payout statement imports and automatic resolution remain future work.
 
 ### Daily Reconciliation (Automated)
 ```typescript

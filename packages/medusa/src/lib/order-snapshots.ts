@@ -4,12 +4,6 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ensureOrderBusinessModel } from "./business-models"
 
 const raw = (n: number) => ({ value: String(Math.round(n)), precision: 20 })
-const num = (v: unknown): number => {
-  if (typeof v === "number") return v
-  if (v && typeof v === "object" && "value" in (v as any)) return Number((v as any).value)
-  return Number(v ?? 0)
-}
-
 export async function captureOrderSnapshots(
   container: any,
   orderId: string
@@ -74,9 +68,9 @@ export async function captureOrderSnapshots(
   const product = Math.round(Number(order.item_total ?? productFromItems) || productFromItems)
   const base = meta?.breakdown?.base ?? null
   let shipping = Math.round(Number(base?.shipping_total ?? order.shipping_total ?? 0) || 0)
-  let handling = Math.round(Number(base?.handling_total ?? 0) || 0)
-  let tax = Math.round(Number(base?.tax_total ?? order.tax_total ?? 0) || 0)
-  let duty = Math.round(Number(base?.duty_estimate ?? 0) || 0)
+  const handling = Math.round(Number(base?.handling_total ?? 0) || 0)
+  const tax = Math.round(Number(base?.tax_total ?? order.tax_total ?? 0) || 0)
+  const duty = Math.round(Number(base?.duty_estimate ?? 0) || 0)
   const total = Math.round(Number(order.total ?? product + shipping + handling + tax + duty) || 0)
   const drift = total - (product + shipping + handling + tax + duty)
   if (drift !== 0) shipping += drift

@@ -1,5 +1,5 @@
 import { Badge } from '@indikart/ui'
-import { getAdminReports } from '@/lib/api'
+import { getAdminReconciliation, getAdminReports } from '@/lib/api'
 import { requireArea, requireToken } from '@/lib/session'
 import { date, dateTime, money } from '@/lib/format'
 
@@ -10,7 +10,10 @@ const pct = (value: number) => `${value.toFixed(2)}%`
 export default async function ReportsPage() {
   await requireArea('reports')
   const token = await requireToken()
-  const data = await getAdminReports(token)
+  const [data, reconciliation] = await Promise.all([
+    getAdminReports(token),
+    getAdminReconciliation(token),
+  ])
 
   if (!data) {
     return (
@@ -280,6 +283,142 @@ export default async function ReportsPage() {
           </div>
         </section>
       )}
+
+      <section className="space-y-4 border-t border-border pt-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Finance reconciliation</h2>
+            <p className="text-sm text-muted-foreground">
+              Cross-checks captured payments, refunds, payout ledgers and clawback adjustments.
+              {reconciliation ? ` Generated ${dateTime(reconciliation.generated_at)}.` : ''}
+            </p>
+          </div>
+          {reconciliation && (
+            <Badge variant={reconciliation.ok ? 'success' : reconciliation.summary.errors > 0 ? 'error' : 'warning'}>
+              {reconciliation.ok
+                ? 'All checks passed'
+                : `${reconciliation.summary.errors} error${reconciliation.summary.errors === 1 ? '' : 's'} · ${reconciliation.summary.warnings} warning${reconciliation.summary.warnings === 1 ? '' : 's'}`}
+            </Badge>
+          )}
+        </div>
+
+        {!reconciliation ? (
+          <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+            Could not load the reconciliation report. Please refresh.
+          </p>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric
+                label="Captured payments"
+                value={money(reconciliation.summary.captured_amount)}
+                hint={`${reconciliation.summary.payment_records} records · ${reconciliation.summary.orders} orders`}
+              />
+              <Metric
+                label="Processed refunds"
+                value={money(reconciliation.summary.refunds_processed_total)}
+                hint={`${reconciliation.summary.refunds_in_progress} in progress`}
+              />
+              <Metric
+                label="Pending clawbacks"
+                value={money(reconciliation.summary.pending_adjustments_total)}
+                hint={`${reconciliation.summary.pending_adjustments_count} adjustment${reconciliation.summary.pending_adjustments_count === 1 ? '' : 's'} · applied on next payout`}
+              />
+              <Metric
+                label="Payouts & webhooks"
+                value={`${reconciliation.summary.payouts} payouts`}
+                hint={`${reconciliation.summary.pending_payouts} pending · ${reconciliation.summary.unmatched_webhooks} unmatched webhook${reconciliation.summary.unmatched_webhooks === 1 ? '' : 's'}`}
+              />
+            </div>
+
+            {reconciliation.issues.length > 0 && (
+              <div className="overflow-x-auto rounded-2xl border border-border bg-white">
+                <table className="w-full min-w-[900px] text-sm">
+                  <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th className="p-4 font-medium">Severity</th>
+                      <th className="p-4 font-medium">Check</th>
+                      <th className="p-4 font-medium">Reference</th>
+                      <th className="p-4 font-medium">Detail</th>
+                      <th className="p-4 text-right font-medium">Expected</th>
+                      <th className="p-4 text-right font-medium">Actual</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {reconciliation.issues.map((issue, index) => (
+                      <tr key={`${issue.code}-${index}`}>
+                        <td className="p-4">
+                          <Badge variant={issue.severity === 'error' ? 'error' : 'warning'}>
+                            {issue.severity}
+                          </Badge>
+                        </td>
+                        <td className="p-4 font-mono text-[11px]">{issue.code}</td>
+                        <td className="p-4 text-xs">
+                          {issue.display_id != null
+                            ? `#${issue.display_id}`
+                            : issue.payout_id ?? issue.refund_id ?? issue.order_id ?? '—'}
+                          {issue.vendor_name && (
+                            <div className="text-[11px] text-muted-foreground">{issue.vendor_name}</div>
+                          )}
+                        </td>
+                        <td className="p-4 text-muted-foreground">{issue.message}</td>
+                        <td className="p-4 text-right whitespace-nowrap">
+                          {issue.expected != null ? money(issue.expected) : '—'}
+                        </td>
+                        <td className="p-4 text-right whitespace-nowrap">
+                          {issue.actual != null ? money(issue.actual) : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {reconciliation.pending_adjustments.length > 0 && (
+              <div className="overflow-x-auto rounded-2xl border border-border bg-white">
+                <table className="w-full min-w-[760px] text-sm">
+                  <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th className="p-4 font-medium">Pending clawback · vendor</th>
+                      <th className="p-4 font-medium">Order</th>
+                      <th className="p-4 font-medium">Reason</th>
+                      <th className="p-4 text-right font-medium">Amount</th>
+                      <th className="p-4 font-medium">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {reconciliation.pending_adjustments.map((row) => (
+                      <tr key={row.id}>
+                        <td className="p-4">{row.vendor_name ?? row.vendor_id}</td>
+                        <td className="p-4 font-mono text-xs">{row.order_id ? `#${row.order_id.slice(0, 10)}` : '—'}</td>
+                        <td className="p-4 text-xs text-muted-foreground">{row.reason}</td>
+                        <td className="p-4 text-right font-semibold">{money(row.amount)}</td>
+                        <td className="p-4 whitespace-nowrap text-xs">{row.created_at ? date(row.created_at) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {reconciliation.unmatched_webhooks.length > 0 && (
+              <details className="rounded-2xl border border-border bg-white p-4">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Unmatched processed webhooks ({reconciliation.unmatched_webhooks.length})
+                </summary>
+                <ul className="mt-3 space-y-1 font-mono text-[11px] text-muted-foreground">
+                  {reconciliation.unmatched_webhooks.map((event) => (
+                    <li key={event.id}>
+                      {event.provider} · {event.type} · {event.event_id}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
+        )}
+      </section>
     </div>
   )
 }

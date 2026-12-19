@@ -745,6 +745,34 @@ export async function getAdminPayments(
   return res.json()
 }
 
+export type AdminIntegrations = {
+  payments: {
+    providers: { name: string; configured: boolean }[]
+    webhooks: { provider: string; path: string; secret_configured: boolean }[]
+  }
+  shipping: { providers: { name: string; configured: boolean }[] }
+  email: { driver: string; resend_configured: boolean; support_email: string }
+  services: {
+    meilisearch: { configured: boolean }
+    r2: {
+      provider: 's3' | 'local'
+      configured: boolean
+      missing: string[]
+      public_url: string | null
+    }
+    sentry: { configured: boolean }
+  }
+}
+
+export async function getAdminIntegrations(token: string): Promise<AdminIntegrations | null> {
+  const res = await fetch(`${backend}/admin/settings/integrations`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
 export async function retryPayment(token: string, id: string): Promise<{ ok: true } | { error: string }> {
   const res = await fetch(`${backend}/admin/payments/${encodeURIComponent(id)}/retry`, {
     method: 'POST',
@@ -1302,6 +1330,67 @@ export type AdminReports = {
 
 export async function getAdminReports(token: string): Promise<AdminReports | null> {
   const res = await fetch(`${backend}/admin/reports`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) return null
+  return res.json()
+}
+
+export type AdminReconciliation = {
+  generated_at: string
+  ok: boolean
+  summary: {
+    orders: number
+    payment_records: number
+    captured_amount: number
+    refunds_processed_total: number
+    refunds_in_progress: number
+    payouts: number
+    pending_payouts: number
+    ledger_rows: number
+    pending_adjustments_count: number
+    pending_adjustments_total: number
+    issues: number
+    errors: number
+    warnings: number
+    unmatched_webhooks: number
+  }
+  issues: {
+    code: string
+    severity: 'error' | 'warning'
+    message: string
+    order_id: string | null
+    display_id: number | null
+    payout_id: string | null
+    vendor_id: string | null
+    vendor_name: string | null
+    refund_id: string | null
+    expected: number | null
+    actual: number | null
+  }[]
+  pending_adjustments: {
+    id: string
+    vendor_id: string
+    vendor_name: string | null
+    payout_id: string | null
+    order_id: string | null
+    refund_id: string | null
+    amount: number
+    reason: string
+    created_at: string | null
+  }[]
+  unmatched_webhooks: {
+    id: string
+    provider: string
+    event_id: string
+    type: string
+    created_at: string | null
+  }[]
+}
+
+export async function getAdminReconciliation(token: string): Promise<AdminReconciliation | null> {
+  const res = await fetch(`${backend}/admin/reconciliation`, {
     headers: { authorization: `Bearer ${token}` },
     cache: 'no-store',
   })
