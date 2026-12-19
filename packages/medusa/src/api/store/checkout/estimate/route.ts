@@ -16,7 +16,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     return
   }
 
-  let items: { product_id: string; variant_id?: string | null; quantity: number }[] = []
+  let items: { product_id: string; variant_id?: string | null; quantity: number }[]
   let customerId: string | null = (req as any).auth_context?.actor_id ?? null
 
   if (cartId) {

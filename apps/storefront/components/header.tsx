@@ -169,10 +169,10 @@ export function Header({
             )}
           </div>
 
-          <NavLink href="/#heritage" active={false}>
+          <NavLink href="/about" active={false}>
             {t('nav.about')}
           </NavLink>
-          <NavLink href="/#contact" active={false}>
+          <NavLink href="/contact" active={false}>
             {t('nav.contact')}
           </NavLink>
         </nav>

@@ -1,4 +1,5 @@
 import type { Dict } from './en'
+import { esPages } from './pages/es'
 
 // Spanish — draft translation, review before launch.
 export const es: Dict = {
@@ -208,8 +209,10 @@ export const es: Dict = {
     concierge: 'Conserjería 24/7',
     rights: '© {year} Indikartz. Hecho en India, enviado a todo el mundo.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ países',
+    company: 'Empresa',
   },
   common: {
     language: 'Idioma',
   },
+  pages: esPages,
 }

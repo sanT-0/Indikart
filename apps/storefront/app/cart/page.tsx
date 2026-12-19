@@ -52,6 +52,11 @@ export default function CartPage() {
   const lineByKey = (handle: string, variantId?: string | null) =>
     estimate?.lines.find((l) => (variantId && l.variant_id === variantId) || l.handle === handle)
   const blocked = Boolean(estimate?.blocked)
+  const issues = estimate?.issues ?? []
+  const rfqIssues = issues.filter((issue) => issue.action === 'rfq')
+  const hardIssues = issues.filter((issue) => issue.action === 'blocked')
+  const destinationBlocked = estimate?.shipping.allowed === false
+  const rfqOnly = rfqIssues.length > 0 && hardIssues.length === 0 && !destinationBlocked
   const display = estimate?.breakdown.display
 
   return (
@@ -95,7 +100,7 @@ export default function CartPage() {
               const match = products.find((p) => p.handle === item.product_handle)
               const line = lineByKey(item.product_handle, item.variant_id)
               const lineDisplay = line ? line.display_line_total : item.unit_price * item.quantity
-              const lineBlocked = estimate?.issues.find(
+              const lineIssue = estimate?.issues.find(
                 (issue) => issue.product_id === line?.product_id
               )
               return (
@@ -134,8 +139,14 @@ export default function CartPage() {
                         {line.unit_code}
                       </p>
                     )}
-                    {lineBlocked && (
-                      <p className="mt-1 text-xs text-red-500">{lineBlocked.reason}</p>
+                    {lineIssue && (
+                      <p
+                        className={`mt-1 text-xs ${
+                          lineIssue.action === 'rfq' ? 'text-saffron-400' : 'text-red-500'
+                        }`}
+                      >
+                        {lineIssue.reason}
+                      </p>
                     )}
                   </div>
                   <div className="inline-flex items-center rounded-full border border-border bg-muted/50">
@@ -181,13 +192,42 @@ export default function CartPage() {
               Ship to {estimate?.destination?.name ?? 'India'} · prices in {displayCode}
             </p>
 
-            {estimate?.blocked && (
+            {estimate?.blocked && hardIssues.length > 0 && (
               <div
                 className="mt-4 rounded-xl border border-red-300/40 bg-red-500/10 p-3 text-xs text-red-500"
                 role="alert"
               >
                 <p className="font-semibold">Checkout blocked for this destination</p>
-                <p className="mt-1">{estimate.message}</p>
+                <ul className="mt-1 list-disc space-y-1 pl-4">
+                  {hardIssues.map((issue, i) => (
+                    <li key={`${issue.product_id}-${i}`}>{issue.reason}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {estimate?.blocked && hardIssues.length === 0 && destinationBlocked && (
+              <div
+                className="mt-4 rounded-xl border border-red-300/40 bg-red-500/10 p-3 text-xs text-red-500"
+                role="alert"
+              >
+                <p className="font-semibold">Checkout blocked for this destination</p>
+                <p className="mt-1">{estimate.shipping.blocked_reason ?? estimate.message}</p>
+              </div>
+            )}
+
+            {rfqIssues.length > 0 && (
+              <div className="mt-4 rounded-xl border border-saffron-400/40 bg-saffron-400/10 p-3 text-xs">
+                <p className="font-semibold text-saffron-400">Quotation required for this order</p>
+                <ul className="mt-1 list-disc space-y-1 pl-4 text-muted-foreground">
+                  {rfqIssues.map((issue, i) => (
+                    <li key={`${issue.product_id}-${i}`}>{issue.reason}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-muted-foreground">
+                  Send these items as a quotation request instead. The seller replies with a firm quote
+                  you can accept to create the order.
+                </p>
               </div>
             )}
 
@@ -242,7 +282,14 @@ export default function CartPage() {
               </p>
             )}
 
-            {blocked ? (
+            {rfqOnly ? (
+              <Button variant="gold" size="xl" fullWidth asChild className="mt-6 rounded-full">
+                <Link href="/account/rfqs/new?from=cart" className="inline-flex items-center justify-center gap-2">
+                  <span>Request quotation</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </Button>
+            ) : blocked ? (
               <Button variant="gold" size="xl" fullWidth disabled className="mt-6 rounded-full">
                 {t('cart.checkout')}
               </Button>
@@ -253,6 +300,14 @@ export default function CartPage() {
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </Button>
+            )}
+            {rfqIssues.length > 0 && !rfqOnly && (
+              <Link
+                href="/account/rfqs/new?from=cart"
+                className="mt-3 block text-center text-sm font-semibold text-saffron-400 underline"
+              >
+                Request a quotation instead
+              </Link>
             )}
 
             <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">

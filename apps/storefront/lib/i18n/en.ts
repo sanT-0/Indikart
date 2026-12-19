@@ -1,5 +1,7 @@
 // English is the source of truth for the dictionary shape. Every other locale
 // must satisfy `Dict`. Machine-drafted locales are marked in index.ts.
+import { enPages } from './pages/en'
+
 export const en = {
   nav: {
     home: 'Home',
@@ -207,10 +209,14 @@ export const en = {
     concierge: '24/7 Concierge',
     rights: '© {year} Indikartz. Made in India, shipped worldwide.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ Countries',
+    company: 'Company',
   },
   common: {
     language: 'Language',
   },
+  // Static content pages (Phase 8). Titles, intros and full body copy live in
+  // ./pages/<locale>.ts so every locale ships the same page structure.
+  pages: enPages,
 }
 
 export type Dict = typeof en

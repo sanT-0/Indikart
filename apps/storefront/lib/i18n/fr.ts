@@ -1,4 +1,5 @@
 import type { Dict } from './en'
+import { frPages } from './pages/fr'
 
 // French — draft translation, review before launch.
 export const fr: Dict = {
@@ -208,8 +209,10 @@ export const fr: Dict = {
     concierge: 'Conciergerie 24/7',
     rights: '© {year} Indikartz. Fabriqué en Inde, expédié dans le monde.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ pays',
+    company: 'Société',
   },
   common: {
     language: 'Langue',
   },
+  pages: frPages,
 }

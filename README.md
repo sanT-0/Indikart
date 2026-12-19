@@ -25,7 +25,13 @@
 | [SHIPPING_LOGISTICS.md](doc/SHIPPING_LOGISTICS.md) | Rate engine, labels, manifests, tracking, returns, COD reconciliation |
 | [PAYMENT_GATEWAYS.md](doc/PAYMENT_GATEWAYS.md) | Stripe, Razorpay, RazorpayX, COD, refunds, reconciliation |
 | [CUSTOMS_COMPLIANCE.md](doc/CUSTOMS_COMPLIANCE.md) | HS codes, commercial invoice, packing list, COO, shipping bill, BRC/FIRC, GST refund |
-| [DEPLOYMENT_INFRASTRUCTURE.md](doc/DEPLOYMENT_INFRASTRUCTURE.md) | Vercel + Railway + R2, CI/CD, monitoring, backups, DR |
+| [DEPLOYMENT_INFRASTRUCTURE.md](doc/DEPLOYMENT_INFRASTRUCTURE.md) | Original Vercel + Railway + R2, CI/CD, monitoring, backups, DR design |
+| [DEPLOYMENT_GUIDE.md](doc/DEPLOYMENT_GUIDE.md) | Runbook for the running system: backend build/start, Workers deploy, webhooks, smoke checklist |
+| [ENVIRONMENT.md](doc/ENVIRONMENT.md) | Every environment variable: where it lives, required or not, what it switches on |
+| [KNOWN_LIMITATIONS.md](doc/KNOWN_LIMITATIONS.md) | What the build cannot do yet + owner decisions blocking launch |
+| [API_DOCUMENTATION.md](doc/API_DOCUMENTATION.md) | Store, vendor, supplier and admin API surface with auth notes |
+| [EXPORT_WORKFLOWS.md](doc/EXPORT_WORKFLOWS.md) | Export ops: documents, compliance checks, shipment exceptions |
+| [TESTING_REPORT.md](doc/TESTING_REPORT.md) | Automated suite (163 tests), live smoke checks, known test limits |
 | [SEO_CONTENT_STRATEGY.md](doc/SEO_CONTENT_STRATEGY.md) | Keywords, content architecture, international SEO, marketplace SEO |
 | [AGENCY_BRIEF.md](doc/AGENCY_BRIEF.md) | Historical planning doc — not used, kept for reference |
 | [DEVELOPMENT_ROADMAP.md](doc/DEVELOPMENT_ROADMAP.md) | Historical team roadmap — superseded by SOLO_SPRINT_PLAN.md |
@@ -71,7 +77,9 @@ apps/storefront   Next.js 16 home + product grid + PDP (unit/MOQ/tier pricing/de
 apps/vendor       Next.js 16 vendor portal (login, dashboard, products + add-product wizard with image upload, stock, units/MOQ/dimensions, export destinations, tier pricing editor, orders with shipment tracking, payouts, settings) — done
 apps/admin        Next.js 16 ops dashboard (login, overview, orders + order detail with price/FX/status snapshots + per-vendor shipments + invoice/packing-list PDFs, product moderation (approve / reject-with-reason / price & stock edits), catalogue (countries, currencies, units, categories), pricing (tier approval queue, global policy, vendor caps), vendors, buyers + business verification, suppliers, payouts with run-cycle & mark-paid, content, reports, settings, audit log, role-based access) — done
 apps/supplier     Next.js 16 supplier portal (login, profile/dashboard shell; purchase orders in Phase 5) — done
-packages/medusa   Medusa v2 backend + 12 custom modules — migrated
+packages/medusa   Medusa v2 backend + 14 custom modules — Phases 0–8 complete
+                  Payments (Stripe live, Razorpay adapter live), RFQ→order, dual business models, ledgers/refunds,
+                  finance reconciliation (admin /reports + /admin/reconciliation), export ops/compliance/private docs, notifications + email outbox, admin APIs
                   Vendor onboarding API: register → business details → KYC → payout setup → agreement
 ```
 
@@ -82,9 +90,12 @@ npm run dev:all
 Storefront: http://localhost:3000. Vendor portal: http://localhost:3100 (`vendor1@indikart.test` … `vendor10@indikart.test` / `Indikart@123`). Admin: http://localhost:3200 (`admin@indikart.test`, `ops@indikart.test`, `finance@indikart.test`, `support@indikart.test` / `supersecret`). Supplier portal: http://localhost:3300 (`supplier1@indikart.test` / `Supplier@123`). Backend: http://localhost:9000. Logs: `/tmp/indikart-*.log`. Seeded buyer accounts: `buyer1@indikart.test` (individual) and `business1@indikart.test` (business profile pending verification) / `Buyer@123`.
 
 Manual run: `npm install` then `npm run dev` → http://localhost:3000.
+
+Checks: `npm test` (163 unit tests) · `npm run typecheck` · `npm run lint` (ESLint flat config, monorepo-wide).
 The seed prints a `pk_...` publishable key; put it and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000` in `apps/storefront/.env.local`. Without them the storefront falls back to its bundled sample catalog.
 Order paperwork (GST tax invoice, export commercial invoice, packing list) is generated as PDF by the backend. Set `SELLER_LEGAL_NAME`, `SELLER_ADDRESS`, `SELLER_GSTIN`, `SELLER_STATE`, `SELLER_IEC`, `SELLER_PAN` in `packages/medusa/.env`; missing GSTIN/IEC stamps the PDF **DRAFT**. See `.env.example`.
-Product images upload through Medusa's file provider. Dev uses the local provider (`packages/medusa/static/`, served at `/static`, gitignored); switch the provider to S3/R2 in `medusa-config.ts` for production.
+Product images upload through Medusa's file provider. Dev uses the local provider (`packages/medusa/static/`, served at `/static`, gitignored); set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` to use Cloudflare R2 in production — no code change needed, and admin Settings shows which provider is live. Sensitive documents (KYC, PO, RFQ attachments) are stored inline in Postgres and served through signed, expiring links instead.
+Production deployment (backend build/start, Cloudflare Workers, webhooks, post-deploy smoke checklist): [DEPLOYMENT_GUIDE.md](doc/DEPLOYMENT_GUIDE.md). Variables: [ENVIRONMENT.md](doc/ENVIRONMENT.md). Open gaps and owner decisions: [KNOWN_LIMITATIONS.md](doc/KNOWN_LIMITATIONS.md).
 Node 22 is required for Medusa (`nvm use` reads `.nvmrc`). Details in [PROGRESS.md](doc/PROGRESS.md).
 
 ---

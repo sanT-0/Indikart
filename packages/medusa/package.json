@@ -17,11 +17,13 @@
     "@medusajs/event-bus-redis": "2.23.2",
     "@medusajs/file": "2.23.2",
     "@medusajs/file-local": "2.23.2",
+    "@medusajs/file-s3": "2.23.2",
     "@medusajs/framework": "2.23.2",
     "@medusajs/medusa": "2.23.2",
     "@medusajs/workflow-engine-redis": "2.23.2",
     "@types/pdfkit": "^0.17.7",
-    "pdfkit": "^0.21.0"
+    "pdfkit": "^0.21.0",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@medusajs/cli": "2.23.2",

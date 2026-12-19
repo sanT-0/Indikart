@@ -6,6 +6,7 @@ import { AddToCart } from '@/components/add-to-cart'
 import { PdpPriceAndSave } from '@/components/pdp-price-display'
 import { PdpShippingEstimator } from '@/components/pdp-shipping-estimator'
 import { ProductCard } from '@/components/product-card'
+import { ProductReviews } from '@/components/product-reviews'
 import { products } from '@/lib/products'
 import { getCatalog, getProductByHandle } from '@/lib/live-products'
 import { fetchStoreCatalogue } from '@/lib/catalog'
@@ -150,6 +151,21 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
 
           <div className="mt-6">
             <AddToCart product={product} />
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <Link
+                href={`/account/rfqs/new?product=${encodeURIComponent(product.handle)}`}
+                className="font-semibold text-saffron-400 underline"
+              >
+                Request a quotation
+              </Link>
+              <span className="text-xs text-muted-foreground">
+                {product.rfqOnly
+                  ? 'This product is available by quotation only.'
+                  : product.rfqRequiredAbove != null
+                    ? `Orders above ${product.rfqRequiredAbove} units need a quotation.`
+                    : 'Bulk or business order? Ask the seller for a firm quote.'}
+              </span>
+            </div>
             {product.moq && product.moq > 0 && (
               <p className="mt-2 text-xs text-muted-foreground">
                 Sold per {product.unit ?? 'piece'} · Minimum order {product.moq} {product.unit ?? 'piece'}
@@ -190,6 +206,9 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
           )}
 
           <PdpShippingEstimator
+            productId={product.id}
+            variantId={product.variantId}
+            moq={product.moq}
             priceInr={product.priceInr}
             priceUsd={product.priceUsd}
             exportable={product.exportable}
@@ -216,6 +235,8 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
           </div>
         </div>
       </div>
+
+      <ProductReviews productId={product.id} />
 
       {related.length > 0 && (
         <section className="mt-16 border-t border-border pt-12">

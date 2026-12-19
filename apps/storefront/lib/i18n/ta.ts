@@ -1,4 +1,5 @@
 import type { Dict } from './en'
+import { taPages } from './pages/ta'
 
 // Tamil — hand-drafted; have a native speaker review before launch.
 export const ta: Dict = {
@@ -208,8 +209,10 @@ export const ta: Dict = {
     concierge: '24/7 உதவி',
     rights: '© {year} இண்டிகார்ட். இந்தியாவில் தயாரிப்பு, உலகம் முழுவதும் டெலிவரி.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ நாடுகள்',
+    company: 'நிறுவனம்',
   },
   common: {
     language: 'மொழி',
   },
+  pages: taPages,
 }

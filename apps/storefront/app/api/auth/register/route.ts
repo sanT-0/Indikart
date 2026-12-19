@@ -47,6 +47,18 @@ export async function POST(req: Request) {
       return NextResponse.redirect(new URL('/login?created=1', req.url), 303)
     }
 
+    // Best-effort welcome email (Phase 7 outbox) with the customer-actor token;
+    // never blocks registration.
+    try {
+      await storeFetch(
+        '/store/account/welcome',
+        { method: 'POST', body: JSON.stringify({ email }) },
+        token
+      )
+    } catch {
+      // ignore
+    }
+
     const res = NextResponse.redirect(new URL('/account', req.url), 303)
     res.cookies.set(BUYER_COOKIE, token, {
       httpOnly: true,

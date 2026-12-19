@@ -9,7 +9,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="border-b border-border bg-white lg:w-64 lg:border-b-0 lg:border-r">
         <div className="p-5">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikartzz</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Indikartz</p>
           <p className="mt-1 truncate text-lg font-bold">{supplier.company_name}</p>
           <Badge
             className="mt-2"
@@ -25,6 +25,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
             className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             Dashboard
+          </Link>
+          <Link
+            href="/purchase-orders"
+            className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            Purchase orders
+          </Link>
+          <Link
+            href="/notifications"
+            className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            Notifications
           </Link>
         </nav>
 

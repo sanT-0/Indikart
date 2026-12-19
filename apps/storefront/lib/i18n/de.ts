@@ -1,4 +1,5 @@
 import type { Dict } from './en'
+import { dePages } from './pages/de'
 
 // German — draft translation, review before launch.
 export const de: Dict = {
@@ -208,8 +209,10 @@ export const de: Dict = {
     concierge: '24/7-Concierge',
     rights: '© {year} Indikartz. In Indien gefertigt, weltweit versandt.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ Länder',
+    company: 'Unternehmen',
   },
   common: {
     language: 'Sprache',
   },
+  pages: dePages,
 }

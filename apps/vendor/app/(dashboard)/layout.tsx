@@ -6,8 +6,11 @@ const NAV = [
   { href: '/', label: 'Dashboard' },
   { href: '/products', label: 'Products' },
   { href: '/orders', label: 'Orders' },
+  { href: '/rfqs', label: 'RFQs' },
   { href: '/payouts', label: 'Payouts' },
   { href: '/settings', label: 'Settings' },
+  { href: '/tickets', label: 'Tickets' },
+  { href: '/notifications', label: 'Notifications' },
 ]
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {

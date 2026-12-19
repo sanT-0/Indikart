@@ -1,4 +1,5 @@
 import { defineConfig } from "@medusajs/utils"
+import { resolveFileProvider } from "./src/lib/file-storage.ts"
 
 export default defineConfig({
   projectConfig: {
@@ -67,13 +68,8 @@ export default defineConfig({
     {
       resolve: "@medusajs/medusa/file",
       options: {
-        providers: [
-          {
-            resolve: "@medusajs/medusa/file-local",
-            // Default local dir is <project>/static, served at /static.
-            options: {},
-          },
-        ],
+        // R2 (S3-compatible) when R2_* env vars are set, local provider otherwise.
+        providers: [resolveFileProvider(process.env)],
       },
     },
     {
@@ -115,6 +111,14 @@ export default defineConfig({
     {
       resolve: "./src/modules/order-extension",
       key: "order_extension",
+    },
+    {
+      resolve: "./src/modules/rfq",
+      key: "rfq",
+    },
+    {
+      resolve: "./src/modules/support",
+      key: "support",
     },
   ],
   featureFlags: {

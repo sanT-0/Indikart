@@ -1,1 +1,1 @@
-export { Supplier, SupplierAccount } from "./entities"
+export * from "./entities"

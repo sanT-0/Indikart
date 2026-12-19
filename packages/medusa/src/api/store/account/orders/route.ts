@@ -41,10 +41,20 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   )
   const orderIds = orders.map((o) => o.id)
-  const finances: any[] = orderIds.length
-    ? await orderExtension.listOrderFinances({ order_id: { $in: orderIds } })
-    : []
+  const [finances, shipments] = orderIds.length
+    ? await Promise.all([
+        orderExtension.listOrderFinances({ order_id: { $in: orderIds } }),
+        // Phase 8 review eligibility: an order is reviewable once any of its
+        // shipments is delivered (the submit route re-checks server-side).
+        (req.scope.resolve("vendor") as any).listVendorShipments({
+          order_id: { $in: orderIds },
+        }),
+      ])
+    : [[], []]
   const financeByOrder = new Map((finances as any[]).map((f) => [f.order_id, f]))
+  const deliveredByOrder = new Set<string>(
+    ((shipments as any[]) ?? []).filter((s) => s.status === "delivered").map((s) => s.order_id)
+  )
 
   res.json({
     orders: orders.map((o) => {
@@ -59,7 +69,9 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         destination_country_code: finance?.snapshot?.destination_country_code ?? null,
         display_currency_code: finance?.display_currency_code ?? o.currency_code,
         fx_rate_to_inr: finance?.exchange_rate ?? null,
+        reviewable: deliveredByOrder.has(o.id) && !["canceled"].includes(String(o.status)),
         items: (o.items ?? []).map((item: any) => ({
+          id: item.id,
           title: item.product_title ?? item.title ?? "Item",
           handle: item.product_handle ?? null,
           product_id: item.product_id,

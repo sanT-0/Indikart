@@ -16,7 +16,9 @@ type BuyerOrder = {
   total: number
   destination_country_code: string | null
   display_currency_code: string
+  reviewable?: boolean
   items: {
+    id?: string
     title: string
     handle: string | null
     variant_id: string | null
@@ -27,11 +29,16 @@ type BuyerOrder = {
   }[]
 }
 
-export default async function AccountOrdersPage() {
+export default async function AccountOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ rfq_converted?: string }>
+}) {
   const account = await getAccount()
   if (!account) return null
   const token = await getBuyerToken()
   const locale = await getLocale()
+  const { rfq_converted: rfqConverted } = await searchParams
   const orders: BuyerOrder[] =
     token ? ((await storeFetch('/store/account/orders', {}, token)).body?.orders ?? []) : []
 
@@ -43,6 +50,13 @@ export default async function AccountOrdersPage() {
           Invoices and one-click reorder for orders placed with {account.customer.email}.
         </p>
       </div>
+
+      {rfqConverted && (
+        <p className="rounded-2xl border border-emerald-300/40 bg-emerald-500/10 p-4 text-sm" role="status">
+          Quotation accepted — order #{rfqConverted} was created with the quoted prices and terms
+          frozen. Indikartz will contact you for payment.
+        </p>
+      )}
 
       {orders.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
@@ -76,6 +90,14 @@ export default async function AccountOrdersPage() {
                   >
                     Invoice PDF
                   </a>
+                  {order.reviewable ? (
+                    <Link
+                      href={`/account/reviews?order_id=${encodeURIComponent(order.id)}`}
+                      className="text-xs font-medium text-saffron-400 underline"
+                    >
+                      Write a review
+                    </Link>
+                  ) : null}
                   <ReorderButton items={order.items} />
                 </div>
               </div>

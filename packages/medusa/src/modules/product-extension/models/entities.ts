@@ -16,6 +16,8 @@ export const ProductExportCompliance = model.define("product_export_compliance",
   restricted_ports: model.json().nullable(),
   export_price_adjustment: model.number().default(0),
   export_brand_name: model.text().nullable(),
+  verified_by: model.text().nullable(),
+  verified_at: model.dateTime().nullable(),
 })
 
 export const ProductDomesticCompliance = model.define("product_domestic_compliance", {

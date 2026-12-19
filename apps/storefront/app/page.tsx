@@ -27,14 +27,6 @@ const CATEGORY_ICONS: Record<string, typeof Palette> = {
   Home: Home,
 }
 
-const CATEGORY_DESCRIPTIONS: Record<string, string> = {
-  Handicrafts: 'Lost-wax bronzes & carved sheesham',
-  Textiles: 'Kanjivaram silk & Jaipur block prints',
-  'Spices & Tea': 'First-flush Darjeeling & saffron',
-  Ayurveda: 'Cold-pressed Kerala botanicals',
-  Home: 'Hand-thrown Gujarat terracotta',
-}
-
 export default async function HomePage() {
   const { t } = await getT()
   const products = await getCatalog()

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Badge, Button, Input, Label } from '@indikart/ui'
 import { formatCurrency, formatDate } from '@indikart/ui/utils'
+import { OrderPayButton } from '@/components/order-pay-button'
 import { fetchOrderStatus } from '@/lib/order'
 import { getLocale, getT } from '@/lib/i18n/server'
 
@@ -112,6 +113,15 @@ export default async function OrderTrackingPage({
                 )}
               </p>
             )}
+            {order.payable && email && (
+              <OrderPayButton
+                orderId={order.id}
+                email={email}
+                displayId={order.display_id}
+                total={order.total}
+                provider={order.payable_provider ?? null}
+              />
+            )}
             <a
               href={`/api/order-documents?id=${order.id}&email=${encodeURIComponent(email ?? '')}`}
               target="_blank"
@@ -131,7 +141,7 @@ export default async function OrderTrackingPage({
             ) : (
               <ul className="mt-3 space-y-4">
                 {order.shipments.map((shipment) => (
-                  <li key={shipment.vendor_name} className="border-t border-border pt-3 first:border-0 first:pt-0">
+                  <li key={shipment.id} className="border-t border-border pt-3 first:border-0 first:pt-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium">{shipment.vendor_name}</p>
                       <Badge variant={shipment.status === 'delivered' ? 'success' : 'warning'}>
@@ -151,9 +161,73 @@ export default async function OrderTrackingPage({
                     ) : (
                       <p className="mt-1 font-mono text-sm">{shipment.tracking_number}</p>
                     )}
+                    {shipment.items.length > 0 && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {shipment.items
+                          .map((item) => `${item.title} × ${item.quantity}`)
+                          .join(', ')}
+                      </p>
+                    )}
+                    {shipment.events.length > 0 && (
+                      <ol className="mt-2 space-y-1 border-l border-border pl-3 text-xs">
+                        {shipment.events.map((event) => (
+                          <li key={event.id}>
+                            <span className="font-medium">
+                              {event.status.replace(/_/g, ' ')}
+                            </span>
+                            {event.location && <span> · {event.location}</span>}
+                            <span className="text-muted-foreground">
+                              {' '}
+                              ·{' '}
+                              {formatDate(event.created_at, locale, {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                            {event.note && (
+                              <p className="text-muted-foreground">{event.note}</p>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    )}
                   </li>
                 ))}
               </ul>
+            )}
+            {(order.exceptions ?? []).length > 0 && (
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50/50 p-3">
+                <h3 className="text-sm font-semibold">Shipment updates</h3>
+                <ul className="mt-2 space-y-2 text-xs">
+                  {(order.exceptions ?? []).map((exception) => (
+                    <li key={exception.id}>
+                      <Badge variant={exception.status === 'open' ? 'error' : 'success'}>
+                        {exception.status}
+                      </Badge>{' '}
+                      <span className="font-medium capitalize">
+                        {exception.kind.replace(/_/g, ' ')}
+                      </span>{' '}
+                      <span className="text-muted-foreground">
+                        ·{' '}
+                        {formatDate(exception.created_at, locale, {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </span>
+                      <p className="text-muted-foreground">{exception.note}</p>
+                      {exception.resolution && (
+                        <p className="text-muted-foreground">
+                          Resolution: {exception.resolution}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
         </div>

@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
+import { createPrivateDocToken } from "../../../../lib/private-docs"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const authIdentityId = await getVendorAuthIdentityId(req)
@@ -29,6 +29,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       ocr_data: d.ocr_data,
       status: d.status,
       created_at: d.created_at,
+      download_url: d.content_base64 ? createPrivateDocToken("kyc-document", d.id).url : null,
     })),
   })
 }

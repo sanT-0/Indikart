@@ -1,9 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Globe, MapPin, Truck } from 'lucide-react'
+import { formatCurrency } from '@indikart/ui/utils'
 import { formatInr, formatUsd } from '@/lib/products'
+import { estimateCheckout, type CheckoutEstimate } from '@/lib/store-client'
+import { pdpEstimateBlockedMessage, pdpEstimateRequest } from '@/lib/shipping-estimate'
 import { useStorefrontPreferences } from '@/components/storefront-preferences'
 
 const FALLBACK_COUNTRIES = [
@@ -16,11 +19,17 @@ const FALLBACK_COUNTRIES = [
 const DESTINATION_COOKIE = 'indikartz_destination'
 
 export function PdpShippingEstimator({
+  productId,
+  variantId,
+  moq,
   priceInr,
   priceUsd,
   exportable,
   destinations = FALLBACK_COUNTRIES,
 }: {
+  productId?: string
+  variantId?: string
+  moq?: number
   priceInr: number
   priceUsd: number
   exportable: boolean
@@ -29,12 +38,60 @@ export function PdpShippingEstimator({
   const [mode, setMode] = useState<'india' | 'global'>('india')
   const [pincode, setPincode] = useState('')
   const [checkedPin, setCheckedPin] = useState<string | null>(null)
+  const [quantity, setQuantity] = useState(Math.max(1, Math.floor(moq ?? 1)))
+  const [estimate, setEstimate] = useState<CheckoutEstimate | null>(null)
+  const [estimateLoading, setEstimateLoading] = useState(Boolean(productId))
+  const [estimateError, setEstimateError] = useState<string | null>(null)
   const router = useRouter()
   const options = destinations.length ? destinations : FALLBACK_COUNTRIES
   const [countryCode, setCountryCode] = useState<string>(
     options.find((c) => c.code === 'US')?.code ?? options[0]?.code ?? 'US'
   )
-  const { t } = useStorefrontPreferences()
+  const { locale, t } = useStorefrontPreferences()
+  const minQuantity = Math.max(1, Math.floor(moq ?? 1))
+  const live = Boolean(productId)
+  const effectiveCountry = mode === 'india' ? 'IN' : countryCode
+
+  useEffect(() => {
+    const request = pdpEstimateRequest({
+      productId,
+      variantId,
+      quantity,
+      countryCode: effectiveCountry,
+      postalCode: mode === 'india' ? checkedPin : null,
+    })
+    if (!request) {
+      setEstimate(null)
+      setEstimateLoading(false)
+      setEstimateError(null)
+      return
+    }
+
+    let cancelled = false
+    setEstimate(null)
+    setEstimateLoading(true)
+    setEstimateError(null)
+    estimateCheckout(request)
+      .then((res) => {
+        if (cancelled) return
+        if (!res.ok || !res.body?.estimate) {
+          setEstimateError(res.body?.message || 'Could not calculate the landed estimate.')
+          return
+        }
+        setEstimate(res.body.estimate)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setEstimateError('Could not calculate the landed estimate.')
+      })
+      .finally(() => {
+        if (!cancelled) setEstimateLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [productId, variantId, quantity, mode, effectiveCountry, checkedPin])
 
   const selectedCountry = options.find((c) => c.code === countryCode) ?? options[0]
   const freeDomestic = priceInr >= 99900
@@ -49,6 +106,16 @@ export function PdpShippingEstimator({
     document.cookie = `${DESTINATION_COOKIE}=${code}; path=/; max-age=${180 * 24 * 3600}; samesite=lax`
     router.refresh()
   }
+
+  const display = estimate?.breakdown.display
+  const displayCode = estimate?.display_currency.code ?? 'INR'
+  const money = (minor: number) => formatCurrency(Number(minor || 0) / 100, displayCode, locale)
+  const blockedMessage = live ? pdpEstimateBlockedMessage(estimate) : null
+  const liveDays =
+    estimate && !blockedMessage && estimate.shipping.min_days != null && estimate.shipping.max_days != null
+      ? `${estimate.shipping.min_days}–${estimate.shipping.max_days}`
+      : null
+  const showEstimateTotal = Boolean(display && !blockedMessage)
 
   return (
     <div className="mt-6 rounded-2xl border border-border bg-card p-4">
@@ -82,6 +149,24 @@ export function PdpShippingEstimator({
           </button>
         </div>
       </div>
+
+      {live && (
+        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <label className="flex items-center gap-2">
+            Quantity
+            <input
+              type="number"
+              min={minQuantity}
+              step={1}
+              value={quantity}
+              onChange={(e) => setQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+              className="h-8 w-20 rounded-full border border-border bg-background px-3 text-center text-sm text-foreground"
+              aria-label="Quantity for delivery estimate"
+            />
+          </label>
+          {minQuantity > 1 && <span>· MOQ {minQuantity}</span>}
+        </div>
+      )}
 
       {mode === 'india' ? (
         <div className="mt-3">
@@ -121,16 +206,26 @@ export function PdpShippingEstimator({
           </form>
           <p className="mt-2.5 flex items-center gap-2 text-xs text-muted-foreground">
             <Truck className="h-4 w-4 shrink-0 text-saffron-400" aria-hidden />
-            {checkedPin ? (
+            {live ? (
               <span>
-                {t('pdp.deliveryTo', { pin: checkedPin })} ·{' '}
-                {freeDomestic ? t('pdp.freeShipping') : t('pdp.standardShipping', { amount: formatInr(9900) })} · COD &amp; UPI
+                {checkedPin ? `Delivery to ${checkedPin}` : 'Delivery across India'}
+                {liveDays ? ` · ${liveDays} ${t('pdp.estDays')}` : ''}
+                {showEstimateTotal ? ' · COD & UPI' : ''}
               </span>
             ) : (
               <span>
-                {freeDomestic
-                  ? `${t('pdp.qualifiesFree')} · ${t('pdp.gstIncluded')}`
-                  : t('pdp.standardIn', { amount: formatInr(9900) })}
+                {checkedPin ? (
+                  <>
+                    {t('pdp.deliveryTo', { pin: checkedPin })} ·{' '}
+                    {freeDomestic ? t('pdp.freeShipping') : t('pdp.standardShipping', { amount: formatInr(9900) })} · COD &amp; UPI
+                  </>
+                ) : (
+                  <span>
+                    {freeDomestic
+                      ? `${t('pdp.qualifiesFree')} · ${t('pdp.gstIncluded')}`
+                      : t('pdp.standardIn', { amount: formatInr(9900) })}
+                  </span>
+                )}
               </span>
             )}
           </p>
@@ -153,11 +248,73 @@ export function PdpShippingEstimator({
           </label>
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Globe className="h-4 w-4 shrink-0 text-saffron-400" aria-hidden />
-            <span>
-              Delivered Duty Paid (DDP) to <strong className="text-foreground">{countryName(selectedCountry)}</strong>:{' '}
-              {formatUsd(priceUsd)} incl. export handling, commercial invoice &amp; COO.
-            </span>
+            {live ? (
+              <span>
+                Delivered Duty Paid (DDP) to <strong className="text-foreground">{countryName(selectedCountry)}</strong>
+                {display && !blockedMessage
+                  ? `: ${money(display.grand_total)} incl. shipping, handling, duty estimate & tax.`
+                  : ': export handling, commercial invoice & COO included.'}
+              </span>
+            ) : (
+              <span>
+                Delivered Duty Paid (DDP) to <strong className="text-foreground">{countryName(selectedCountry)}</strong>:{' '}
+                {formatUsd(priceUsd)} incl. export handling, commercial invoice &amp; COO.
+              </span>
+            )}
           </p>
+        </div>
+      )}
+
+      {live && (
+        <div className="mt-3 border-t border-border pt-3" aria-live="polite">
+          {estimateLoading ? (
+            <p className="text-xs text-muted-foreground" role="status">
+              Calculating landed estimate…
+            </p>
+          ) : blockedMessage ? (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+              {blockedMessage}
+            </p>
+          ) : estimateError ? (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+              {estimateError}
+            </p>
+          ) : display ? (
+            <>
+              <dl className="space-y-1.5 text-xs">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Product subtotal</dt>
+                  <dd>{money(display.product_total)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Shipping</dt>
+                  <dd>{money(display.shipping_total)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Handling</dt>
+                  <dd>{money(display.handling_total)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">
+                    Duty estimate{estimate?.destination?.duty_display_text ? ' (DDP)' : ''}
+                  </dt>
+                  <dd>{money(display.duty_estimate)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Tax</dt>
+                  <dd>{money(display.tax_total)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 border-t border-border pt-2 text-sm font-semibold">
+                  <dt>Landed total</dt>
+                  <dd className="font-display font-extrabold">{money(display.grand_total)}</dd>
+                </div>
+              </dl>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {estimate?.destination?.name ?? countryName(selectedCountry)} · {displayCode}
+                {displayCode !== 'INR' && estimate ? ` · charged in ${estimate.charge_currency}` : ''}
+              </p>
+            </>
+          ) : null}
         </div>
       )}
     </div>

@@ -45,6 +45,9 @@ export const ProductCountryAvailability = model.define("product_country_availabi
   restriction_reason: model.text().nullable(),
   lead_days: model.number().nullable(),
   updated_by: model.text().nullable(),
+  verification_status: model.text().default("pending"),
+  verified_by: model.text().nullable(),
+  verified_at: model.dateTime().nullable(),
 })
 
 export const ProductDocument = model.define("product_document", {
@@ -58,4 +61,30 @@ export const ProductDocument = model.define("product_document", {
   size_bytes: model.number().default(0),
   is_private: model.boolean().default(true),
   uploaded_by: model.text().nullable(),
+  // Private inline copy when object storage (R2) is not configured.
+  content_base64: model.text().nullable(),
 })
+
+// Phase 8 post-delivery product reviews. Buyers submit against a delivered
+// order; admins moderate (pending → published | rejected) before the PDP shows
+// them. One review per customer per order+product (enforced in the route).
+const REVIEW_STATUSES = ["pending", "published", "rejected"] as const
+
+export const ProductReview = model.define("product_review", {
+  id: model.id({ prefix: "prev" }).primaryKey(),
+  product_id: model.text(),
+  vendor_id: model.text().nullable(),
+  order_id: model.text(),
+  order_line_item_id: model.text().nullable(),
+  customer_id: model.text(),
+  customer_email: model.text(),
+  rating: model.number(),
+  title: model.text().nullable(),
+  body: model.text(),
+  status: model.text().default("pending"),
+  moderated_by: model.text().nullable(),
+  moderated_at: model.dateTime().nullable(),
+  moderation_note: model.text().nullable(),
+})
+
+export { REVIEW_STATUSES }

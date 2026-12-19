@@ -26,6 +26,7 @@ export type StoreCart = {
   shipping_total: number
   tax_total: number
   total: number
+  metadata?: Record<string, unknown> | null
   shipping_methods?: { id: string }[]
 }
 
@@ -110,6 +111,7 @@ export type CheckoutInput = {
   province: string
   postal_code: string
   country_code?: string
+  payment_method?: 'stripe' | 'razorpay' | 'manual'
 }
 
 export type EstimateMoney = {
@@ -198,12 +200,67 @@ export function prepareCheckout(payload: {
   return storefrontPost('/api/checkout/prepare', payload)
 }
 
+export type StripePaymentStart = {
+  payment_record_id: string | null
+  payment_intent_id: string
+  client_secret: string
+  amount: number
+  currency_code: string
+  status: 'requires_payment' | 'captured'
+}
+
+export type RazorpayPaymentStart = {
+  payment_record_id: string | null
+  razorpay_order_id: string
+  razorpay_key_id: string
+  amount: number
+  currency_code: string
+  status: 'requires_payment'
+}
+
+export function createRazorpayPayment(payload: {
+  order_id: string
+  email: string
+}): Promise<{ ok: boolean; status: number; body: Partial<RazorpayPaymentStart> & { message?: string } }> {
+  return storefrontPost('/api/checkout/razorpay', payload)
+}
+
+export function verifyRazorpayPayment(payload: {
+  razorpay_order_id: string
+  razorpay_payment_id: string
+  razorpay_signature: string
+}): Promise<{
+  ok: boolean
+  status: number
+  body: { ok?: boolean; status?: string; payment_record_id?: string; order_id?: string; message?: string }
+}> {
+  return storefrontPost('/api/checkout/razorpay/verify', payload)
+}
+
+export function createStripePayment(payload: {
+  order_id: string
+  email: string
+}): Promise<{ ok: boolean; status: number; body: Partial<StripePaymentStart> & { message?: string } }> {
+  return storefrontPost('/api/checkout/stripe', payload)
+}
+
 export async function checkout(cartId: string, input: CheckoutInput): Promise<StoreOrder> {
   const address = { ...input, country_code: (input.country_code || 'in').toLowerCase() }
+  // Cart metadata replaces wholesale; keep the prepared checkout snapshot and
+  // add the payment marker the order-placed subscriber reads.
+  const current = await getCart(cartId)
 
   await call(`/store/carts/${cartId}`, {
     method: 'POST',
-    body: JSON.stringify({ email: input.email, shipping_address: address, billing_address: address }),
+    body: JSON.stringify({
+      email: input.email,
+      shipping_address: address,
+      billing_address: address,
+      metadata: {
+        ...(current.metadata ?? {}),
+        payment_method: input.payment_method ?? 'manual',
+      },
+    }),
   })
 
   const { shipping_options } = await call<{ shipping_options: { id: string }[] }>(

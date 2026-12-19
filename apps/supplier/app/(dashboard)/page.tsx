@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { requireSupplier } from '@/lib/session'
 
 export default async function DashboardPage() {
@@ -24,7 +25,7 @@ export default async function DashboardPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Purchase orders from Indikartzz will appear here.
+          Purchase orders from Indikartz will appear here.
         </p>
       </div>
 
@@ -47,7 +48,11 @@ export default async function DashboardPage() {
       <section className="rounded-2xl border border-border bg-white p-5">
         <h2 className="font-semibold">Purchase orders</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          No purchase orders yet. Supplier purchase orders arrive in a later phase.
+          Open{' '}
+          <Link href="/purchase-orders" className="text-brand-600 underline">
+            Purchase orders
+          </Link>{' '}
+          to confirm incoming POs from Indikartz, update dispatch status and upload invoices.
         </p>
       </section>
     </div>

@@ -8,6 +8,9 @@ import {
   VendorApplication,
   VendorKYCDocument,
   VendorShipment,
+  VendorShipmentItem,
+  VendorShipmentEvent,
+  VendorOrderAcceptance,
 } from "./models"
 
 class VendorService extends MedusaService({
@@ -19,6 +22,9 @@ class VendorService extends MedusaService({
   VendorApplication,
   VendorKYCDocument,
   VendorShipment,
+  VendorShipmentItem,
+  VendorShipmentEvent,
+  VendorOrderAcceptance,
 }) {}
 
 export default VendorService
