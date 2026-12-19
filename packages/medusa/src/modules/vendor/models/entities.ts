@@ -44,6 +44,8 @@ export const VendorKYCDocument = model.define("vendor_kyc_document", {
   mime_type: model.text(),
   ocr_data: model.json().nullable(),
   status: model.text().default("uploaded"),
+  // Private inline copy when object storage (R2) is not configured.
+  content_base64: model.text().nullable(),
 })
 
 export const Vendor = model.define("vendor", {
@@ -105,6 +107,17 @@ export const VendorRating = model.define("vendor_rating", {
 })
 
 const SHIPMENT_STATUSES = ["packed", "shipped", "delivered", "returned"]
+const SHIPMENT_RESPONSIBILITIES = ["vendor_managed", "indikartz_managed", "combined"]
+const SHIPMENT_EVENT_STATUSES = [
+  "packed",
+  "shipped",
+  "in_transit",
+  "out_for_delivery",
+  "delivered",
+  "exception",
+  "returned",
+]
+const SHIPMENT_EVENT_SOURCES = ["manual", "provider_webhook"]
 
 // Per-vendor shipment state for an order. An order can contain products from
 // several vendors, so tracking lives here instead of on Medusa's order.
@@ -116,6 +129,37 @@ export const VendorShipment = model.define("vendor_shipment", {
   tracking_number: model.text(),
   tracking_url: model.text().nullable(),
   status: model.enum(SHIPMENT_STATUSES).default("shipped"),
+  responsibility: model.enum(SHIPMENT_RESPONSIBILITIES).default("vendor_managed"),
   shipped_at: model.dateTime().nullable(),
   delivered_at: model.dateTime().nullable(),
+})
+
+// Order lines covered by a shipment. Shipments with no rows are legacy
+// single-shipment records and cover the vendor's whole order.
+export const VendorShipmentItem = model.define("vendor_shipment_item", {
+  id: model.id({ prefix: "vshipi" }).primaryKey(),
+  shipment_id: model.text(),
+  order_line_item_id: model.text(),
+  quantity: model.float(),
+})
+
+// Append-only manual/provider tracking history for a shipment.
+export const VendorShipmentEvent = model.define("vendor_shipment_event", {
+  id: model.id({ prefix: "vshev" }).primaryKey(),
+  shipment_id: model.text(),
+  status: model.enum(SHIPMENT_EVENT_STATUSES).default("shipped"),
+  location: model.text().nullable(),
+  note: model.text().nullable(),
+  source: model.enum(SHIPMENT_EVENT_SOURCES).default("manual"),
+})
+
+const ACCEPTANCE_STATUSES = ["pending", "accepted", "rejected"]
+
+export const VendorOrderAcceptance = model.define("vendor_order_acceptance", {
+  id: model.id({ prefix: "voacc" }).primaryKey(),
+  order_id: model.text(),
+  vendor_id: model.text(),
+  status: model.enum(ACCEPTANCE_STATUSES).default("pending"),
+  accepted_at: model.dateTime().nullable(),
+  rejected_reason: model.text().nullable(),
 })

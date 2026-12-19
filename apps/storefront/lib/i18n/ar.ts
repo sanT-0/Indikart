@@ -1,4 +1,5 @@
 import type { Dict } from './en'
+import { arPages } from './pages/ar'
 
 // Arabic (MSA) — draft translation, review before launch. RTL layout is applied
 // automatically when this locale is active.
@@ -209,8 +210,10 @@ export const ar: Dict = {
     concierge: 'خدمة 24/7',
     rights: '© {year} إنديكارت. صنع في الهند، يُشحن عالميًا.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ دولة',
+    company: 'الشركة',
   },
   common: {
     language: 'اللغة',
   },
+  pages: arPages,
 }

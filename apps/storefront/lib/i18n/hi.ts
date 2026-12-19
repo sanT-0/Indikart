@@ -1,4 +1,5 @@
 import type { Dict } from './en'
+import { hiPages } from './pages/hi'
 
 // Hindi — hand-drafted; have a native speaker review before launch.
 export const hi: Dict = {
@@ -208,8 +209,10 @@ export const hi: Dict = {
     concierge: '24/7 कंसीयज',
     rights: '© {year} इंडिकार्ट। भारत में निर्मित, विश्व भर में डिलीवरी।',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ देश',
+    company: 'कंपनी',
   },
   common: {
     language: 'भाषा',
   },
+  pages: hiPages,
 }

@@ -1,4 +1,4 @@
-import { ADMIN_ROLES, requireAdminRole } from "../../../lib/admin"
+import { requireAdminRole } from "../../../lib/admin"
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 

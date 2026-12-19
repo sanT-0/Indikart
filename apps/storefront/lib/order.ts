@@ -1,10 +1,20 @@
 // Guest order tracking: looks up an order by id + checkout email.
 export type OrderShipment = {
+  id: string
   vendor_name: string
   carrier: string
   tracking_number: string
   tracking_url: string | null
   status: string
+  items: { title: string; quantity: number }[]
+  events: {
+    id: string
+    status: string
+    location: string | null
+    note: string | null
+    source: string
+    created_at: string
+  }[]
 }
 
 export type OrderStatus = {
@@ -14,8 +24,20 @@ export type OrderStatus = {
   created_at: string
   currency_code: string
   total: number
+  payable?: boolean
+  payable_provider?: 'stripe' | 'razorpay' | null
   items: { title: string; quantity: number; total: number }[]
   shipments: OrderShipment[]
+  exceptions?: {
+    id: string
+    shipment_id: string | null
+    kind: string
+    status: string
+    note: string
+    resolution: string | null
+    resolved_at: string | null
+    created_at: string
+  }[]
   finance?: {
     charge_currency: string
     display_currency: string

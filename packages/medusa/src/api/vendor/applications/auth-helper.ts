@@ -1,31 +1,38 @@
 import type { MedusaRequest } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { createHmac, timingSafeEqual } from "node:crypto"
 
-// Extract auth identity ID from the bearer token (vendor actor)
+// Extract the verified auth identity ID from the vendor bearer token.
+// Tokens are HS256 JWTs signed with the backend JWT secret.
 export async function getVendorAuthIdentityId(req: MedusaRequest): Promise<string | null> {
   const authHeader = req.headers.authorization
-  if (!authHeader?.startsWith("Bearer ")) {
-    console.log("[auth-helper] No Bearer token")
-    return null
-  }
+  if (!authHeader?.startsWith("Bearer ")) return null
 
   const token = authHeader.slice(7)
+  const parts = token.split(".")
+  if (parts.length !== 3) return null
+  const secret = process.env.JWT_SECRET
+  if (!secret) return null
 
   try {
-    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64").toString())
-    console.log("[auth-helper] JWT payload:", JSON.stringify(payload).slice(0, 200))
-    // For vendor actor, actor_id is the Vendor record ID (empty if no Vendor exists yet).
-    // Use auth_identity_id instead, which is always present.
-    const authIdentityId = payload.auth_identity_id || payload.actor_id
-    if (authIdentityId) {
-      console.log("[auth-helper] Using auth_identity_id:", authIdentityId)
-      return authIdentityId
+    const expected = createHmac("sha256", secret)
+      .update(`${parts[0]}.${parts[1]}`)
+      .digest("base64url")
+    const actualBuffer = Buffer.from(parts[2])
+    const expectedBuffer = Buffer.from(expected)
+    if (
+      actualBuffer.length !== expectedBuffer.length ||
+      !timingSafeEqual(actualBuffer, expectedBuffer)
+    ) {
+      return null
     }
-  } catch (e) {
-    console.log("[auth-helper] JWT decode error:", e)
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString())
+    if (payload.actor_type && payload.actor_type !== "vendor") return null
+    if (payload.exp && Number(payload.exp) * 1000 <= Date.now()) return null
+    const authIdentityId = payload.auth_identity_id || payload.actor_id
+    return typeof authIdentityId === "string" && authIdentityId ? authIdentityId : null
+  } catch {
     return null
   }
-  return null
 }
 
 // Get the application for the authenticated vendor (by auth identity ID)
@@ -34,10 +41,8 @@ export async function getApplicationForAuthIdentity(
   authIdentityId: string
 ) {
   const vendorService = req.scope.resolve("vendor") as any
-  console.log("[auth-helper] Looking up application for user_id:", authIdentityId)
   const [application] = await vendorService.listVendorApplications({
     user_id: authIdentityId,
   })
-  console.log("[auth-helper] Found application:", application ? { id: application.id, status: application.status } : null)
-  return application
+  return application ?? null
 }

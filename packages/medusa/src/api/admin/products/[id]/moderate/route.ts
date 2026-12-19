@@ -6,6 +6,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import { indexProducts, removeProducts } from "../../../../../lib/search"
 import { requireAdminRole, writeAudit } from "../../../../../lib/admin"
+import { queueOrderNotification } from "../../../../../lib/business-models"
 
 // Operator actions from the admin products page: publish/unpublish, reject
 // with a reason (stored on product metadata for the vendor), and price/stock
@@ -109,6 +110,33 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     // Keep the search index in step with the publish state.
     if (status === "published") await indexProducts(req.scope, [product.id])
     if (status === "draft") await removeProducts([product.id])
+  }
+
+  // Vendor approval email (Phase 7 outbox) when a product goes live.
+  if (status === "published" && product.status !== "published") {
+    try {
+      const { data: linked } = await query.graph({
+        entity: "product",
+        fields: ["id", "vendor.id", "vendor.metadata"],
+        filters: { id: product.id },
+      })
+      const vendor = (linked as any[])[0]?.vendor
+      const loginEmail = vendor?.metadata?.login_email
+      if (vendor?.id && loginEmail) {
+        await queueOrderNotification(req.scope, {
+          template: "product.approved",
+          recipient_type: "vendor",
+          recipient_id: vendor.id,
+          recipient_email: loginEmail,
+          subject: `"${product.title}" is live on Indikartz`,
+          payload: { product_id: product.id, product_title: product.title, vendor_id: vendor.id },
+          entity_type: "product",
+          entity_id: product.id,
+        })
+      }
+    } catch {
+      // Approval emails must never block moderation.
+    }
   }
 
   let newStock: number | undefined

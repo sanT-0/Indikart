@@ -118,9 +118,20 @@ export function Footer() {
             title={t('footer.trust')}
             links={[
               { label: t('footer.gstInvoices'), href: '/checkout' },
-              { label: t('footer.hsDocs'), href: '/products' },
-              { label: t('footer.buyerProtection'), href: '/#contact' },
-              { label: t('footer.concierge'), href: '/#contact' },
+              { label: t('footer.hsDocs'), href: '/export-shipping' },
+              { label: t('footer.buyerProtection'), href: '/returns' },
+              { label: t('footer.concierge'), href: '/contact' },
+            ]}
+          />
+          <FooterCol
+            title={t('footer.company')}
+            links={[
+              { label: t('nav.about'), href: '/about' },
+              { label: t('pages.howItWorks.title'), href: '/how-it-works' },
+              { label: t('pages.faq.title'), href: '/faq' },
+              { label: t('pages.privacy.title'), href: '/privacy' },
+              { label: t('pages.terms.title'), href: '/terms' },
+              { label: t('pages.returns.title'), href: '/returns' },
             ]}
           />
         </div>

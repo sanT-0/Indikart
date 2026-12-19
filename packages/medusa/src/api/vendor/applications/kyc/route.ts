@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { getVendorAuthIdentityId, getApplicationForAuthIdentity } from "../auth-helper"
+import { createPrivateDocToken, parsePrivateDocument } from "../../../../lib/private-docs"
 
 const ALLOWED_TYPES = [
   "gst_certificate",
@@ -9,6 +9,8 @@ const ALLOWED_TYPES = [
   "signatory_id",
 ] as const
 
+// Upload a KYC document as private inline storage (base64, <= 5 MB). External
+// URLs are no longer accepted; downloads go through authenticated/signed routes.
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const authIdentityId = await getVendorAuthIdentityId(req)
   if (!authIdentityId) {
@@ -26,55 +28,51 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     return
   }
 
-  const {
-    document_type,
-    file_url,
-    file_name,
-    file_size,
-    mime_type,
-    ocr_data,
-  } = req.body as {
-    document_type: string
-    file_url: string
-    file_name: string
-    file_size: number
-    mime_type: string
-    ocr_data?: Record<string, any>
-  }
-
-  if (!ALLOWED_TYPES.includes(document_type as any)) {
+  const body = (req.body ?? {}) as Record<string, unknown>
+  const documentType = String(body.document_type ?? "")
+  if (!ALLOWED_TYPES.includes(documentType as any)) {
     res.status(400).json({ message: "Invalid document type." })
     return
   }
 
-  const vendorService = req.scope.resolve("vendor") as any
+  const parsed = parsePrivateDocument(body)
+  if (!parsed.ok) {
+    res.status(400).json({ message: parsed.error })
+    return
+  }
 
-  // Check if this document type was already uploaded
-  const existing = await vendorService.listVendorKYCDocuments({
+  const vendorService = req.scope.resolve("vendor") as any
+  const [existing] = await vendorService.listVendorKYCDocuments({
     application_id: application.id,
-    document_type,
+    document_type: documentType,
   })
-  if (existing.length) {
+  if (existing?.content_base64) {
     res.status(409).json({ message: "This document type was already uploaded." })
     return
   }
 
-  const document = await vendorService.createVendorKYCDocuments({
-    application_id: application.id,
-    document_type,
-    file_url,
-    file_name,
-    file_size,
-    mime_type,
-    ocr_data: ocr_data ?? null,
+  const data = {
+    file_url: "private://vendor-kyc-document",
+    file_name: parsed.row.file_name,
+    file_size: parsed.row.size_bytes,
+    mime_type: parsed.row.mime_type,
+    ocr_data: body.ocr_data ?? null,
     status: "uploaded",
-  })
+    content_base64: parsed.row.content_base64,
+  }
+  // Legacy metadata-only rows can be replaced with the private upload.
+  const document = existing
+    ? await vendorService.updateVendorKYCDocuments({ id: existing.id, ...data })
+    : await vendorService.createVendorKYCDocuments({
+        application_id: application.id,
+        document_type: documentType,
+        ...data,
+      })
 
-  // Check if all 4 required documents are uploaded
   const allDocs = await vendorService.listVendorKYCDocuments({
     application_id: application.id,
   })
-  if (allDocs.length >= 4) {
+  if (allDocs.filter((d: any) => d.content_base64).length >= 4) {
     await vendorService.updateVendorApplications({
       id: application.id,
       status: "compliance_check",
@@ -86,8 +84,11 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       id: document.id,
       document_type: document.document_type,
       file_name: document.file_name,
+      file_size: document.file_size,
+      mime_type: document.mime_type,
       status: document.status,
       created_at: document.created_at,
+      download_url: createPrivateDocToken("kyc-document", document.id).url,
     },
     all_uploaded: allDocs.length >= 4,
   })

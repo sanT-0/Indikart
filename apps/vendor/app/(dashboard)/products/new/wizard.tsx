@@ -370,7 +370,6 @@ export function ProductWizard({
               )}
               {form.thumbnail && !uploading && (
                 <div className="mt-3 flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={form.thumbnail}
                     alt="Product preview"

@@ -65,3 +65,24 @@ test("normalizeUnitCode accepts and rejects codes", () => {
   assert.throws(() => normalizeUnitCode("x"), RangeError)
   assert.throws(() => normalizeUnitCode("bad code!"), RangeError)
 })
+
+test("isProductAvailable requires admin verification for destination rows", () => {
+  const country = "US"
+  assert.equal(isProductAvailable([], country), true)
+  assert.equal(
+    isProductAvailable([{ country_code: "us", is_available: true, verification_status: "pending" }], country),
+    false
+  )
+  assert.equal(
+    isProductAvailable([{ country_code: "US", is_available: true, verification_status: "rejected" }], country),
+    false
+  )
+  assert.equal(
+    isProductAvailable([{ country_code: "us", is_available: true, verification_status: "verified" }], country),
+    true
+  )
+  assert.equal(
+    isProductAvailable([{ country_code: "US", is_available: false, verification_status: "verified" }], country),
+    false
+  )
+})

@@ -1,5 +1,5 @@
 import PDFDocument from "pdfkit"
-import type { DocItem, OrderDoc } from "./order-documents"
+import type { OrderDoc } from "./order-documents"
 
 const PAGE = { width: 595.28, height: 841.89, margin: 40, bottom: 800 }
 const CONTENT_WIDTH = PAGE.width - PAGE.margin * 2
@@ -103,7 +103,7 @@ function render(doc: OrderDoc): Promise<Buffer> {
   const draft = isDraft(doc)
 
   // Seller header
-  pdf.font("Helvetica-Bold").fontSize(18).fillColor("#111827").text("INDIKARTZ", PAGE.margin, 42)
+  pdf.font("Helvetica-Bold").fontSize(18).fillColor("#111827").text(doc.seller.name.toUpperCase(), PAGE.margin, 42)
   let sellerLine = 64
   const sellerText = (text: string, bold = false) => {
     pdf.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(8).fillColor("#4b5563")
@@ -296,7 +296,7 @@ function render(doc: OrderDoc): Promise<Buffer> {
   pdf.moveTo(PAGE.width - PAGE.margin - 180, signY).lineTo(PAGE.width - PAGE.margin, signY).strokeColor("#9ca3af").stroke()
   pdf.font("Helvetica").fontSize(8).fillColor("#6b7280")
   pdf.text("Authorised signatory", PAGE.margin, signY + 5, { width: 180 })
-  pdf.text(doc.kind === "gst" ? "Buyer signature" : "For Indikartz", PAGE.width - PAGE.margin - 180, signY + 5, {
+  pdf.text(doc.kind === "gst" ? "Buyer signature" : `For ${doc.seller.name}`, PAGE.width - PAGE.margin - 180, signY + 5, {
     width: 180,
     align: "right",
   })

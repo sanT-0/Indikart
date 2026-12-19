@@ -4,6 +4,23 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { documentNumber, normalizeState } from "./invoice-format"
 import type { DocKind } from "./invoice-format"
 
+function sellerFromVendor(vendor: any): Seller {
+  const addr = vendor.address ?? {}
+  const address = [addr.line1, addr.line2, addr.city, addr.state, addr.postal_code, addr.country]
+    .filter(Boolean)
+    .join(", ")
+  return {
+    name: String(vendor.company_name ?? vendor.id),
+    address: address || "Seller address not configured",
+    gstin: String(vendor.gstin ?? ""),
+    state: String(addr.state ?? ""),
+    iec: String(vendor.iec ?? ""),
+    pan: String(vendor.pan ?? ""),
+    email: String(vendor.metadata?.login_email ?? ""),
+    phone: String(vendor.metadata?.phone ?? ""),
+  }
+}
+
 export type { DocKind } from "./invoice-format"
 export type DocRequest = DocKind | "auto"
 
@@ -52,7 +69,7 @@ export function sellerFromEnv(): Seller {
     state: process.env.SELLER_STATE || "",
     iec: process.env.SELLER_IEC || "",
     pan: process.env.SELLER_PAN || "",
-    email: process.env.SELLER_EMAIL || "support@indikart.store",
+    email: process.env.SELLER_EMAIL || process.env.SUPPORT_EMAIL || "indikartzsupport@gmail.com",
     phone: process.env.SELLER_PHONE || "",
   }
 }
@@ -110,7 +127,8 @@ export async function loadOrderDocument(
 
   const extension = scope.resolve("product_extension") as any
   const compliance = new Map<string, { hsn: string; gstRate: number }>()
-  for (const productId of [...new Set((order.items ?? []).map((i: any) => i.product_id).filter(Boolean))]) {
+  const productIds = [...new Set((order.items ?? []).map((i: any) => i.product_id).filter(Boolean))] as string[]
+  for (const productId of productIds) {
     const [domestic] = await extension.listProductDomesticCompliances({ product_id: productId })
     const [exported] = await extension.listProductExportCompliances({ product_id: productId })
     compliance.set(String(productId), {
@@ -166,7 +184,35 @@ export async function loadOrderDocument(
     })
   }
 
-  const seller = sellerFromEnv()
+  // Seller follows the order's business model: merchant-exporter is sold by
+  // Indikartz; marketplace orders are sold by the vendor (single-vendor) and
+  // fall back to Indikartz as facilitator for multi-vendor orders.
+  let seller = sellerFromEnv()
+  const orderExtension = scope.resolve("order_extension") as any
+  const [modelRow] = await orderExtension.listOrderBusinessModels({ order_id: order.id })
+  if (modelRow?.model === "marketplace" && productIds.length) {
+    const { data: products } = await query.graph({
+      entity: "product",
+      fields: [
+        "id",
+        "vendor.id",
+        "vendor.company_name",
+        "vendor.gstin",
+        "vendor.pan",
+        "vendor.iec",
+        "vendor.address",
+        "vendor.metadata",
+      ],
+      filters: { id: { $in: productIds } },
+    })
+    const vendors = new Map<string, any>()
+    for (const product of products as any[]) {
+      if (product.vendor?.id) vendors.set(product.vendor.id, product.vendor)
+    }
+    if (vendors.size === 1) {
+      seller = sellerFromVendor([...vendors.values()][0])
+    }
+  }
   const buyerState = String(address.province ?? "")
   const intraState =
     kind === "gst" &&
