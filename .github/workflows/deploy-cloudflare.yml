@@ -87,6 +87,18 @@ jobs:
       - name: Build Worker
         run: npm run cf:build --workspace=${{ matrix.workspace }}
 
+      - name: Resolve optional Worker secrets
+        id: optional-secrets
+        run: |
+          names=""
+          [ -n "$MEILISEARCH_HOST" ] && names="${names}MEILISEARCH_HOST"$'\n'
+          [ -n "$MEILISEARCH_API_KEY" ] && names="${names}MEILISEARCH_API_KEY"$'\n'
+          {
+            echo "names<<EOF"
+            printf '%s' "$names"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v4
         with:
@@ -99,5 +111,4 @@ jobs:
             NEXT_PUBLIC_MEDUSA_BACKEND_URL
             NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
             NEXT_PUBLIC_STORE_URL
-            MEILISEARCH_HOST
-            MEILISEARCH_API_KEY
+            ${{ steps.optional-secrets.outputs.names }}

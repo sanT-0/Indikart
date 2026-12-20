@@ -53,6 +53,8 @@ HTTPS backend, not `localhost`.
 
 The same values are attached to each Worker as runtime secrets so server-side fetches work.
 `NEXT_PUBLIC_*` values are inlined at build time, so changing them needs a redeploy.
+Optional secrets (`MEILISEARCH_HOST`, `MEILISEARCH_API_KEY`) are only uploaded when
+both are set; leaving them unset no longer fails the deploy step.
 
 ## Manual commands
 
@@ -69,3 +71,28 @@ Local preview: `npx opennextjs-cloudflare build && npx opennextjs-cloudflare pre
 
 Custom domains are attached per Worker in the Cloudflare dashboard or via `routes` in the app's
 `wrangler.jsonc`.
+
+## Cloudflare Workers Builds (dashboard Git integration)
+
+Connecting the repository under **Workers & Pages → Create → Connect to Git** runs
+Cloudflare's own build system. It is an alternative to GitHub Actions, not an addition —
+disable one of them to avoid duplicate/failed builds.
+
+Use one Worker project per app. In the Worker's **Settings → Build**, set:
+
+| App | Build command | Deploy command |
+|---|---|---|
+| Storefront | `npm run cf:build --workspace=@indikart/storefront` | `npx wrangler deploy --config apps/storefront/wrangler.jsonc` |
+| Admin | `npm run cf:build --workspace=@indikart/admin` | `npx wrangler deploy --config apps/admin/wrangler.jsonc` |
+| Vendor | `npm run cf:build --workspace=@indikart/vendor` | `npx wrangler deploy --config apps/vendor/wrangler.jsonc` |
+| Supplier | `npm run cf:build --workspace=@indikart/supplier` | `npx wrangler deploy --config apps/supplier/wrangler.jsonc` |
+
+Keep the root directory at the repository root (npm workspaces), and add the public
+`NEXT_PUBLIC_*` build variables in the Worker's build settings. Do **not** use the
+repo-wide `npm run build` here: it also builds the Medusa backend, which is not a
+Worker and fails on the upstream optional peer `@medusajs/admin-sdk`
+(`MISSING_EXPORT defineRouteConfig`). The backend build needs
+`DISABLE_MEDUSA_ADMIN=true` on its Node host; it must not run on Cloudflare.
+
+If you use the GitHub Actions workflow above, go to the Worker's build settings and
+disconnect the Git integration so Cloudflare does not rebuild the same push.
