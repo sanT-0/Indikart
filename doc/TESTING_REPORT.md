@@ -10,16 +10,16 @@ Run: `npm test` (all workspaces) | `npm test --workspace=<name>` | `npm run lint
 
 | Check | Scope | Result |
 |---|---|---|
-| Unit tests | 163 across 3 workspaces | 163 pass / 0 fail |
+| Unit tests | 167 across 3 workspaces | 167 pass / 0 fail |
 | Typecheck | `npm run typecheck` (all workspaces) | clean |
 | Lint | `npm run lint` (ESLint flat config, whole monorepo) | 0 errors, 9 advisory warnings |
 
 | Workspace | Tests | Pass | Fail | Files |
 |-----------|-------|------|------|-------|
-| @indikart/medusa | 136 | 136 | 0 | src/lib/*.test.ts |
+| @indikart/medusa | 140 | 140 | 0 | src/lib/*.test.ts |
 | @indikart/admin | 10 | 10 | 0 | lib/*.test.ts |
 | @indikart/storefront | 17 | 17 | 0 | lib/*.test.ts |
-| **Total** | **163** | **163** | **0** | |
+| **Total** | **167** | **167** | **0** | |
 
 Backend coverage by domain: account-rules, business-models (incl. payment/refund
 status + Stripe-deferral helpers), catalog-pricing, checkout-estimate,
