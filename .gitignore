@@ -26,3 +26,7 @@ tmp/
 
 # Medusa local file provider uploads
 packages/medusa/static/
+.neon
+
+# Local secret bundles (never loaded by Next/OpenNext env-file discovery)
+.secrets/

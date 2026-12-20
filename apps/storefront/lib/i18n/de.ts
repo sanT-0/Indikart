@@ -10,6 +10,8 @@ export const de: Dict = {
     exploreCatalog: 'Gesamtkatalog ansehen',
     searchPlaceholder: 'Produkte suchen...',
     searchPlaceholderShort: 'Kunsthandwerk, Textilien, Gewürze suchen...',
+    search: 'Suchen',
+    mobileNav: 'Mobile Navigation',
     buyerHub: 'Indikartz Käuferzentrum',
     account: 'Mein Konto',
     signIn: 'Anmelden',

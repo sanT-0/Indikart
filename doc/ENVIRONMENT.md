@@ -12,6 +12,7 @@ are gitignored; never commit secrets.
 | `apps/storefront/.env.local` | Storefront (public + Stripe.js) | gitignored; `NEXT_PUBLIC_*` is inlined at build time |
 | `apps/admin/.env.local`, `apps/vendor/.env.local`, `apps/supplier/.env.local` | Portal server code | gitignored; only `MEDUSA_BACKEND_URL` is needed |
 | Cloudflare Worker vars/secrets | The four Next apps in production | set per Worker; see `doc/CLOUDFLARE_DEPLOY.md` |
+| `.secrets/neon.env` | Neon CLI / manual backend commands | gitignored, never compiled into a Worker; pull with `neon env pull --file .secrets/neon.env` |
 | Host env (Railway/etc.) | Medusa backend in production | same names as `packages/medusa/.env` |
 
 ## 2. Medusa backend — core (required)
@@ -27,6 +28,9 @@ are gitignored; never commit secrets.
 | `AUTH_CORS` | yes | — | `medusa-config.ts` | Allowed origin for auth routes |
 | `MEDUSA_WORKER_MODE` | no | `shared` | `medusa-config.ts` | Set to `worker` for separate worker processes |
 | `DISABLE_MEDUSA_ADMIN` | no | unset | `medusa-config.ts` | Set `true` in production so the backend build skips the Medusa admin bundle |
+| `BOOTSTRAP_ADMIN_EMAIL` | yes (bootstrap only) | — | `src/scripts/bootstrap.ts` | First production operator login email (`db:bootstrap`) |
+| `BOOTSTRAP_ADMIN_PASSWORD` | yes (bootstrap only) | — | `src/scripts/bootstrap.ts` | First operator password, min 8 chars, hashed with scrypt; never logged |
+| `BOOTSTRAP_ADMIN_ROLE` | no | `admin` | `src/scripts/bootstrap.ts` | One of `admin`, `ops`, `finance`, `support` |
 
 ## 3. Medusa backend — payments, email, documents
 
@@ -101,5 +105,9 @@ today: `RAZORPAYX_KEY_ID`, `RAZORPAYX_KEY_SECRET` (payout execution),
   tracked file. Only the publishable keys and URLs are public.
 - Owner test keys live in the gitignored `packages/medusa/.env` and
   `apps/storefront/.env.local`; `.env.example` carries empty placeholders.
+- **Never put server secrets in a root `.env`/`.env.local`/`.env.*` file.**
+  OpenNext compiles those files into `next-env.mjs` inside the Cloudflare
+  Worker. Database URLs, AWS/Neon credentials and bootstrap passwords belong
+  in `.secrets/neon.env`, the host env, or GitHub Actions secrets only.
 - Changing `JWT_SECRET`, `COOKIE_SECRET` or `PRIVATE_DOC_SECRET` invalidates
   sessions or already-issued document links — rotate them deliberately.

@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "medusa develop",
-    "build": "medusa build",
-    "start": "medusa start",
+    "build": "export NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=1536\"; medusa build",
+    "start": "export NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=1536\"; medusa db:migrate --execute-safe-links && medusa start --port \"${PORT:-8080}\"",
     "db:migrate": "medusa db:migrate",
     "db:seed": "medusa exec ./src/scripts/seed.ts",
+    "db:bootstrap": "medusa exec ./src/scripts/bootstrap.ts",
     "search:reindex": "medusa exec ./src/scripts/reindex-search.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"
