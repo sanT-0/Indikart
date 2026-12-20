@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "medusa develop",
-    "build": "export NODE_OPTIONS=\"${NODE_OPTIONS:---max-old-space-size=1536}\"; medusa build",
-    "start": "export NODE_OPTIONS=\"${NODE_OPTIONS:---max-old-space-size=1536}\"; medusa db:migrate --execute-safe-links && medusa start",
+    "build": "export NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=1536\"; medusa build",
+    "start": "export NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=1536\"; medusa db:migrate --execute-safe-links && medusa start",
     "db:migrate": "medusa db:migrate",
     "db:seed": "medusa exec ./src/scripts/seed.ts",
     "db:bootstrap": "medusa exec ./src/scripts/bootstrap.ts",

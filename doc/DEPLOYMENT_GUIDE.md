@@ -71,10 +71,11 @@ npm run start --workspace=@indikart/medusa
 fresh production database is migrated on first boot and pending migrations are
 applied on later deploys. `--execute-safe-links` applies additive link tables
 only and never prompts (link deletions/updates stay manual, matching the
-additive-only migration policy). Both `build` and `start` default `NODE_OPTIONS`
-to `--max-old-space-size=1536` when the host does not set it: `medusa build`
-alone needs ~700 MB heap and crashes with `FATAL ERROR: Reached heap limit` on
-Railway's default heap cap if left unset.
+additive-only migration policy). Both `build` and `start` append
+`--max-old-space-size=1536` to `NODE_OPTIONS` (existing options are kept; the
+appended flag overrides any smaller heap cap already present for the build or
+service environment): `medusa build` alone needs ~700 MB heap and crashes with
+`FATAL ERROR: Reached heap limit` on Railway's default heap cap if left unset.
 
 `DISABLE_MEDUSA_ADMIN=true` is required: the Medusa v2.23.2 admin bundler fails
 on the upstream optional peer `@medusajs/admin-sdk`, while our own admin app
@@ -262,8 +263,8 @@ forward migration instead.
 | Signed document links 404 | `PRIVATE_DOC_SECRET` changed after links were issued | Keep the secret stable; issue new links |
 | Backend deploy fails at build | `DISABLE_MEDUSA_ADMIN` not set | Set it to `true` in the build command |
 | Backend crash `relation "tax_provider" does not exist` | DB schema empty; migrations not applied | Use the `npm run start` script (runs `db:migrate` first), or run `npm run db:migrate` once against the production `DATABASE_URL` |
-| Backend crash `JavaScript heap out of memory` around 409 MB | Container RAM below ~1 GB | Raise service memory to 2 GB (Railway Hobby); the start script already sets `--max-old-space-size=1536` |
-| Build fails `FATAL ERROR: Reached heap limit` while compiling backend source | Node's default heap limit in the build container (~700 MB) | The `build` script now sets `--max-old-space-size=1536`; if the Railway build container still has < 1 GB RAM, raise the plan/build memory |
+| Backend crash `JavaScript heap out of memory` around 409 MB | Container RAM below ~1 GB | Raise service memory to 2 GB (Railway Hobby); the `start` script forces `--max-old-space-size=1536` (appended after any host `NODE_OPTIONS`) |
+| Build fails `FATAL ERROR: Reached heap limit` while compiling backend source | Heap cap in the build container (~700 MB) | The `build` script appends `--max-old-space-size=1536` after any host `NODE_OPTIONS`; if it still OOMs, raise the value in the script or the build container memory (a kernel OOM is exit 137 instead of 134) |
 | Railway healthcheck fails although the server booted | Server listening on 9000, healthcheck on 8080 | Set `PORT=8080` and target port 8080, or set the target port to match `PORT` |
 
 ## 10. Before launch
