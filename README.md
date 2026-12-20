@@ -31,7 +31,7 @@
 | [KNOWN_LIMITATIONS.md](doc/KNOWN_LIMITATIONS.md) | What the build cannot do yet + owner decisions blocking launch |
 | [API_DOCUMENTATION.md](doc/API_DOCUMENTATION.md) | Store, vendor, supplier and admin API surface with auth notes |
 | [EXPORT_WORKFLOWS.md](doc/EXPORT_WORKFLOWS.md) | Export ops: documents, compliance checks, shipment exceptions |
-| [TESTING_REPORT.md](doc/TESTING_REPORT.md) | Automated suite (163 tests), live smoke checks, known test limits |
+| [TESTING_REPORT.md](doc/TESTING_REPORT.md) | Automated suite (167 tests), live smoke checks, known test limits |
 | [SEO_CONTENT_STRATEGY.md](doc/SEO_CONTENT_STRATEGY.md) | Keywords, content architecture, international SEO, marketplace SEO |
 | [AGENCY_BRIEF.md](doc/AGENCY_BRIEF.md) | Historical planning doc — not used, kept for reference |
 | [DEVELOPMENT_ROADMAP.md](doc/DEVELOPMENT_ROADMAP.md) | Historical team roadmap — superseded by SOLO_SPRINT_PLAN.md |
@@ -91,7 +91,7 @@ Storefront: http://localhost:3000. Vendor portal: http://localhost:3100 (`vendor
 
 Manual run: `npm install` then `npm run dev` → http://localhost:3000.
 
-Checks: `npm test` (163 unit tests) · `npm run typecheck` · `npm run lint` (ESLint flat config, monorepo-wide).
+Checks: `npm test` (167 unit tests) · `npm run typecheck` · `npm run lint` (ESLint flat config, monorepo-wide).
 The seed prints a `pk_...` publishable key; put it and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000` in `apps/storefront/.env.local`. Without them the storefront falls back to its bundled sample catalog.
 Order paperwork (GST tax invoice, export commercial invoice, packing list) is generated as PDF by the backend. Set `SELLER_LEGAL_NAME`, `SELLER_ADDRESS`, `SELLER_GSTIN`, `SELLER_STATE`, `SELLER_IEC`, `SELLER_PAN` in `packages/medusa/.env`; missing GSTIN/IEC stamps the PDF **DRAFT**. See `.env.example`.
 Product images upload through Medusa's file provider. Dev uses the local provider (`packages/medusa/static/`, served at `/static`, gitignored); set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` to use Cloudflare R2 in production — no code change needed, and admin Settings shows which provider is live. Sensitive documents (KYC, PO, RFQ attachments) are stored inline in Postgres and served through signed, expiring links instead.

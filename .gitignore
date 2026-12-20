@@ -26,3 +26,4 @@ tmp/
 
 # Medusa local file provider uploads
 packages/medusa/static/
+.neon

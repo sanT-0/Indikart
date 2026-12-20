@@ -27,6 +27,9 @@ are gitignored; never commit secrets.
 | `AUTH_CORS` | yes | — | `medusa-config.ts` | Allowed origin for auth routes |
 | `MEDUSA_WORKER_MODE` | no | `shared` | `medusa-config.ts` | Set to `worker` for separate worker processes |
 | `DISABLE_MEDUSA_ADMIN` | no | unset | `medusa-config.ts` | Set `true` in production so the backend build skips the Medusa admin bundle |
+| `BOOTSTRAP_ADMIN_EMAIL` | yes (bootstrap only) | — | `src/scripts/bootstrap.ts` | First production operator login email (`db:bootstrap`) |
+| `BOOTSTRAP_ADMIN_PASSWORD` | yes (bootstrap only) | — | `src/scripts/bootstrap.ts` | First operator password, min 8 chars, hashed with scrypt; never logged |
+| `BOOTSTRAP_ADMIN_ROLE` | no | `admin` | `src/scripts/bootstrap.ts` | One of `admin`, `ops`, `finance`, `support` |
 
 ## 3. Medusa backend — payments, email, documents
 
