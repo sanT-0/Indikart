@@ -10,6 +10,8 @@ export const en = {
     exploreCatalog: 'Explore full catalog',
     searchPlaceholder: 'Search products...',
     searchPlaceholderShort: 'Search handicrafts, textiles, spices...',
+    search: 'Search',
+    mobileNav: 'Mobile navigation',
     buyerHub: 'Indikartz Buyer Hub',
     account: 'My account',
     signIn: 'Sign in',

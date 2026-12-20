@@ -76,6 +76,13 @@ additive-only migration policy). Both `build` and `start` append
 appended flag overrides any smaller heap cap already present for the build or
 service environment): `medusa build` alone needs ~700 MB heap and crashes with
 `FATAL ERROR: Reached heap limit` on Railway's default heap cap if left unset.
+`start` also passes `--port "${PORT:-8080}"`, so the server listens on 8080
+(Railway's healthcheck target) even if `PORT` is not set; an explicit `PORT`
+still wins. Cold boot is heavy: locally `db:migrate` + `medusa start` took
+~2 minutes against Neon, and `medusa start` peaked around 1.3 GB RSS before
+settling near 785 MB — the runtime service needs **2 GB RAM** (1 GB or less
+gets OOM-killed before it listens, leaving only connection-refused
+healthchecks) and the healthcheck retry window should cover the boot time.
 
 `DISABLE_MEDUSA_ADMIN=true` is required: the Medusa v2.23.2 admin bundler fails
 on the upstream optional peer `@medusajs/admin-sdk`, while our own admin app
@@ -88,11 +95,13 @@ Platform checklist (Railway or equivalent):
 2. Start command `npm run start --workspace=@indikart/medusa` (migrates, then starts).
 3. Root directory: repository root (npm workspaces).
 4. Health check path `/health`; route the service to port `8080` with `PORT=8080`.
-5. Give the service **at least 1 GB RAM (2 GB recommended)**. Medusa v2 boots at
-   ~500–600 MB RSS; a 512 MB container (Railway Trial) crashes with
-   `Reached heap limit — JavaScript heap out of memory` at ~409 MB, which no
-   code setting can fix. On Railway Hobby set Settings → Resources memory
-   limit to 2 GB.
+5. Give the service **at least 2 GB RAM**. Medusa v2 peaks around **1.3 GB RSS
+   during boot** and settles near 785 MB; a 512 MB–1 GB container (Railway
+   Trial) gets OOM-killed before it listens (often with no `Server is ready`
+   line, just connection-refused healthchecks), and no code setting can fix
+   that. On Railway Hobby set Settings → Resources memory limit to 2 GB and
+   make sure the healthcheck retry window covers the migrate + boot time
+   (~2 minutes locally against Neon).
 6. Attach the managed Postgres and Redis; set `DATABASE_URL`, `REDIS_URL`.
 7. Set every backend variable from `doc/ENVIRONMENT.md` → "Medusa backend".
 8. Migrations run automatically at start. To apply them manually (or to run a
@@ -124,9 +133,12 @@ the build/start commands above, healthcheck `/health`, and 2 GB memory.
 
 Managed Postgres alternative — Neon: the repo is linked to Neon project
 `jolly-block-89910776` (org `org-shiny-field-70117403`, default branch
-`production`) through `neon.ts` + `.neon` (`.neon` is gitignored). `neon init`
-pulled the branch credentials into the gitignored root `.env.local`
-(`DATABASE_URL` pooled, `DATABASE_URL_UNPOOLED` direct). To run the backend on
+`production`) through `neon.ts` + `.neon` (`.neon` is gitignored). The branch
+credentials live in the gitignored `.secrets/neon.env` (`DATABASE_URL` pooled,
+`DATABASE_URL_UNPOOLED` direct); pull them again with
+`neon env pull --file .secrets/neon.env`. Never put server secrets in the root
+`.env.local` — OpenNext compiles every `.env*` file at the repo root into the
+Cloudflare Worker bundle. To run the backend on
 Neon instead of Railway Postgres, set `DATABASE_URL` on the Railway backend to
 the Neon **unpooled** URL (`DATABASE_URL_UNPOOLED`; the backend is one
 long-lived container and migrations/advisory locks prefer a direct session),
@@ -263,9 +275,9 @@ forward migration instead.
 | Signed document links 404 | `PRIVATE_DOC_SECRET` changed after links were issued | Keep the secret stable; issue new links |
 | Backend deploy fails at build | `DISABLE_MEDUSA_ADMIN` not set | Set it to `true` in the build command |
 | Backend crash `relation "tax_provider" does not exist` | DB schema empty; migrations not applied | Use the `npm run start` script (runs `db:migrate` first), or run `npm run db:migrate` once against the production `DATABASE_URL` |
-| Backend crash `JavaScript heap out of memory` around 409 MB | Container RAM below ~1 GB | Raise service memory to 2 GB (Railway Hobby); the `start` script forces `--max-old-space-size=1536` (appended after any host `NODE_OPTIONS`) |
+| Backend crash `JavaScript heap out of memory` around 409 MB, or healthcheck stays "connection refused" with no `Server is ready` line | Container RAM below ~1 GB; boot peaks near 1.3 GB RSS before settling around 785 MB | Raise service memory to 2 GB (Railway Hobby); the `start` script forces `--max-old-space-size=1536` (appended after any host `NODE_OPTIONS`) |
 | Build fails `FATAL ERROR: Reached heap limit` while compiling backend source | Heap cap in the build container (~700 MB) | The `build` script appends `--max-old-space-size=1536` after any host `NODE_OPTIONS`; if it still OOMs, raise the value in the script or the build container memory (a kernel OOM is exit 137 instead of 134) |
-| Railway healthcheck fails although the server booted | Server listening on 9000, healthcheck on 8080 | Set `PORT=8080` and target port 8080, or set the target port to match `PORT` |
+| Railway healthcheck fails although the server booted | Server listening on 9000, healthcheck on 8080 | The `start` script defaults the port to 8080 (`${PORT:-8080}`); set `PORT=8080` and target port 8080, or match the target port to `PORT` |
 
 ## 10. Before launch
 
