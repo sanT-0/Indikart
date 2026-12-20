@@ -10,6 +10,8 @@ export const hi: Dict = {
     exploreCatalog: 'पूरा कैटलॉग देखें',
     searchPlaceholder: 'उत्पाद खोजें...',
     searchPlaceholderShort: 'हस्तशिल्प, वस्त्र, मसाले खोजें...',
+    search: 'खोजें',
+    mobileNav: 'मोबाइल नेविगेशन',
     buyerHub: 'इंडिकार्ट खरीदार केंद्र',
     account: 'मेरा खाता',
     signIn: 'साइन इन',

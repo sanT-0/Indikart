@@ -11,6 +11,8 @@ export const ar: Dict = {
     exploreCatalog: 'استعرض الكتالوج الكامل',
     searchPlaceholder: 'ابحث عن المنتجات...',
     searchPlaceholderShort: 'ابحث عن حرفيات، منسوجات، توابل...',
+    search: 'بحث',
+    mobileNav: 'تنقل الجوال',
     buyerHub: 'مركز المشترين في إندِكارت',
     account: 'حسابي',
     signIn: 'تسجيل الدخول',

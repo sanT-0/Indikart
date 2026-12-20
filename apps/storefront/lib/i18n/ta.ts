@@ -10,6 +10,8 @@ export const ta: Dict = {
     exploreCatalog: 'முழு விற்பனைப் பட்டியலைக் காண்க',
     searchPlaceholder: 'பொருள்களைத் தேடுங்கள்...',
     searchPlaceholderShort: 'கைவினைப் பொருள், துணி, மசாலா தேடல்...',
+    search: 'தேடல்',
+    mobileNav: 'மொபைல் வழிசெலுத்தல்',
     buyerHub: 'இன்டிகார்ட் வாங்குபவர் மையம்',
     account: 'என் கணக்கு',
     signIn: 'உள்நுழைக',
