@@ -1,6 +1,6 @@
 // English is the source of truth for the dictionary shape. Every other locale
 // must satisfy `Dict`. Machine-drafted locales are marked in index.ts.
-import { enPages } from './pages/en'
+import { enPages } from './pages/en.ts'
 
 export const en = {
   nav: {
@@ -212,6 +212,27 @@ export const en = {
     rights: '© {year} Indikartz. Made in India, shipped worldwide.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ Countries',
     company: 'Company',
+  },
+  notFound: {
+    tag: 'Error 404 · Troll territory',
+    title: 'Sorry, we can’t find the page you’re looking for.',
+    body: 'Let’s get you back on track — search the catalogue or start from one of these popular routes.',
+    searchPlaceholder: 'Search products, crafts…',
+    searchCta: 'Search',
+    tapHint: 'Psst — poke the troll',
+    bubble1: 'Hehe… this page wandered into my woods.',
+    bubble2: 'I checked my pockets. Only mushrooms.',
+    bubble3: 'No worries — let’s find you something better!',
+    birdAria: 'Chirp with the little bird',
+    mushroomAria: 'Boing the mushroom',
+    critterAria: 'Boop the little critter',
+    home: 'Back to home',
+    shop: 'Browse the catalogue',
+    hint: 'Popular routes',
+    featuredTitle: 'Let’s get you back on track…',
+    featuredSub: 'Handpicked pieces our makers are shipping right now.',
+    viewAll: 'View all products',
+    noResults: 'No matching products — press Enter to search everything.',
   },
   common: {
     language: 'Language',

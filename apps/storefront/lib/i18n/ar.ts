@@ -1,5 +1,5 @@
 import type { Dict } from './en'
-import { arPages } from './pages/ar'
+import { arPages } from './pages/ar.ts'
 
 // Arabic (MSA) — draft translation, review before launch. RTL layout is applied
 // automatically when this locale is active.
@@ -213,6 +213,27 @@ export const ar: Dict = {
     rights: '© {year} إنديكارت. صنع في الهند، يُشحن عالميًا.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ دولة',
     company: 'الشركة',
+  },
+  notFound: {
+    tag: 'خطأ 404 · أرض التّرول',
+    title: 'عذرًا، لا يمكننا العثور على الصفحة التي تبحث عنها.',
+    body: 'لنُعِدك إلى المسار الصحيح — ابحث في الكتالوج أو ابدأ من أحد هذه المسارات الشائعة.',
+    searchPlaceholder: 'ابحث عن منتجات أو حِرف…',
+    searchCta: 'بحث',
+    tapHint: 'شش — انقر على التّرول',
+    bubble1: 'هههه… هذه الصفحة ضاعت في غابتي.',
+    bubble2: 'فتّشت جيوبي… لم أجد سوى الفطر.',
+    bubble3: 'لا تقلق — لنجد لك شيئًا أفضل!',
+    birdAria: 'المس العصفور الصغير',
+    mushroomAria: 'اقفز بالفطر',
+    critterAria: 'المس الكائن الصغير',
+    home: 'العودة إلى الرئيسية',
+    shop: 'تصفّح الكتالوج',
+    hint: 'مسارات شائعة',
+    featuredTitle: 'لنُعِدك إلى المسار الصحيح…',
+    featuredSub: 'قطع مختارة يشحنها حرفيونا الآن.',
+    viewAll: 'عرض جميع المنتجات',
+    noResults: 'لا توجد منتجات مطابقة — اضغط Enter للبحث في الكتالوج كله.',
   },
   common: {
     language: 'اللغة',

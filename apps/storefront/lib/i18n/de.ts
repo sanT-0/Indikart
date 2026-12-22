@@ -1,5 +1,5 @@
 import type { Dict } from './en'
-import { dePages } from './pages/de'
+import { dePages } from './pages/de.ts'
 
 // German — draft translation, review before launch.
 export const de: Dict = {
@@ -212,6 +212,27 @@ export const de: Dict = {
     rights: '© {year} Indikartz. In Indien gefertigt, weltweit versandt.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ Länder',
     company: 'Unternehmen',
+  },
+  notFound: {
+    tag: 'Fehler 404 · Troll-Revier',
+    title: 'Entschuldigung, wir können die gesuchte Seite nicht finden.',
+    body: 'Bringen wir Sie zurück auf Kurs — durchsuchen Sie den Katalog oder starten Sie mit einer dieser beliebten Routen.',
+    searchPlaceholder: 'Produkte, Handwerk suchen…',
+    searchCta: 'Suchen',
+    tapHint: 'Pssst — stupse den Troll an',
+    bubble1: 'Hihi… diese Seite hat sich in meinem Wald verlaufen.',
+    bubble2: 'Ich habe meine Taschen durchsucht… nur Pilze.',
+    bubble3: 'Keine Sorge — wir finden etwas Besseres für Sie!',
+    birdAria: 'Tippen Sie auf den kleinen Vogel',
+    mushroomAria: 'Lassen Sie den Pilz hüpfen',
+    critterAria: 'Stupsen Sie das kleine Wesen an',
+    home: 'Zurück zur Startseite',
+    shop: 'Katalog ansehen',
+    hint: 'Beliebte Routen',
+    featuredTitle: 'Bringen wir Sie zurück auf Kurs…',
+    featuredSub: 'Ausgesuchte Stücke, die unsere Macher gerade versenden.',
+    viewAll: 'Alle Produkte ansehen',
+    noResults: 'Keine passenden Produkte — Enter drücken, um alles zu durchsuchen.',
   },
   common: {
     language: 'Sprache',

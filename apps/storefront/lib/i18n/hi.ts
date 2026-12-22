@@ -1,5 +1,5 @@
 import type { Dict } from './en'
-import { hiPages } from './pages/hi'
+import { hiPages } from './pages/hi.ts'
 
 // Hindi — hand-drafted; have a native speaker review before launch.
 export const hi: Dict = {
@@ -212,6 +212,27 @@ export const hi: Dict = {
     rights: '© {year} इंडिकार्ट। भारत में निर्मित, विश्व भर में डिलीवरी।',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ देश',
     company: 'कंपनी',
+  },
+  notFound: {
+    tag: 'त्रुटि 404 · ट्रोल का इलाका',
+    title: 'क्षमा करें, आप जो पृष्ठ खोज रहे हैं वह नहीं मिल रहा।',
+    body: 'चलिए आपको वापस पटरी पर लाते हैं — कैटलॉग खोजें या इन लोकप्रिय मार्गों में से किसी एक से शुरू करें।',
+    searchPlaceholder: 'उत्पाद, शिल्प खोजें…',
+    searchCta: 'खोजें',
+    tapHint: 'सुनिए — ट्रोल को छेड़कर देखिए',
+    bubble1: 'हीही… यह पृष्ठ मेरे जंगल में भटक गया है।',
+    bubble2: 'मैंने अपनी जेबें देखीं — सिर्फ़ मशरूम मिले।',
+    bubble3: 'चिंता न करें — चलिए आपके लिए कुछ बेहतर ढूँढते हैं!',
+    birdAria: 'छोटी चिड़िया को छुएँ',
+    mushroomAria: 'मशरूम को उछालें',
+    critterAria: 'नन्हे दोस्त को छुएँ',
+    home: 'होम पर वापस जाएँ',
+    shop: 'कैटलॉग देखें',
+    hint: 'लोकप्रिय मार्ग',
+    featuredTitle: 'चलिए आपको वापस पटरी पर लाते हैं…',
+    featuredSub: 'हमारे कारीगरों द्वारा अभी भेजे जा रहे चुनिंदा उत्पाद।',
+    viewAll: 'सभी उत्पाद देखें',
+    noResults: 'कोई मेल खाता उत्पाद नहीं — पूरा कैटलॉग खोजने के लिए Enter दबाएँ।',
   },
   common: {
     language: 'भाषा',

@@ -1,0 +1,587 @@
+/* Pixel-art forest troll 404 scene: layer stacking, expressions and reactions.
+   The global prefers-reduced-motion rule in globals.css flattens every animation. */
+
+.grid {
+  background-image:
+    linear-gradient(to right, rgb(255 173 64 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 173 64 / 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, black 20%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, black 20%, transparent 78%);
+}
+
+.noScrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.noScrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.result {
+  animation: resultIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- Stage ---- */
+
+.stage {
+  --eye-x: 0;
+  --eye-y: 0;
+}
+
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  z-index: 0;
+  width: 86%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgb(255 179 71 / 0.22) 0%,
+    rgb(236 148 123 / 0.1) 42%,
+    transparent 70%
+  );
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform-origin: 50% 96%;
+  animation: bob 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.zBg {
+  z-index: 0;
+}
+
+.zTroll {
+  z-index: 10;
+}
+
+.zSign {
+  z-index: 20;
+}
+
+.zHand {
+  z-index: 30;
+}
+
+.zFace {
+  z-index: 40;
+  transition: opacity 90ms linear;
+}
+
+.zPupils {
+  z-index: 50;
+  transform: translate(calc(var(--eye-x, 0) * 1%), calc(var(--eye-y, 0) * 1%));
+  transition:
+    opacity 80ms linear,
+    transform 80ms linear;
+}
+
+/* ---- Bird ---- */
+
+.birdWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.birdUp {
+  animation: flapUp 0.48s steps(1, end) infinite;
+}
+
+.birdDown {
+  opacity: 0;
+  animation: flapDown 0.48s steps(1, end) infinite;
+}
+
+/* ---- Sign ---- */
+
+.sign {
+  transform-origin: 34.78% 87.88%;
+  transform: rotate(-7deg);
+  animation: signSway 5.8s ease-in-out infinite;
+}
+
+/* ---- Mushroom + critter ---- */
+
+.mushWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+  transform-origin: 82% 90%;
+}
+
+.critterWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  pointer-events: none;
+  transform-origin: 93% 91%;
+}
+
+/* ---- Ambient sparkles ---- */
+
+.sparkle {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+
+/* ---- Hit areas ---- */
+
+.mainTap {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: 1.75rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mainTap:focus-visible {
+  outline: none;
+  background: rgb(255 179 71 / 0.05);
+  box-shadow:
+    0 0 0 2px #ffb347,
+    0 0 0 5px #0b0a10;
+}
+
+.hotspot {
+  position: absolute;
+  z-index: 40;
+  border-radius: 9999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hotspot:hover {
+  background: rgb(255 237 200 / 0.07);
+}
+
+.hotspot:focus-visible {
+  outline: none;
+  background: rgb(255 179 71 / 0.12);
+  box-shadow:
+    0 0 0 2px #ffb347,
+    0 0 0 5px #0b0a10;
+}
+
+.hotspotBird {
+  left: 63%;
+  top: 2%;
+  width: 24%;
+  height: 22%;
+}
+
+.hotspotMush {
+  left: 70%;
+  top: 57%;
+  width: 22%;
+  height: 36%;
+}
+
+.hotspotCritter {
+  left: 85%;
+  top: 69%;
+  width: 16%;
+  height: 29%;
+}
+
+/* ---- Speech bubble ---- */
+
+.bubble {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 70;
+  width: max-content;
+  max-width: min(280px, 88%);
+  transform: translateX(-50%);
+  animation: bubbleIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- Confetti pixels ---- */
+
+.confetti {
+  position: absolute;
+  opacity: 0;
+  animation: confetti 0.9s cubic-bezier(0.16, 0.7, 0.3, 1) both;
+  animation-delay: var(--delay, 0s);
+}
+
+/* ---- Idle ---- */
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-0.9%) rotate(0.35deg);
+  }
+}
+
+@keyframes signSway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(-5.8deg);
+  }
+}
+
+@keyframes flapUp {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flapDown {
+  0%,
+  49% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes bubbleIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes resultIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes confetti {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0)) scale(1) rotate(var(--rot, 0deg));
+  }
+}
+
+/* ---- Scene reactions (A/B pairs restart the same motion on every poke) ---- */
+
+.hopA {
+  animation: hopA 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hopB {
+  animation: hopB 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hopA {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(0.8%) scale(1.03, 0.96);
+  }
+  45% {
+    transform: translateY(-4.2%) scale(0.985, 1.025) rotate(-1deg);
+  }
+  68% {
+    transform: translateY(0.5%) scale(1.015, 0.985) rotate(0.8deg);
+  }
+  84% {
+    transform: translateY(-0.8%) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes hopB {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  22% {
+    transform: translateY(0.8%) scale(1.03, 0.96);
+  }
+  45% {
+    transform: translateY(-4.2%) scale(0.985, 1.025) rotate(-1deg);
+  }
+  68% {
+    transform: translateY(0.5%) scale(1.015, 0.985) rotate(0.8deg);
+  }
+  84% {
+    transform: translateY(-0.8%) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.wobbleA {
+  animation: wobbleA 1.15s ease-in-out both;
+}
+
+.wobbleB {
+  animation: wobbleB 1.15s ease-in-out both;
+}
+
+@keyframes wobbleA {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  15% {
+    transform: rotate(-2.2deg) translateY(-1.2%);
+  }
+  35% {
+    transform: rotate(2.4deg) translateY(0);
+  }
+  55% {
+    transform: rotate(-2deg) translateY(-1%);
+  }
+  75% {
+    transform: rotate(1.8deg) translateY(0);
+  }
+}
+
+@keyframes wobbleB {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  15% {
+    transform: rotate(-2.2deg) translateY(-1.2%);
+  }
+  35% {
+    transform: rotate(2.4deg) translateY(0);
+  }
+  55% {
+    transform: rotate(-2deg) translateY(-1%);
+  }
+  75% {
+    transform: rotate(1.8deg) translateY(0);
+  }
+}
+
+.signA {
+  animation: signSwingA 0.72s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.signB {
+  animation: signSwingB 0.72s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes signSwingA {
+  0% {
+    transform: rotate(-7deg);
+  }
+  25% {
+    transform: rotate(2.5deg);
+  }
+  50% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+  100% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes signSwingB {
+  0% {
+    transform: rotate(-7deg);
+  }
+  25% {
+    transform: rotate(2.5deg);
+  }
+  50% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+  100% {
+    transform: rotate(-7deg);
+  }
+}
+
+.birdFlyA {
+  animation: birdFlyA 0.85s ease-in-out both;
+}
+
+.birdFlyB {
+  animation: birdFlyB 0.85s ease-in-out both;
+}
+
+@keyframes birdFlyA {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate(2.5%, -4.5%) rotate(-5deg);
+  }
+  45% {
+    transform: translate(6.5%, -6.5%) rotate(4deg);
+  }
+  70% {
+    transform: translate(4.5%, -2.5%) rotate(-3deg);
+  }
+}
+
+@keyframes birdFlyB {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate(2.5%, -4.5%) rotate(-5deg);
+  }
+  45% {
+    transform: translate(6.5%, -6.5%) rotate(4deg);
+  }
+  70% {
+    transform: translate(4.5%, -2.5%) rotate(-3deg);
+  }
+}
+
+.boingA {
+  animation: boingA 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.boingB {
+  animation: boingB 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes boingA {
+  0%,
+  100% {
+    transform: scale(1, 1) translateY(0);
+  }
+  25% {
+    transform: scale(1.08, 0.92) translateY(0);
+  }
+  50% {
+    transform: scale(0.96, 1.06) translateY(-3%);
+  }
+  75% {
+    transform: scale(1.03, 0.97) translateY(0);
+  }
+}
+
+@keyframes boingB {
+  0%,
+  100% {
+    transform: scale(1, 1) translateY(0);
+  }
+  25% {
+    transform: scale(1.08, 0.92) translateY(0);
+  }
+  50% {
+    transform: scale(0.96, 1.06) translateY(-3%);
+  }
+  75% {
+    transform: scale(1.03, 0.97) translateY(0);
+  }
+}
+
+.critterHopA {
+  animation: critterHopA 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.critterHopB {
+  animation: critterHopB 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes critterHopA {
+  0%,
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  20% {
+    transform: translateY(1%) scale(1.05, 0.95) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6.5%) scale(0.97, 1.05) rotate(-4deg);
+  }
+  80% {
+    transform: translateY(0.5%) scale(1.02, 0.98) rotate(2deg);
+  }
+}
+
+@keyframes critterHopB {
+  0%,
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  20% {
+    transform: translateY(1%) scale(1.05, 0.95) rotate(0deg);
+  }
+  80% {
+    transform: translateY(0.5%) scale(1.02, 0.98) rotate(2deg);
+  }
+  50% {
+    transform: translateY(-6.5%) scale(0.97, 1.05) rotate(-4deg);
+  }
+}

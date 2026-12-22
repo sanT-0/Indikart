@@ -1,5 +1,5 @@
 import type { Dict } from './en'
-import { esPages } from './pages/es'
+import { esPages } from './pages/es.ts'
 
 // Spanish — draft translation, review before launch.
 export const es: Dict = {
@@ -212,6 +212,27 @@ export const es: Dict = {
     rights: '© {year} Indikartz. Hecho en India, enviado a todo el mundo.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ países',
     company: 'Empresa',
+  },
+  notFound: {
+    tag: 'Error 404 · Territorio trol',
+    title: 'Lo sentimos, no encontramos la página que buscas.',
+    body: 'Volvamos al buen camino — busca en el catálogo o empieza por una de estas rutas populares.',
+    searchPlaceholder: 'Buscar productos, artesanías…',
+    searchCta: 'Buscar',
+    tapHint: 'Psst — toca al trol',
+    bubble1: 'Jeje… esta página se perdió en mi bosque.',
+    bubble2: 'Revisé mis bolsillos… solo había setas.',
+    bubble3: '¡Sin problema — busquemos algo mejor para ti!',
+    birdAria: 'Toca al pajarito',
+    mushroomAria: 'Haz saltar la seta',
+    critterAria: 'Toca a la pequeña criatura',
+    home: 'Volver al inicio',
+    shop: 'Ver el catálogo',
+    hint: 'Rutas populares',
+    featuredTitle: 'Volvamos al buen camino…',
+    featuredSub: 'Piezas seleccionadas que nuestros artesanos están enviando ahora.',
+    viewAll: 'Ver todos los productos',
+    noResults: 'No hay productos que coincidan — pulsa Enter para buscar en todo.',
   },
   common: {
     language: 'Idioma',

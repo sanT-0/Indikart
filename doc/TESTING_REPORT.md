@@ -1,6 +1,6 @@
 # Indikartz — Testing Report
 
-Updated 2026-12-19. Covers automated unit tests plus live smoke checks run
+Updated 2026-12-22. Covers automated unit tests plus live smoke checks run
 against `npm run dev:all` (docker Postgres 5432, Redis 6379, Meilisearch 7700;
 backend 9000, storefront 3000, vendor 3100, admin 3200, supplier 3300).
 
@@ -10,7 +10,7 @@ Run: `npm test` (all workspaces) | `npm test --workspace=<name>` | `npm run lint
 
 | Check | Scope | Result |
 |---|---|---|
-| Unit tests | 167 across 3 workspaces | 167 pass / 0 fail |
+| Unit tests | 174 across 3 workspaces | 174 pass / 0 fail |
 | Typecheck | `npm run typecheck` (all workspaces) | clean |
 | Lint | `npm run lint` (ESLint flat config, whole monorepo) | 0 errors, 9 advisory warnings |
 
@@ -18,8 +18,8 @@ Run: `npm test` (all workspaces) | `npm test --workspace=<name>` | `npm run lint
 |-----------|-------|------|------|-------|
 | @indikart/medusa | 140 | 140 | 0 | src/lib/*.test.ts |
 | @indikart/admin | 10 | 10 | 0 | lib/*.test.ts |
-| @indikart/storefront | 17 | 17 | 0 | lib/*.test.ts |
-| **Total** | **167** | **167** | **0** | |
+| @indikart/storefront | 24 | 24 | 0 | lib/*.test.ts |
+| **Total** | **174** | **174** | **0** | |
 
 Backend coverage by domain: account-rules, business-models (incl. payment/refund
 status + Stripe-deferral helpers), catalog-pricing, checkout-estimate,
@@ -48,6 +48,13 @@ destinations. Role isolation (`admin-rbac.test.ts`): role fallback to support,
 401/403 on admin guards, read-vs-write guard, unknown role blocked; admin UI
 matrix (`apps/admin/lib/rbac.test.ts`): ops/finance/support area access and
 admin-only settings/audit.
+
+404 page helpers (`lib/not-found.test.ts` + `lib/i18n-not-found.test.ts`):
+`pickFeaturedProducts` (one product per category when available, limit),
+`filterProductSuggestions` (case-insensitive match over title/category/vendor/
+origin, empty query yields nothing, limit), `registerPoke` (4 rapid pokes within
+2.4s → dizzy + streak reset, slow/stale pokes stay friendly), and the
+`notFound.*` locale parity/non-empty check across all seven dictionaries.
 
 Storefront i18n suite (`lib/i18n-pages.test.ts` + `lib/rich-text.test.ts`):
 every locale ships the same eight pages, section count, paragraph/item/QA

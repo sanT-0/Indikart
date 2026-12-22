@@ -1,5 +1,5 @@
 import type { Dict } from './en'
-import { frPages } from './pages/fr'
+import { frPages } from './pages/fr.ts'
 
 // French — draft translation, review before launch.
 export const fr: Dict = {
@@ -212,6 +212,27 @@ export const fr: Dict = {
     rights: '© {year} Indikartz. Fabriqué en Inde, expédié dans le monde.',
     currencyLine: 'INR ₹ · USD $ · DDP 20+ pays',
     company: 'Société',
+  },
+  notFound: {
+    tag: 'Erreur 404 · Territoire du troll',
+    title: 'Désolé, nous ne trouvons pas la page que vous cherchez.',
+    body: 'Remettons-nous sur la bonne voie — recherchez dans le catalogue ou partez d’une de ces routes populaires.',
+    searchPlaceholder: 'Rechercher produits, artisanat…',
+    searchCta: 'Rechercher',
+    tapHint: 'Psst — chatouillez le troll',
+    bubble1: 'Héhé… cette page s’est perdue dans mes bois.',
+    bubble2: 'J’ai fouillé mes poches… juste des champignons.',
+    bubble3: 'Pas d’inquiétude — trouvons mieux pour vous !',
+    birdAria: 'Touchez le petit oiseau',
+    mushroomAria: 'Faites sauter le champignon',
+    critterAria: 'Chatouillez la petite créature',
+    home: 'Retour à l’accueil',
+    shop: 'Parcourir le catalogue',
+    hint: 'Routes populaires',
+    featuredTitle: 'Remettons-nous sur la bonne voie…',
+    featuredSub: 'Des pièces choisies que nos artisans expédient en ce moment.',
+    viewAll: 'Voir tous les produits',
+    noResults: 'Aucun produit correspondant — appuyez sur Entrée pour tout rechercher.',
   },
   common: {
     language: 'Langue',
